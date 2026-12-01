@@ -92,8 +92,8 @@ export const BADGES = [
   { id: 'creation_master', name: '创意大师', icon: '❤️', desc: '完成50个创作任务', req: '完成创作类任务50次', check: d => d.catCompleted.creation >= 50 },
   { id: 'gold_1000', name: '小有积蓄', icon: '💰', desc: '累计获得1000金币', req: '累计获得金币1000', check: d => d.totalGold >= 1000 },
   { id: 'gold_10000', name: '腰缠万贯', icon: '💎', desc: '累计获得10000金币', req: '累计获得金币10000', check: d => d.totalGold >= 10000 },
-  { id: 'attr_50', name: '全能战士', icon: '⚔️', desc: '总属性达到50', req: '所有属性总和达到50', check: d => { let s = 0; for (const k in d.attributes) s += d.attributes[k]; return s >= 50; } },
-  { id: 'attr_100', name: '传奇英雄', icon: '🛡️', desc: '总属性达到100', req: '所有属性总和达到100', check: d => { let s = 0; for (const k in d.attributes) s += d.attributes[k]; return s >= 100; } },
+  { id: 'attr_50', name: '全能战士', icon: '⚔️', desc: '总属性达到50', req: '所有属性总和达到50', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 50 },
+  { id: 'attr_100', name: '传奇英雄', icon: '🛡️', desc: '总属性达到100', req: '所有属性总和达到100', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 100 },
   { id: 'all_cats', name: '全面发展', icon: '🌈', desc: '所有分类都有完成记录', req: '7个分类任务都至少完成1个', check: d => { const cats = ['health', 'learning', 'efficiency', 'social', 'finance', 'mindset', 'creation']; return cats.every(c => d.catCompleted[c] >= 1); } },
   { id: 'daily_streak_365', name: '年度修行', icon: '🎋', desc: '连续打卡365天', req: '连续打卡365天', check: d => d.streak >= 365 },
   { id: 'night_owl', name: '夜猫子', icon: '🦉', desc: '在凌晨2点后完成一个任务', req: '凌晨2点后完成任务', check: d => d.nightOwl },
@@ -120,11 +120,46 @@ export const ATTRIBUTES = [
 ];
 
 // 技能等级 = 对应属性/3 + 实践积累*系数，封顶 10
+// ===== 属性由实践推导（不做手动分配） =====
+// 完成同类任务积累实践权重（diff 越难权重越大，部分完成算一半），
+// 属性 = 3 + floor(sqrt(W)/1.2)，封顶 25 —— 前期涨得快（即时反馈），后期慢（长期养成）。
+// 从完成历史推导而非计数器：重置任务刷不了分，历史数据自动继承。
+const DIFF_W = { easy: 1, medium: 2, hard: 3, legendary: 5 };
+export const ATTR_BASE = 3, ATTR_CAP = 25;
+
+export function practiceWeight(key, s) {
+  const attr = ATTRIBUTES.find(a => a.key === key);
+  const src = attr.skill.source;
+  if (src === 'streak') return Object.keys(s.dailyCheckins || {}).length * 3;
+  let w = 0;
+  const byId = {};
+  for (const t of SYSTEM_TASKS.concat(s.tasks || [])) byId[t.id] = t;
+  for (const [id, dates] of Object.entries(s.taskCompletions || {})) {
+    const t = byId[id];
+    if (t && t.cat === src) w += (DIFF_W[t.diff] || 1) * dates.length;
+  }
+  for (const [id, dates] of Object.entries(s.taskPartDone || {})) {
+    const t = byId[id];
+    if (t && t.cat === src) w += (DIFF_W[t.diff] || 1) * 0.5 * dates.length;
+  }
+  return w;
+}
+export function attrValue(key, s) {
+  const a = Math.floor(Math.sqrt(practiceWeight(key, s)) / 1.2);
+  return Math.min(ATTR_CAP, ATTR_BASE + a);
+}
+export function attrProgress(key, s) {
+  const val = attrValue(key, s);
+  if (val >= ATTR_CAP) return { val, pct: 100 };
+  const w = practiceWeight(key, s), a = val - ATTR_BASE;
+  const wCur = Math.pow(1.2 * a, 2), wNext = Math.pow(1.2 * (a + 1), 2);
+  return { val, pct: Math.max(0, Math.min(100, Math.round((w - wCur) / (wNext - wCur) * 100))) };
+}
 export function skillLevel(attrKey, s) {
   const attr = ATTRIBUTES.find(a => a.key === attrKey);
   const src = attr.skill.source;
   const practice = src === 'streak' ? s.streak * 0.2 : (s.catCompleted[src] || 0) * 0.1;
-  return Math.max(1, Math.min(10, Math.floor(s.attributes[attrKey] / 3 + practice)));
+  return Math.max(1, Math.min(10, Math.floor(attrValue(attrKey, s) / 3 + practice)));
 }
 
 export const WISE_WORDS = {

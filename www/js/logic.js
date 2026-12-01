@@ -3,26 +3,12 @@
 // 2) 任务完成状态统一走 taskCompletions（系统/自定义一致）
 // 3) 宝箱奖励声明式 apply，可序列化
 import { getState, saveState, todayKey, dayOffsetKey } from './state.js';
-import { SYSTEM_TASKS, BADGES, SHOP_CHESTS, WISE_WORDS } from './data.js';
+import { SYSTEM_TASKS, BADGES, SHOP_CHESTS, WISE_WORDS, attrValue } from './data.js';
 
 export function xpNeededForLevel(lvl) { return Math.floor(100 * Math.pow(lvl, 2.2)); }
 
-export function getAttributePoints() {
-  const s = getState();
-  const base = Math.max(0, (s.level - 1) * 3 - Object.values(s.attributes).reduce((a, b) => a + b, 0) + 30);
-  return base + (s.tempAttrPoint || 0);
-}
-
-export function updateAttribute(key, delta, ui) {
-  const s = getState();
-  const points = getAttributePoints();
-  const currentVal = s.attributes[key];
-  if (delta > 0 && points <= 0) { ui.toast('没有可分配的属性点', 'warning'); return; }
-  if (delta < 0 && currentVal <= 1) { ui.toast('属性不能低于1', 'warning'); return; }
-  if (delta > 0 && s.tempAttrPoint > 0) s.tempAttrPoint -= 1;
-  s.attributes[key] += delta;
-  saveState(); ui.updateAll();
-}
+// 属性已改为从任务实践推导（见 data.js attrValue），不再支持手动分配
+const CAT_ATTR = { health: 'STR', learning: 'INT', efficiency: 'FOC', social: 'CHA', creation: 'CRE', mindset: 'WIL' };
 
 export function rollDaily() {
   // 今日累计器，跨天自动清零
@@ -162,13 +148,8 @@ export function completeTask(taskId, ui) {
   const task = findTask(taskId);
   if (!task) return;
   let mult = 1;
-  const at = s.attributes;
-  if (task.cat === 'health') mult += (at.STR || 0) * 0.02;
-  if (task.cat === 'learning') mult += (at.INT || 0) * 0.02;
-  if (task.cat === 'efficiency') mult += (at.FOC || 0) * 0.02;
-  if (task.cat === 'social') mult += (at.CHA || 0) * 0.02;
-  if (task.cat === 'creation') mult += (at.CRE || 0) * 0.02;
-  if (task.cat === 'mindset') mult += (at.WIL || 0) * 0.02;
+  const ak = CAT_ATTR[task.cat];
+  if (ak) mult += attrValue(ak, s) * 0.02;
   const finalXP = Math.floor(task.xp * mult);
   const finalGold = Math.floor(task.gold * mult);
   if (!s.taskCompletions[taskId]) s.taskCompletions[taskId] = [];

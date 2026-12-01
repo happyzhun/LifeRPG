@@ -1,6 +1,6 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, todayKey, dayOffsetKey } from './state.js';
-import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
+import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -173,28 +173,26 @@ function renderTasks() {
 
 function renderAttributes() {
   const s = getState();
-  const points = logic.getAttributePoints();
-  $('availablePoints').textContent = points;
   $('attrList').innerHTML = ATTRIBUTES.map(attr => {
-    const val = s.attributes[attr.key];
-    const pct = Math.min(100, val);
+    const { val, pct } = attrProgress(attr.key, s);
     const lv = skillLevel(attr.key, s);
+    const src = attr.skill.source;
+    const hint = src === 'streak' ? '每天坚持打卡提升' : `多做${CAT_LABEL[src]}类任务提升`;
     return `
-      <div class="attr-card">
+      <div class="attr-card attr-goto" data-action="attr-goto" data-src="${src}">
         <div class="attr-icon" style="background:${attr.color}22;color:${attr.color};">${attr.icon}</div>
         <div class="attr-info">
           <div class="attr-name">${attr.name}</div>
           <div class="attr-desc">${attr.desc}</div>
           <div class="attr-bar-track"><div class="attr-bar-fill" style="width:${pct}%;background:${attr.color};"></div></div>
+          <div class="attr-next">${hint} · 距下一级 ${pct}%</div>
           <div class="attr-skill">
             <span class="attr-skill-label">${attr.skill.icon} ${attr.skill.name} <span style="color:${attr.color};">Lv.${lv}</span></span>
             <div class="attr-skill-track"><div class="attr-skill-fill" style="width:${lv * 10}%;"></div></div>
           </div>
         </div>
         <div class="attr-actions">
-          <button class="attr-btn" data-action="attr-dec" data-key="${attr.key}" ${val <= 1 ? 'disabled' : ''}>−</button>
           <div class="attr-value" style="color:${attr.color}">${val}</div>
-          <button class="attr-btn" data-action="attr-inc" data-key="${attr.key}" ${points <= 0 ? 'disabled' : ''}>+</button>
         </div>
       </div>`;
   }).join('');
@@ -366,8 +364,14 @@ function bindEvents() {
       case 'giveup': logic.giveUpTask(id, ui); break;
       case 'reset-task': logic.resetTaskCompletion(id, ui); break;
       case 'delete-task': logic.deleteTask(id, ui); break;
-      case 'attr-inc': logic.updateAttribute(key, 1, ui); break;
-      case 'attr-dec': logic.updateAttribute(key, -1, ui); break;
+      case 'attr-goto': {
+        const src = el.dataset.src;
+        navigateTo('tasks');
+        const cat = (src === 'streak') ? 'all' : src;
+        const chip = document.querySelector(`[data-action=filter-cat][data-cat=${cat}]`);
+        if (chip) chip.click();
+        break;
+      }
       case 'badge-detail': {
         const badge = BADGES.find(b => b.id === id); if (!badge) return;
         const earned = getState().earnedBadges.includes(id);
