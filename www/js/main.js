@@ -63,7 +63,6 @@ function updateAll() {
   $('totalBadges').textContent = s.earnedBadges.length;
   // 目标里程碑
   const goal = s.goalLevel || 50;
-  $('goalNow').textContent = s.level;
   $('goalTarget').textContent = goal;
   $('goalRemain').textContent = s.level >= goal ? '🎉 已达成 · 可上调目标' : `还差${goal - s.level}级`;
   $('goalFill').style.width = Math.max(2, Math.min(100, s.level / goal * 100)) + '%';

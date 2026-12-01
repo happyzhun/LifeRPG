@@ -93,7 +93,7 @@ html, body {
 .streak-count { font-size: 24px; font-weight: 800; color: #c9973f; }
 .streak-label { font-size: 12px; color: var(--text-dim); }
 .streak-days { display: flex; gap: 4px; margin-top: 6px; }
-.streak-dot { width: 18px; height: 18px; border-radius: 4px; background: rgba(0, 0, 0, 0.05); display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--text-dim); }
+.streak-dot { width: 20px; height: 20px; border-radius: 5px; background: rgba(0, 0, 0, 0.05); display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--text-dim); }
 .streak-dot.done { background: var(--peach); color: #7a5a22; }
 .shield-line { margin-top: 6px; font-size: 11px; color: #a07830; }
 
@@ -108,7 +108,7 @@ html, body {
 .avatar:hover { transform: scale(1.05); }
 .avatar img { image-rendering: pixelated; width: 90px; height: 90px; }
 .char-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
-.char-title { font-size: 13px; color: var(--brown); margin-bottom: 16px; font-weight: 500; }
+.char-title { font-size: 13px; color: #92714f; margin-bottom: 16px; font-weight: 500; }
 .char-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
 .char-stat-item { background: var(--card-soft); border-radius: 12px; padding: 10px 6px; text-align: center; }
 .char-stat-value { font-size: 18px; font-weight: 800; color: var(--green); }
@@ -129,22 +129,23 @@ html, body {
   padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow);
 }
 .hero-top { display: flex; align-items: center; gap: 18px; }
-.hero-avatar { position: relative; width: 116px; height: 116px; flex-shrink: 0; }
-.level-ring { position: absolute; inset: 0; transform: rotate(-90deg); }
-.ring-bg { fill: none; stroke: rgba(127,176,105,0.15); stroke-width: 6; }
+.hero-avatar { position: relative; width: 116px; height: 138px; flex-shrink: 0; }
+.level-ring { position: absolute; top: 0; left: 0; width: 116px; height: 116px; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(120,135,110,0.30); stroke-width: 6; }
 .ring-fg { fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 0.8s cubic-bezier(0.4,0,0.2,1); }
 .ring-fg.today { stroke: var(--peach); stroke-width: 7; }
 .hero-avatar .avatar { width: 96px; height: 96px; margin: 10px; }
 .hero-lv-badge {
-  position: absolute; bottom: 2px; right: 0;
+  position: absolute; top: 119px; left: 50%; transform: translateX(-50%);
   background: linear-gradient(135deg, var(--peach), #e8b56a); color: #6b5220;
-  font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(242,204,143,0.5);
+  font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(242,204,143,0.5); white-space: nowrap;
 }
 .hero-info { flex: 1; min-width: 0; }
 .hero-info .char-name { font-size: 20px; margin-bottom: 2px; color: var(--text); }
 .hero-info .char-title { margin-bottom: 12px; }
 .xp-compact-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 5px; }
+.xp-compact-labels #xpProgress { color: #8a6a2f; font-weight: 700; }
 .today-card {
   display: flex; align-items: center; gap: 16px;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
@@ -162,12 +163,12 @@ html, body {
 .dot-sep { margin: 0 6px; color: var(--border); }
 .goal-mini { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; color: var(--text-dim); margin: 14px 0 6px; }
 .goal-remain { color: #b07d2e; font-weight: 700; }
-.goal-track { height: 6px; background: rgba(176,125,46,0.12); border-radius: 3px; overflow: hidden; }
+.goal-track { height: 6px; background: rgba(176,125,46,0.22); border-radius: 3px; overflow: hidden; }
 .goal-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--peach), #d9a441); transition: width 0.8s; }
 .hero-wisdom {
   margin-top: 14px; padding: 9px 12px;
-  background: rgba(127,176,105,0.12); border-radius: 12px;
-  font-size: 12.5px; color: #55703f; line-height: 1.55;
+  background: rgba(127,176,105,0.14); border-radius: 12px;
+  font-size: 12.5px; color: #44603a; line-height: 1.55;
 }
 
 /* wisdom */
@@ -270,7 +271,7 @@ html, body {
 .badge-item.locked { opacity: 0.45; filter: grayscale(0.6); }
 .badge-icon { font-size: 36px; margin-bottom: 6px; display: block; }
 .badge-name { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
-.badge-desc { font-size: 9px; color: var(--text-dim); line-height: 1.3; }
+.badge-desc { font-size: 10px; color: var(--text-dim); line-height: 1.3; }
 .badge-item.earned .badge-name { color: #c9973f; }
 
 /* settings */
