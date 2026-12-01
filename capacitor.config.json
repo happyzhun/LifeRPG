@@ -1,0 +1,10 @@
+{
+  "appId": "com.happy.liferpg",
+  "appName": "人生成长系统",
+  "webDir": "www",
+  "backgroundColor": "#faf7f0",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false
+  }
+}

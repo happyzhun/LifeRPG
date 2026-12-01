@@ -1,0 +1,324 @@
+// 游戏逻辑 — 复刻 v3-2，修复 bug：
+// 1) 日期统一用本地 YYYY-MM-DD（原 toDateString()）
+// 2) 任务完成状态统一走 taskCompletions（系统/自定义一致）
+// 3) 宝箱奖励声明式 apply，可序列化
+import { getState, saveState, todayKey, dayOffsetKey } from './state.js';
+import { SYSTEM_TASKS, BADGES, SHOP_CHESTS, WISE_WORDS } from './data.js';
+
+export function xpNeededForLevel(lvl) { return Math.floor(100 * Math.pow(lvl, 2.2)); }
+
+export function getAttributePoints() {
+  const s = getState();
+  const base = Math.max(0, (s.level - 1) * 3 - Object.values(s.attributes).reduce((a, b) => a + b, 0) + 30);
+  return base + (s.tempAttrPoint || 0);
+}
+
+export function updateAttribute(key, delta, ui) {
+  const s = getState();
+  const points = getAttributePoints();
+  const currentVal = s.attributes[key];
+  if (delta > 0 && points <= 0) { ui.toast('没有可分配的属性点', 'warning'); return; }
+  if (delta < 0 && currentVal <= 1) { ui.toast('属性不能低于1', 'warning'); return; }
+  if (delta > 0 && s.tempAttrPoint > 0) s.tempAttrPoint -= 1;
+  s.attributes[key] += delta;
+  saveState(); ui.updateAll();
+}
+
+export function addXP(amount) {
+  const s = getState();
+  s.xp += amount; s.totalXP += amount;
+  let leveledUp = false;
+  while (s.xp >= xpNeededForLevel(s.level)) { s.xp -= xpNeededForLevel(s.level); s.level++; leveledUp = true; }
+  if (leveledUp) ui_ref.showLevelUp(s.level);
+  saveState();
+}
+export function addGold(amount) { const s = getState(); s.gold += amount; s.totalGold += amount; saveState(); }
+
+export function addLog(text, xp = 0) {
+  const s = getState();
+  const now = new Date();
+  const h = now.getHours();
+  if (h >= 2 && h < 4) s.nightOwl = true;
+  if (h >= 4 && h < 6) s.earlyBird = true;
+  s.logs.unshift({ date: todayKey(), time: `${String(h).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, text, xp });
+  if (s.logs.length > 100) s.logs.length = 100;
+  saveState();
+}
+
+export function checkDailyStreak() {
+  const s = getState();
+  const today = todayKey();
+  const yesterday = dayOffsetKey(-1);
+  if (s.lastActiveDate === today) return;
+  if (s.lastActiveDate !== yesterday && s.lastActiveDate) {
+    if (s.shieldCount > 0) {
+      s.shieldCount -= 1;
+      addLog('🛡️休息护盾生效，抵御断签，连续天数保留', 0);
+    } else {
+      if (s.streak > 0) s.streakAfterBreak = true;
+      s.streak = 0;
+    }
+  }
+  s.lastActiveDate = today;
+  saveState();
+}
+
+export function recordDailyCheckin() {
+  const s = getState();
+  const today = todayKey();
+  if (!s.dailyCheckins[today]) {
+    s.dailyCheckins[today] = true;
+    const oldStreak = s.streak;
+    s.streak++;
+    if (Math.floor(s.streak / 7) > Math.floor(oldStreak / 7)) {
+      s.shieldCount += 1;
+      addLog('🛡️获得一枚休息护盾！断签时自动保护连续天数', 0);
+      ui_ref.toast('🛡️获得休息护盾！可以抵御一次断签', 'success');
+    }
+    addLog('🔥 每日打卡成功', 5);
+    addXP(5); addGold(2);
+    saveState();
+  }
+}
+
+export function findTask(taskId) {
+  const s = getState();
+  return SYSTEM_TASKS.find(t => t.id === taskId) || s.tasks.find(t => t.id === taskId);
+}
+
+export function isTaskDoneToday(taskId, today = todayKey()) {
+  const s = getState();
+  return s.taskCompletions[taskId] && s.taskCompletions[taskId].includes(today);
+}
+export function isTaskPartDoneToday(taskId, today = todayKey()) {
+  const s = getState();
+  return s.taskPartDone[taskId] && s.taskPartDone[taskId].includes(today);
+}
+export function isTaskGiveUpToday(taskId, today = todayKey()) {
+  const s = getState();
+  return s.taskGiveUp[taskId] && s.taskGiveUp[taskId].includes(today);
+}
+
+export function completeTask(taskId, ui) {
+  const s = getState();
+  const today = todayKey();
+  if (isTaskDoneToday(taskId, today)) { ui.toast('今日已经处理过该任务，明天可以再次挑战~', 'info'); return; }
+  const task = findTask(taskId);
+  if (!task) return;
+  let mult = 1;
+  const at = s.attributes;
+  if (task.cat === 'health') mult += (at.STR || 0) * 0.02;
+  if (task.cat === 'learning') mult += (at.INT || 0) * 0.02;
+  if (task.cat === 'efficiency') mult += (at.FOC || 0) * 0.02;
+  if (task.cat === 'social') mult += (at.CHA || 0) * 0.02;
+  if (task.cat === 'creation') mult += (at.CRE || 0) * 0.02;
+  if (task.cat === 'mindset') mult += (at.WIL || 0) * 0.02;
+  const finalXP = Math.floor(task.xp * mult);
+  const finalGold = Math.floor(task.gold * mult);
+  if (!s.taskCompletions[taskId]) s.taskCompletions[taskId] = [];
+  s.taskCompletions[taskId].push(today);
+  s.totalCompleted++;
+  s.catCompleted[task.cat] = (s.catCompleted[task.cat] || 0) + 1;
+  addLog(`✅ 完成: ${task.name}`, finalXP);
+  addXP(finalXP); addGold(finalGold);
+  ui.showCompletionEffect();
+  recordDailyCheckin();
+  checkBadges(ui);
+  saveState(); ui.renderTasks(); ui.updateAll();
+}
+
+export function partCompleteTask(taskId, ui) {
+  const s = getState();
+  const today = todayKey();
+  const task = findTask(taskId);
+  if (!task) return;
+  if (isTaskDoneToday(taskId, today)) { ui.toast('今日已经完成过该任务', 'info'); return; }
+  if (isTaskPartDoneToday(taskId, today)) { ui.toast('今日已经标记过部分完成', 'info'); return; }
+  if (!s.taskPartDone[taskId]) s.taskPartDone[taskId] = [];
+  s.taskPartDone[taskId].push(today);
+  const halfXp = Math.floor(task.xp * 0.5);
+  const halfGold = Math.floor(task.gold * 0.5);
+  addXP(halfXp); addGold(halfGold);
+  addLog(`🔸部分完成：${task.name}`, halfXp);
+  ui.toast('认可你的部分努力，获得一半奖励✨', 'success');
+  saveState(); ui.renderTasks(); ui.updateAll();
+}
+
+export function giveUpTask(taskId, ui) {
+  const s = getState();
+  const today = todayKey();
+  const task = findTask(taskId);
+  if (!task) return;
+  if (isTaskGiveUpToday(taskId, today)) { ui.toast('今日已经标记为放弃', 'info'); return; }
+  if (!s.taskGiveUp[taskId]) s.taskGiveUp[taskId] = [];
+  s.taskGiveUp[taskId].push(today);
+  addLog(`🔹主动放弃任务：${task.name}，允许自己休息`, 0);
+  ui.toast('允许自己休息，放弃不等于失败🤍', 'info');
+  saveState(); ui.renderTasks(); ui.updateAll();
+}
+
+export function resetTaskCompletion(taskId, ui) {
+  const s = getState();
+  const today = todayKey();
+  for (const bag of ['taskCompletions', 'taskPartDone', 'taskGiveUp']) {
+    if (s[bag][taskId]) {
+      s[bag][taskId] = s[bag][taskId].filter(d => d !== today);
+      if (s[bag][taskId].length === 0) delete s[bag][taskId];
+    }
+  }
+  saveState(); ui.renderTasks(); ui.toast('任务已重置', 'info');
+}
+
+export function deleteTask(taskId, ui) {
+  const s = getState();
+  s.tasks = s.tasks.filter(t => t.id !== taskId);
+  saveState(); ui.renderTasks(); ui.toast('任务已删除', 'info');
+}
+
+export function createCustomTask(data, ui) {
+  const s = getState();
+  if (!data.name) { ui.toast('请输入任务名称', 'warning'); return false; }
+  const diffXP = { easy: 15, medium: 30, hard: 50, legendary: 80 };
+  const diffGold = { easy: 5, medium: 10, hard: 15, legendary: 25 };
+  const task = {
+    id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    name: data.name, desc: data.desc || data.name, cat: data.cat, diff: data.diff,
+    xp: diffXP[data.diff], gold: diffGold[data.diff], type: data.type,
+    repeatable: data.type !== 'once', custom: true, createdAt: Date.now(),
+  };
+  s.tasks.push(task); s.customCreated++;
+  addXP(2); addLog(`✨ 创建自定义任务: ${task.name}`, 2);
+  saveState(); checkBadges(ui);
+  return true;
+}
+
+// ===== 勋章 =====
+export function checkBadges(ui) {
+  const s = getState();
+  const newBadges = [];
+  for (const badge of BADGES) {
+    if (!s.earnedBadges.includes(badge.id)) {
+      try {
+        if (badge.check(s)) { s.earnedBadges.push(badge.id); newBadges.push(badge); addLog(`🏅 获得勋章: ${badge.name}`, 20); }
+      } catch (e) { /* 配置错误不致命 */ }
+    }
+  }
+  if (newBadges.length > 0) {
+    saveState();
+    newBadges.forEach((b, i) => setTimeout(() => ui.toast(`🏅 获得勋章: ${b.name}`, 'badge'), 500 * (i + 1)));
+  }
+  return newBadges;
+}
+
+// ===== 商店 =====
+export function allChests() {
+  const s = getState();
+  return [...SHOP_CHESTS, ...s.customChests];
+}
+export function getChestUsedCount(chest) {
+  const s = getState();
+  if (!s.shopRecord[chest.id]) s.shopRecord[chest.id] = {};
+  return s.shopRecord[chest.id][todayKey()] || 0;
+}
+export function canOpenChest(chest) {
+  const s = getState();
+  if (s.gold < chest.cost) return false;
+  if (chest.limitType === 'unlimited') return true;
+  if (chest.limitType === 'once') {
+    const total = Object.values(s.shopRecord[chest.id] || {}).reduce((a, b) => a + b, 0);
+    return total < (chest.limitCount || 1);
+  }
+  return getChestUsedCount(chest) < chest.limitCount;
+}
+
+function applyReward(reward) {
+  const s = getState();
+  const a = reward.apply;
+  switch (a.type) {
+    case 'xp': addXP(a.amount); return `获得${a.amount}点经验值`;
+    case 'attrPoint': s.tempAttrPoint = (s.tempAttrPoint || 0) + a.amount; saveState(); return `获得${a.amount}点可分配属性点`;
+    case 'goldRefund': s.gold += a.amount; saveState(); return `返还${a.amount}金币`;
+    case 'allAttr': Object.keys(s.attributes).forEach(k => s.attributes[k] += a.amount); saveState(); return `全部属性+${a.amount}`;
+    case 'fixStreak':
+      if (s.streakAfterBreak || s.streak === 0) { s.streakAfterBreak = false; s.streak = Math.max(1, s.streak); }
+      saveState(); return '已修复断签记录';
+    case 'levelUp': s.level += 1; saveState(); ui_ref.showLevelUp(s.level); return '角色等级直接提升1级';
+    default: return '无效果';
+  }
+}
+
+export function openChest(chestId, ui) {
+  const s = getState();
+  const chest = allChests().find(c => c.id === chestId);
+  if (!chest) return null;
+  if (!canOpenChest(chest)) { ui.toast('金币暂时不够，继续积累，再来兑换这份奖励吧。', 'warning'); return null; }
+  s.gold -= chest.cost;
+  if (!s.shopRecord[chest.id]) s.shopRecord[chest.id] = {};
+  s.shopRecord[chest.id][todayKey()] = (s.shopRecord[chest.id][todayKey()] || 0) + 1;
+  saveState();
+  let resultTitle, resultDesc;
+  if (chest.isCustom) {
+    resultTitle = chest.name;
+    resultDesc = chest.customRewardText || chest.desc;
+    addLog(`🎁开启自定义宝箱【${chest.name}】`, 0);
+  } else {
+    const reward = chest.rewards[Math.floor(Math.random() * chest.rewards.length)];
+    const actual = applyReward(reward);
+    resultTitle = reward.title;
+    resultDesc = `${reward.desc}\n【实际获得】：${actual}`;
+    addLog(`🎁开启${chest.name}：${reward.title}`, 0);
+  }
+  saveState();
+  return { title: resultTitle, desc: resultDesc };
+}
+
+export function saveCustomChest(data, ui) {
+  const s = getState();
+  if (!data.name) { ui.toast('请填写宝箱名称', 'warning'); return false; }
+  if (!data.cost || data.cost <= 0) { ui.toast('请输入有效的金币消耗', 'warning'); return false; }
+  if (!data.rewardText) { ui.toast('请填写奖励描述', 'warning'); return false; }
+  s.customChests.push({
+    id: 'chest_custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    icon: data.emoji || '🎁', name: data.name, cost: data.cost, desc: data.rewardText,
+    limitType: data.limitType, limitCount: data.limitCount, isCustom: true, customRewardText: data.rewardText,
+  });
+  saveState();
+  return true;
+}
+export function deleteCustomChest(chestId) {
+  const s = getState();
+  s.customChests = s.customChests.filter(c => c.id !== chestId);
+  delete s.shopRecord[chestId];
+  saveState();
+}
+
+export function getDailyWisdom() {
+  const s = getState();
+  let pool = WISE_WORDS.normal;
+  if (s.streakAfterBreak) pool = WISE_WORDS.afterBreak;
+  else if (s.streak >= 14) pool = WISE_WORDS.highStreak;
+  else {
+    const today = todayKey();
+    let todayDone = 0;
+    Object.values(s.taskCompletions).forEach(arr => { if (arr.includes(today)) todayDone++; });
+    if (todayDone <= 1) pool = WISE_WORDS.lowEffort;
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function getCharacterTitle() {
+  const lvl = getState().level;
+  if (lvl >= 100) return '传说之境 · 永恒之星';
+  if (lvl >= 75) return '大师级 · 传奇英雄';
+  if (lvl >= 50) return '专家级 · 行业大师';
+  if (lvl >= 40) return '高级 · 精英冒险者';
+  if (lvl >= 30) return '中级 · 资深战士';
+  if (lvl >= 20) return '中级 · 进阶勇者';
+  if (lvl >= 15) return '初级 · 熟练冒险者';
+  if (lvl >= 10) return '初级 · 成长勇者';
+  return '新手 · 旅程开始';
+}
+
+// main.js 注入，避免循环依赖
+let ui_ref = { toast: () => {}, showLevelUp: () => {}, showCompletionEffect: () => {}, renderTasks: () => {}, updateAll: () => {} };
+export function bindUI(ui) { ui_ref = ui; }

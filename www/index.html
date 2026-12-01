@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#faf7f0">
+<meta name="color-scheme" content="light only">
+<title>人生成长系统 | Life RPG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="petals-canvas"></canvas>
+<div class="app-container">
+  <div class="top-header">
+    <div class="header-title">🌱 LIFE RPG</div>
+    <div class="header-stats">
+      <div class="header-level" id="headerLevel">Lv.1</div>
+      <div class="header-gold">💰 <span id="headerGold">0</span></div>
+    </div>
+  </div>
+
+  <div id="page-overview" class="page active">
+    <div class="xp-bar-container">
+      <div class="xp-info">
+        <div>
+          <span class="xp-level" id="displayLevel">1</span>
+          <span class="xp-level-label">冒险者等级</span>
+        </div>
+        <div class="xp-stats">
+          <span id="currentXP">0</span> / <span id="neededXP">100</span> XP
+        </div>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+      <div class="xp-labels"><span>当前等级</span><span id="xpProgress">0%</span><span>下一级</span></div>
+    </div>
+
+    <div class="streak-card" id="streakCard">
+      <div class="streak-fire">🔥</div>
+      <div class="streak-info">
+        <div class="streak-count" id="streakCount">0</div>
+        <div class="streak-label">连续打卡天数</div>
+        <div class="streak-days" id="streakDays"></div>
+        <div class="shield-line">🛡️休息护盾：<span id="shieldNum">0</span>枚</div>
+      </div>
+    </div>
+
+    <div class="character-card">
+      <div class="avatar-wrapper">
+        <div class="avatar-ring"></div>
+        <div class="avatar" id="avatarDisplay" data-nav="settings"><img class="sprite" id="avatarImg" src="assets/img/avatars/a1.png" alt="头像"></div>
+      </div>
+      <div class="char-name" id="charNameDisplay">冒险者</div>
+      <div class="char-title" id="charTitleDisplay">新手旅程</div>
+      <div class="char-stats-grid">
+        <div class="char-stat-item"><div class="char-stat-value" id="statSTR">5</div><div class="char-stat-label">力量</div></div>
+        <div class="char-stat-item"><div class="char-stat-value" id="statINT">5</div><div class="char-stat-label">智力</div></div>
+        <div class="char-stat-item"><div class="char-stat-value" id="statWIL">5</div><div class="char-stat-label">意志</div></div>
+        <div class="char-stat-item"><div class="char-stat-value" id="statCHA">5</div><div class="char-stat-label">魅力</div></div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="icon">📊</span> 综合数据</div>
+    <div class="quick-stats">
+      <div class="quick-stat-card"><div class="quick-stat-icon">✅</div><div class="quick-stat-value" id="totalCompleted">0</div><div class="quick-stat-label">完成任务</div></div>
+      <div class="quick-stat-card"><div class="quick-stat-icon">📋</div><div class="quick-stat-value" id="totalActive">0</div><div class="quick-stat-label">进行中</div></div>
+      <div class="quick-stat-card"><div class="quick-stat-icon">🏅</div><div class="quick-stat-value" id="totalBadges">0</div><div class="quick-stat-label">获得勋章</div></div>
+    </div>
+
+    <div class="wisdom-card">
+      <div class="wisdom-label">💭 今日心语</div>
+      <div id="wisdomText"></div>
+    </div>
+
+    <div class="section-title"><span class="icon">📜</span> 最近动态</div>
+    <div id="recentLogs" class="log-area"></div>
+  </div>
+
+  <div id="page-tasks" class="page">
+    <div class="section-title"><span class="icon">📋</span> 任务大厅</div>
+    <div class="task-tabs">
+      <div class="task-tab active" data-tab="system">⚡ 系统任务</div>
+      <div class="task-tab" data-tab="custom">✨ 自定义</div>
+      <div class="task-tab" data-tab="completed">✅ 已完成</div>
+    </div>
+    <div class="cat-filter" id="taskCatFilter"></div>
+    <div id="taskList"></div>
+  </div>
+
+  <div id="page-attributes" class="page">
+    <div class="section-title"><span class="icon">⚔️</span> 角色属性</div>
+    <div class="points-display">
+      <div class="label">可分配属性点</div>
+      <div class="value" id="availablePoints">0</div>
+    </div>
+    <div id="attrList"></div>
+    <div class="section-title mt20"><span class="icon">📖</span> 技能天赋</div>
+    <div id="skillList"></div>
+  </div>
+
+  <div id="page-badges" class="page">
+    <div class="section-title"><span class="icon">🏅</span> 勋章殿堂</div>
+    <div class="badge-grid" id="badgeGrid"></div>
+  </div>
+
+  <div id="page-shop" class="page">
+    <div class="section-title"><span class="icon">🎁</span> 金币宝箱商店</div>
+    <div class="points-display">
+      <div class="label">当前持有金币</div>
+      <div class="value" id="shopGoldDisplay">0</div>
+    </div>
+    <div class="shop-top-bar">
+      <div class="shop-hint">系统宝箱</div>
+      <button class="btn-add-chest" data-action="open-create-chest">➕新建自定义宝箱</button>
+    </div>
+    <div class="shop-grid" id="shopChestContainer"></div>
+  </div>
+
+  <div id="page-settings" class="page">
+    <div class="section-title"><span class="icon">⚙️</span> 设置</div>
+    <div class="settings-section">
+      <div class="settings-section-title">👤 个人资料</div>
+      <div class="setting-row">
+        <span class="setting-label">头像</span>
+        <div class="avatar-selector" id="avatarSelector"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">角色名称</span>
+        <input class="setting-input" id="settingName" placeholder="输入你的名字" maxlength="20">
+      </div>
+      <div class="setting-row column">
+        <span class="setting-label">个人简介</span>
+        <textarea class="setting-input" id="settingBio" placeholder="写下你的座右铭或简介..." maxlength="200"></textarea>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">目标等级</span>
+        <input class="setting-input" id="settingGoal" type="number" min="5" max="100" value="50" style="width:100px;">
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">📊 数据管理</div>
+      <div class="setting-row"><span class="setting-label">重置进度</span><button class="btn-danger" data-action="reset-progress">重置</button></div>
+      <div class="setting-row"><span class="setting-label">导出数据</span><button class="btn-ghost" data-action="export-data">导出</button></div>
+      <div class="setting-row"><span class="setting-label">导入数据</span><button class="btn-ghost" data-action="import-data">导入</button></div>
+    </div>
+    <button class="btn-save" data-action="save-settings">💾 保存设置</button>
+  </div>
+</div>
+
+<button class="add-task-fab" data-action="open-add-task" id="addTaskFab">+</button>
+
+<!-- 创建任务弹窗 -->
+<div class="modal-overlay" id="addTaskModal">
+  <div class="modal">
+    <div class="modal-title">✨ 创建新任务</div>
+    <div class="form-group"><label class="form-label">任务名称</label><input class="form-input" id="newTaskName" placeholder="输入任务名称" maxlength="40"></div>
+    <div class="form-group"><label class="form-label">任务描述</label><textarea class="form-textarea" id="newTaskDesc" placeholder="描述任务内容..." maxlength="200"></textarea></div>
+    <div class="form-group"><label class="form-label">任务分类</label>
+      <select class="form-select" id="newTaskCat">
+        <option value="custom">🎯 自定义</option><option value="health">💚 健康</option><option value="learning">💙 学习</option><option value="efficiency">💛 效率</option><option value="social">💗 社交</option><option value="finance">💜 财务</option><option value="mindset">💠 心态</option><option value="creation">❤️ 创造</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">难度</label>
+      <select class="form-select" id="newTaskDiff">
+        <option value="easy">🟢 简单</option><option value="medium">🟡 中等</option><option value="hard">🔴 困难</option><option value="legendary">🟣 传奇</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">类型</label>
+      <select class="form-select" id="newTaskType">
+        <option value="once">一次性任务</option><option value="daily">每日任务</option><option value="weekly">每周任务</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" data-action="close-add-task">取消</button>
+      <button class="btn-confirm" data-action="create-custom-task">创建任务</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新建自定义宝箱弹窗 -->
+<div class="modal-overlay" id="createChestModal">
+  <div class="modal">
+    <div class="modal-title">🎁 创建自定义宝箱</div>
+    <div class="form-group"><label class="form-label">宝箱图标(emoji)</label><input class="form-input" id="chestEmoji" placeholder="例如 🎬 🍔 🎮" value="🎁" maxlength="4"></div>
+    <div class="form-group"><label class="form-label">宝箱名称</label><input class="form-input" id="chestName" placeholder="例如：奖励一场电影" maxlength="30"></div>
+    <div class="form-group"><label class="form-label">消耗金币</label><input class="form-input" id="chestCost" type="number" min="1" placeholder="500"></div>
+    <div class="form-group"><label class="form-label">奖励描述（开箱展示内容）</label><textarea class="form-textarea" id="chestRewardText" placeholder="例：奖励自己看一场喜欢的电影，放松身心" maxlength="300"></textarea></div>
+    <div class="form-group"><label class="form-label">开箱限制</label>
+      <select class="form-select" id="chestLimitType">
+        <option value="unlimited">无限制（可无限次开启）</option><option value="daily">每日可开启次数</option>
+      </select>
+    </div>
+    <div class="form-group" id="dailyLimitWrap"><label class="form-label">每日最大开启次数</label><input class="form-input" id="chestLimitCount" type="number" min="1" value="1"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" data-action="close-create-chest">取消</button>
+      <button class="btn-confirm" data-action="save-custom-chest">保存宝箱</button>
+    </div>
+  </div>
+</div>
+
+<!-- 勋章详情弹窗 -->
+<div class="modal-overlay" id="badgeDetailModal">
+  <div class="modal">
+    <div class="modal-title">🏅 勋章详情</div>
+    <div id="badgeDetailContent"></div>
+    <div class="modal-actions mt16"><button class="btn-confirm full" data-action="close-badge-detail">关闭</button></div>
+  </div>
+</div>
+
+<!-- 开箱弹窗 -->
+<div class="modal-overlay" id="chestOpenModal">
+  <div class="modal open-chest-modal">
+    <div class="modal-title">🎁 开启宝箱</div>
+    <div class="chest-animate-box" id="chestAnimBox">📦</div>
+    <div class="reward-show-block" id="chestRewardBlock" style="display:none;">
+      <div class="reward-title" id="rewardTitle"></div>
+      <div class="reward-desc-text" id="rewardDescText"></div>
+    </div>
+    <div class="modal-actions mt20"><button class="btn-confirm full" id="chestCloseBtn" data-action="close-chest-modal">确定</button></div>
+  </div>
+</div>
+
+<div class="level-up-overlay" id="levelUpOverlay">
+  <div class="level-up-text">⬆️ LEVEL UP!</div>
+  <div class="level-up-sub" id="levelUpSub">等级提升!</div>
+</div>
+<div class="completion-flash" id="completionFlash"></div>
+<div class="toast" id="toast"></div>
+
+<div class="bottom-nav">
+  <div class="nav-item active" data-nav="overview"><div class="nav-icon">🏠</div><div class="nav-label">总览</div></div>
+  <div class="nav-item" data-nav="tasks"><div class="nav-icon">📋</div><div class="nav-label">任务</div></div>
+  <div class="nav-item" data-nav="attributes"><div class="nav-icon">⚔️</div><div class="nav-label">属性</div></div>
+  <div class="nav-item" data-nav="badges"><div class="nav-icon">🏅</div><div class="nav-label">勋章</div></div>
+  <div class="nav-item" data-nav="shop"><div class="nav-icon">🎁</div><div class="nav-label">兑换</div></div>
+  <div class="nav-item" data-nav="settings"><div class="nav-icon">⚙️</div><div class="nav-label">设置</div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

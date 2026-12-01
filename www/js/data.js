@@ -1,0 +1,208 @@
+// 静态配置 — 与 v3-2 数据保持一致
+export const AVATARS = [
+  { id: 'a1', file: 'assets/img/avatars/a1.png', name: '绿星客' },
+  { id: 'a2', file: 'assets/img/avatars/a2.png', name: '蓝星客' },
+  { id: 'a3', file: 'assets/img/avatars/a3.png', name: '独眼粉' },
+  { id: 'a4', file: 'assets/img/avatars/a4.png', name: '淡定橙' },
+  { id: 'a5', file: 'assets/img/avatars/a5.png', name: '眨眼米' },
+  { id: 'a6', file: 'assets/img/avatars/a6.png', name: '大笑箱' },
+  { id: 'a7', file: 'assets/img/avatars/a7.png', name: '小旅人' },
+  { id: 'a8', file: 'assets/img/avatars/a8.png', name: '旅人伙伴' },
+  { id: 'a9', file: 'assets/img/avatars/a9.png', name: '憩翼兽' },
+  { id: 'a10', file: 'assets/img/avatars/a10.png', name: '展翼兽' },
+];
+
+export const SYSTEM_TASKS = [
+  { id: 'sys_health_1', name: '晨起拉伸', desc: '起床后做5分钟拉伸运动', cat: 'health', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_health_2', name: '喝够8杯水', desc: '今天喝够8杯水，保持水分', cat: 'health', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_health_3', name: '早睡早起', desc: '23:00前入睡，7:00前起床', cat: 'health', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_health_4', name: '健康饮食', desc: '今天三餐健康，少吃零食', cat: 'health', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_health_5', name: '散步30分钟', desc: '出门散步或快走30分钟', cat: 'health', diff: 'easy', xp: 20, gold: 7, type: 'daily', repeatable: true },
+  { id: 'sys_health_6', name: '运动一小时', desc: '进行30-60分钟有氧或力量训练', cat: 'health', diff: 'hard', xp: 50, gold: 15, type: 'daily', repeatable: true },
+  { id: 'sys_health_7', name: '健康备餐', desc: '提前准备好明天的健康餐', cat: 'health', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_health_8', name: '眼部休息', desc: '每工作1小时休息眼睛5分钟', cat: 'health', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_health_9', name: '深蹲挑战', desc: '完成100个深蹲（可分组）', cat: 'health', diff: 'medium', xp: 35, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_health_10', name: '冥想15分钟', desc: '安静冥想，专注于呼吸', cat: 'health', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_learn_1', name: '阅读20分钟', desc: '专注阅读纸质书或电子书20分钟', cat: 'learning', diff: 'easy', xp: 20, gold: 7, type: 'daily', repeatable: true },
+  { id: 'sys_learn_2', name: '学习新技能', desc: '学习一项新技能30分钟（编程/语言等）', cat: 'learning', diff: 'medium', xp: 40, gold: 12, type: 'daily', repeatable: true },
+  { id: 'sys_learn_3', name: '观看教育视频', desc: '观看至少一个有深度的教育类视频', cat: 'learning', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_learn_4', name: '写一篇读书笔记', desc: '记录今天阅读的心得体会', cat: 'learning', diff: 'medium', xp: 35, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_learn_5', name: '背诵单词/诗句', desc: '学习10个新单词或背诵一首诗', cat: 'learning', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_learn_6', name: '深度研究', desc: '深入研究一个主题至少1小时', cat: 'learning', diff: 'hard', xp: 55, gold: 16, type: 'daily', repeatable: true },
+  { id: 'sys_learn_7', name: '复习旧知识', desc: '复习本周学过的内容，巩固记忆', cat: 'learning', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_learn_8', name: '听播客', desc: '听一期有营养的播客节目', cat: 'learning', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_eff_1', name: '制定今日计划', desc: '花10分钟规划今天的待办事项', cat: 'efficiency', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_eff_2', name: '番茄工作法', desc: '使用番茄钟完成至少3个专注时段', cat: 'efficiency', diff: 'medium', xp: 35, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_eff_3', name: '整理工作台', desc: '清理桌面，整理电脑文件', cat: 'efficiency', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_eff_4', name: '两分钟原则', desc: '完成所有只需2分钟就能做完的事', cat: 'efficiency', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_eff_5', name: '时间审计', desc: '记录并分析今天的时间使用情况', cat: 'efficiency', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_eff_6', name: '完成最重要任务', desc: '优先完成今天最关键的1-3件事', cat: 'efficiency', diff: 'hard', xp: 45, gold: 14, type: 'daily', repeatable: true },
+  { id: 'sys_eff_7', name: '减少碎片时间', desc: '今天减少30%的社交媒体使用', cat: 'efficiency', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_eff_8', name: '每日复盘', desc: '花10分钟回顾今天的得失', cat: 'efficiency', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_social_1', name: '主动问候', desc: '主动向朋友或同事发送问候消息', cat: 'social', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_social_2', name: '真诚赞美', desc: '真诚地赞美一个人', cat: 'social', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_social_3', name: '深度交流', desc: '与朋友进行一次有意义的对话', cat: 'social', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_social_4', name: '帮助他人', desc: '今天帮助一个人解决一个问题', cat: 'social', diff: 'medium', xp: 35, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_social_5', name: '社交媒体互动', desc: '在社交媒体发布有价值的内容', cat: 'social', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_social_6', name: '感谢表达', desc: '写一封感谢信或发一条感谢消息', cat: 'social', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_fin_1', name: '记录开支', desc: '记录今天的所有开支', cat: 'finance', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_fin_2', name: '理财学习', desc: '学习一个理财知识或概念', cat: 'finance', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_fin_3', name: '消费克制', desc: '今天没有冲动消费', cat: 'finance', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_fin_4', name: '投资研究', desc: '研究一只股票或基金', cat: 'finance', diff: 'hard', xp: 45, gold: 14, type: 'daily', repeatable: true },
+  { id: 'sys_fin_5', name: '制定预算', desc: '规划本周的开支预算', cat: 'finance', diff: 'medium', xp: 25, gold: 8, type: 'weekly', repeatable: true },
+  { id: 'sys_mind_1', name: '感恩日记', desc: '写下今天值得感恩的3件事', cat: 'mindset', diff: 'easy', xp: 20, gold: 7, type: 'daily', repeatable: true },
+  { id: 'sys_mind_2', name: '正念呼吸', desc: '进行10分钟正念呼吸练习', cat: 'mindset', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_mind_3', name: '积极肯定', desc: '对着镜子做3分钟积极自我肯定', cat: 'mindset', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_mind_4', name: '情绪记录', desc: '记录今天的情绪变化和分析', cat: 'mindset', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_mind_5', name: '独处时间', desc: '给自己30分钟完全独处的时间', cat: 'mindset', diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_mind_6', name: '数字排毒', desc: '今天至少1小时远离电子设备', cat: 'mindset', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_create_1', name: '自由写作', desc: '自由写作20分钟，不设主题', cat: 'creation', diff: 'medium', xp: 35, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_create_2', name: '创意素描', desc: '画一幅画或速写15分钟', cat: 'creation', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_create_3', name: '拍一张好照片', desc: '用手机拍出满意的照片', cat: 'creation', diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_create_4', name: '制作视频', desc: '剪辑或制作一个短视频', cat: 'creation', diff: 'hard', xp: 50, gold: 15, type: 'weekly', repeatable: true },
+  { id: 'sys_create_5', name: '写一首诗', desc: '创作一首原创诗歌', cat: 'creation', diff: 'medium', xp: 30, gold: 10, type: 'weekly', repeatable: true },
+  { id: 'sys_create_6', name: '学习音乐', desc: '练习乐器或学习乐理知识', cat: 'creation', diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_rest_1', name: '允许自己放空20分钟', desc: '什么目标都不用达成，单纯休息放松', cat: 'mindset', diff: 'easy', xp: 12, gold: 4, type: 'daily', repeatable: true },
+  { id: 'sys_rest_2', name: '自我同情对话', desc: '对自己说一句温柔的话，接纳当下状态', cat: 'mindset', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
+  { id: 'sys_rest_3', name: '优先恢复睡眠', desc: '把睡觉当做今天最重要的事情', cat: 'health', diff: 'medium', xp: 22, gold: 7, type: 'daily', repeatable: true },
+  { id: 'sys_rest_4', name: '远离压力源片刻', desc: '短暂离开让你焦虑的事物，喘一口气', cat: 'mindset', diff: 'easy', xp: 14, gold: 4, type: 'daily', repeatable: true },
+];
+
+export const BADGES = [
+  { id: 'first_task', name: '初次冒险', icon: '🌟', desc: '完成第一个任务', req: '完成任意任务1次', check: d => d.totalCompleted >= 1 },
+  { id: 'ten_tasks', name: '初露锋芒', icon: '⚡', desc: '完成10个任务', req: '累计完成任务10次', check: d => d.totalCompleted >= 10 },
+  { id: 'fifty_tasks', name: '身经百战', icon: '🗡️', desc: '完成50个任务', req: '累计完成任务50次', check: d => d.totalCompleted >= 50 },
+  { id: 'hundred_tasks', name: '传奇勇士', icon: '👑', desc: '完成100个任务', req: '累计完成任务100次', check: d => d.totalCompleted >= 100 },
+  { id: 'five_hundred', name: '不朽传说', icon: '🏆', desc: '完成500个任务', req: '累计完成任务500次', check: d => d.totalCompleted >= 500 },
+  { id: 'thousand_tasks', name: '永恒之星', icon: '💫', desc: '完成1000个任务', req: '累计完成任务1000次', check: d => d.totalCompleted >= 1000 },
+  { id: 'streak_7', name: '一周达人', icon: '🔥', desc: '连续打卡7天', req: '连续打卡7天', check: d => d.streak >= 7 },
+  { id: 'streak_30', name: '月之守护者', icon: '🌙', desc: '连续打卡30天', req: '连续打卡30天', check: d => d.streak >= 30 },
+  { id: 'streak_100', name: '百日修行', icon: '☀️', desc: '连续打卡100天', req: '连续打卡100天', check: d => d.streak >= 100 },
+  { id: 'level_5', name: '崭露头角', icon: '🌱', desc: '达到5级', req: '角色等级达到5级', check: d => d.level >= 5 },
+  { id: 'level_10', name: '小有所成', icon: '🌿', desc: '达到10级', req: '角色等级达到10级', check: d => d.level >= 10 },
+  { id: 'level_25', name: '中流砥柱', icon: '🌳', desc: '达到25级', req: '角色等级达到25级', check: d => d.level >= 25 },
+  { id: 'level_50', name: '行业大师', icon: '🏔️', desc: '达到50级', req: '角色等级达到50级', check: d => d.level >= 50 },
+  { id: 'level_100', name: '传说之境', icon: '🌌', desc: '达到100级', req: '角色等级达到100级', check: d => d.level >= 100 },
+  { id: 'health_master', name: '健康达人', icon: '💚', desc: '完成50个健康任务', req: '完成健康类任务50次', check: d => d.catCompleted.health >= 50 },
+  { id: 'learning_master', name: '博学之士', icon: '💙', desc: '完成50个学习任务', req: '完成学习类任务50次', check: d => d.catCompleted.learning >= 50 },
+  { id: 'efficiency_master', name: '效率大师', icon: '💛', desc: '完成50个效率任务', req: '完成效率类任务50次', check: d => d.catCompleted.efficiency >= 50 },
+  { id: 'social_master', name: '社交达人', icon: '💗', desc: '完成50个社交任务', req: '完成社交类任务50次', check: d => d.catCompleted.social >= 50 },
+  { id: 'finance_master', name: '理财专家', icon: '💜', desc: '完成50个财务任务', req: '完成财务类任务50次', check: d => d.catCompleted.finance >= 50 },
+  { id: 'mindset_master', name: '心灵导师', icon: '💠', desc: '完成50个心态任务', req: '完成心态类任务50次', check: d => d.catCompleted.mindset >= 50 },
+  { id: 'creation_master', name: '创意大师', icon: '❤️', desc: '完成50个创作任务', req: '完成创作类任务50次', check: d => d.catCompleted.creation >= 50 },
+  { id: 'gold_1000', name: '小有积蓄', icon: '💰', desc: '累计获得1000金币', req: '累计获得金币1000', check: d => d.totalGold >= 1000 },
+  { id: 'gold_10000', name: '腰缠万贯', icon: '💎', desc: '累计获得10000金币', req: '累计获得金币10000', check: d => d.totalGold >= 10000 },
+  { id: 'attr_50', name: '全能战士', icon: '⚔️', desc: '总属性达到50', req: '所有属性总和达到50', check: d => { let s = 0; for (const k in d.attributes) s += d.attributes[k]; return s >= 50; } },
+  { id: 'attr_100', name: '传奇英雄', icon: '🛡️', desc: '总属性达到100', req: '所有属性总和达到100', check: d => { let s = 0; for (const k in d.attributes) s += d.attributes[k]; return s >= 100; } },
+  { id: 'all_cats', name: '全面发展', icon: '🌈', desc: '所有分类都有完成记录', req: '7个分类任务都至少完成1个', check: d => { const cats = ['health', 'learning', 'efficiency', 'social', 'finance', 'mindset', 'creation']; return cats.every(c => d.catCompleted[c] >= 1); } },
+  { id: 'daily_streak_365', name: '年度修行', icon: '🎋', desc: '连续打卡365天', req: '连续打卡365天', check: d => d.streak >= 365 },
+  { id: 'night_owl', name: '夜猫子', icon: '🦉', desc: '在凌晨2点后完成一个任务', req: '凌晨2点后完成任务', check: d => d.nightOwl },
+  { id: 'early_bird', name: '早起鸟儿', icon: '🐦', desc: '在早上6点前完成一个任务', req: '早上6点前完成任务', check: d => d.earlyBird },
+  { id: 'streak_break', name: '重新开始', icon: '🔄', desc: '在断签后重新开始打卡', req: '断签后重新建立连续记录', check: d => d.streakAfterBreak },
+  { id: 'custom_creator', name: '任务设计师', icon: '🎨', desc: '创建10个自定义任务', req: '创建自定义任务10个', check: d => d.customCreated >= 10 },
+  { id: 'xp_10000', name: '经验达人', icon: '✨', desc: '累计获得10000经验值', req: '累计获得经验10000', check: d => d.totalXP >= 10000 },
+  { id: 'xp_100000', name: '经验大师', icon: '🌟', desc: '累计获得100000经验值', req: '累计获得经验100000', check: d => d.totalXP >= 100000 },
+];
+
+export const ATTRIBUTES = [
+  { key: 'STR', name: '力量', icon: '💪', desc: '代表体能和意志力，影响运动类任务加成', color: '#7fb069' },
+  { key: 'INT', name: '智力', icon: '🧠', desc: '代表学习和思考能力，影响学习类任务加成', color: '#8fb8c9' },
+  { key: 'WIL', name: '意志', icon: '🔥', desc: '代表毅力和自律，影响每日坚持的成就感', color: '#d9a441' },
+  { key: 'CHA', name: '魅力', icon: '✨', desc: '代表社交和表达能力，影响社交类任务加成', color: '#e8a598' },
+  { key: 'FOC', name: '专注', icon: '🎯', desc: '代表专注力和效率，影响效率类任务加成', color: '#9b8ec4' },
+  { key: 'CRE', name: '创造力', icon: '🎨', desc: '代表创新和艺术天赋，影响创作类任务加成', color: '#c97b63' },
+];
+
+export const SKILLS = [
+  { key: 'reading', name: '阅读力', icon: '📚', desc: '阅读速度和理解能力的综合体现' },
+  { key: 'fitness', name: '体能', icon: '🏃', desc: '身体素质和运动能力的体现' },
+  { key: 'focus', name: '专注力', icon: '🧘', desc: '保持专注和深度工作的能力' },
+  { key: 'communication', name: '沟通力', icon: '💬', desc: '表达和倾听的综合能力' },
+  { key: 'creativity', name: '创造力', icon: '💡', desc: '创新和发散思维的能力' },
+  { key: 'discipline', name: '自律', icon: '⏰', desc: '自我管理和坚持的能力' },
+];
+
+export const WISE_WORDS = {
+  normal: [
+    '成长不是直线向上，波浪前进才是生活常态。',
+    '每一小步都算数，不必追求一下子脱胎换骨。',
+    '今天的努力，不需要立刻看到回报。',
+    '把目标放长远，不必苛责当下的自己。',
+  ],
+  lowEffort: [
+    '今天没有产出也没关系，照顾情绪同样重要。',
+    '允许自己放空，休息不是偷懒。',
+    '状态起伏是人的本能，不必为此自责。',
+    '放过自己，明天又是新的机会。',
+  ],
+  highStreak: [
+    '你已经坚持很久啦，记得给自己留休息空间。',
+    '持续努力可贵，但不要透支自己。',
+    '别忘了，进步不需要一刻不停。',
+  ],
+  afterBreak: [
+    '重新开始本身就是一件很勇敢的事。',
+    '过去的中断不代表一切归零，继续往前走就好。',
+    '不必纠结已经过去的日子，把握当下。',
+  ],
+};
+
+// 宝箱奖励改为声明式数据（v3-2 用函数闭包，无法序列化/测试）
+// apply.type: xp | attrPoint | goldRefund | allAttr | fixStreak | levelUp
+export const SHOP_CHESTS = [
+  {
+    id: 'chest_small', icon: '📦', name: '初级宝箱', cost: 50,
+    desc: '小额经验、金币、少量属性点', limitType: 'daily', limitCount: 3, isCustom: false,
+    rewards: [
+      { title: '经验+100', desc: '获得100点经验值', apply: { type: 'xp', amount: 100 } },
+      { title: '经验+20', desc: '获得20点经验值', apply: { type: 'xp', amount: 20 } },
+      { title: '经验+10', desc: '获得10点经验值', apply: { type: 'xp', amount: 10 } },
+      { title: '经验+5', desc: '获得5点经验值', apply: { type: 'xp', amount: 5 } },
+      { title: '属性点+1', desc: '获得1个可分配属性点', apply: { type: 'attrPoint', amount: 1 } },
+      { title: '金币返还30', desc: '返还30金币', apply: { type: 'goldRefund', amount: 30 } },
+      { title: '金币返还20', desc: '返还20金币', apply: { type: 'goldRefund', amount: 20 } },
+      { title: '金币返还15', desc: '返还15金币', apply: { type: 'goldRefund', amount: 15 } },
+      { title: '金币返还5', desc: '返还5金币', apply: { type: 'goldRefund', amount: 5 } },
+    ],
+  },
+  {
+    id: 'chest_mid', icon: '🎁', name: '中级宝箱', cost: 200,
+    desc: '丰厚经验，属性点，打卡修复', limitType: 'daily', limitCount: 2, isCustom: false,
+    rewards: [
+      { title: '经验+400', desc: '获得400点经验值', apply: { type: 'xp', amount: 400 } },
+      { title: '属性点+3', desc: '获得3点可分配属性点', apply: { type: 'attrPoint', amount: 3 } },
+      { title: '断签修复', desc: '修复一次断签，恢复连续天数', apply: { type: 'fixStreak' } },
+      { title: '金币返还100', desc: '返还100金币', apply: { type: 'goldRefund', amount: 100 } },
+      { title: '金币返还130', desc: '返还130金币', apply: { type: 'goldRefund', amount: 130 } },
+      { title: '金币返还120', desc: '返还120金币', apply: { type: 'goldRefund', amount: 120 } },
+      { title: '金币返还180', desc: '返还180金币', apply: { type: 'goldRefund', amount: 180 } },
+      { title: '金币返还150', desc: '返还150金币', apply: { type: 'goldRefund', amount: 150 } },
+    ],
+  },
+  {
+    id: 'chest_rare', icon: '💎', name: '稀有宝箱', cost: 800,
+    desc: '大量经验，高额属性，随机增益', limitType: 'daily', limitCount: 1, isCustom: false,
+    rewards: [
+      { title: '经验+1000', desc: '获得1000经验值', apply: { type: 'xp', amount: 1000 } },
+      { title: '属性点+6', desc: '获得6点可分配属性点', apply: { type: 'attrPoint', amount: 6 } },
+      { title: '全能加成', desc: '全部属性各+2', apply: { type: 'allAttr', amount: 2 } },
+      { title: '金币返还550', desc: '返还550金币', apply: { type: 'goldRefund', amount: 550 } },
+      { title: '金币返还750', desc: '返还750金币', apply: { type: 'goldRefund', amount: 750 } },
+    ],
+  },
+  {
+    id: 'chest_legend', icon: '👑', name: '传说宝箱', cost: 2000,
+    desc: '顶级奖励，稀有增益', limitType: 'once', limitCount: 1, isCustom: false,
+    rewards: [
+      { title: '经验+3000', desc: '获得3000点经验', apply: { type: 'xp', amount: 3000 } },
+      { title: '属性点+12', desc: '获得12点可分配属性点', apply: { type: 'attrPoint', amount: 12 } },
+      { title: '金币返还2050', desc: '返还2050金币', apply: { type: 'goldRefund', amount: 2050 } },
+      { title: '等级直接+1', desc: '角色等级提升1级', apply: { type: 'levelUp' } },
+    ],
+  },
+];
+
+export const CAT_LABEL = { health: '健康', learning: '学习', efficiency: '效率', social: '社交', finance: '财务', mindset: '心态', creation: '创作', custom: '自定义' };
+export const CAT_ICON = { health: '💚', learning: '💙', efficiency: '💛', social: '💗', finance: '💜', mindset: '💠', creation: '❤️', custom: '🎯' };
+export const DIFF_LABEL = { easy: '简单', medium: '中等', hard: '困难', legendary: '传奇' };
+export const TYPE_LABEL = { once: '一次性', daily: '每日', weekly: '每周' };
