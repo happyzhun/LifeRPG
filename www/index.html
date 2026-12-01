@@ -168,6 +168,11 @@
         <option value="once">一次性任务</option><option value="daily">每日任务</option><option value="weekly">每周任务</option>
       </select>
     </div>
+    <div class="form-group"><label class="form-label">建议时段</label>
+      <select class="form-select" id="newTaskTime">
+        <option value="any">🕐 全天任意时间</option><option value="am">🌅 晨间（11点前）</option><option value="noon">☀️ 午间（11-17点）</option><option value="pm">🌙 晚间（17点后）</option>
+      </select>
+    </div>
     <div class="modal-actions">
       <button class="btn-cancel" data-action="close-add-task">取消</button>
       <button class="btn-confirm" data-action="create-custom-task">创建任务</button>

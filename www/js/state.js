@@ -23,8 +23,8 @@ const DEFAULT_STATE = () => ({
   catCompleted: { health: 0, learning: 0, efficiency: 0, social: 0, finance: 0, mindset: 0, creation: 0 },
   earnedBadges: [], logs: [], tasks: [],
   name: '冒险者', bio: '', avatar: 'a1', goalLevel: 50,
-  dailyCheckins: {}, taskCompletions: {},
-  daily: { date: '', xp: 0, gold: 0 },
+  dailyCheckins: {}, taskCompletions: {}, taskCount: {},
+  daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
   tempAttrPoint: 0, shopRecord: {}, customChests: [],
 });
 

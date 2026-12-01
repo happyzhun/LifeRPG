@@ -1,6 +1,6 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, todayKey, dayOffsetKey } from './state.js';
-import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL } from './data.js';
+import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -98,6 +98,13 @@ function renderLogs() {
 
 function currentTab() { return document.querySelector('.task-tab.active')?.dataset.tab || 'system'; }
 function currentCat() { return document.querySelector('.cat-chip.active')?.dataset.cat || 'all'; }
+const findTaskLocal = id => [...SYSTEM_TASKS, ...getState().tasks].find(t => t.id === id);
+function timeConfirm(task) {
+  // 防漏洞：非建议时段打卡需要二次确认，不硬拦截（柔性纠正优于惩罚）
+  if (!task || !logic.isOutOfWindow(task)) return true;
+  const [ic, lb] = TIME_LABEL[task.time];
+  return confirm(`「${task.name}」是 ${ic}${lb}推荐任务，${lb}时段打卡更符合实际完成情况。\n\n仍要现在完成吗？`);
+}
 
 function renderTasks() {
   const s = getState();
@@ -118,22 +125,39 @@ function renderTasks() {
     $('taskList').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">${tab === 'completed' ? '暂无已完成任务' : '暂无任务'}</div></div>`;
     return;
   }
+  // 当前时段的任务排最前（习惯提示：此刻该做什么一目了然）
+  if (tab !== 'completed') {
+    const w = logic.currentWindow();
+    filtered.sort((a, b) => ((a.time || 'any') === w ? 0 : 1) - ((b.time || 'any') === w ? 0 : 1));
+  }
   $('taskList').innerHTML = filtered.map(task => {
     const done = logic.isTaskDoneToday(task.id, today);
     const part = logic.isTaskPartDoneToday(task.id, today);
     const give = logic.isTaskGiveUpToday(task.id, today);
+    const cnt = task.count ? logic.getCount(task.id) : 0;
+    const timeChip = (task.time && task.time !== 'any')
+      ? `<span class="task-time-chip t-${task.time}">${TIME_LABEL[task.time][0]} ${TIME_LABEL[task.time][1]}推荐</span>` : '';
     const actions = (done || part || give)
       ? (task.repeatable ? `<button class="btn-delete" data-action="reset-task" data-id="${esc(task.id)}">🔄 重置</button>`
         : `<button class="btn-delete" data-action="delete-task" data-id="${esc(task.id)}">🗑️</button>`)
-      : `<button class="btn-complete" data-action="complete" data-id="${esc(task.id)}">⚡完成</button>
-         <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸部分完成</button>
-         <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>` +
+      : (task.count
+        ? `<div class="count-row">
+            <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="-1">−</button>
+            <div class="count-val"><b>${cnt}</b>/${task.count.target} ${task.count.unit}</div>
+            <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="1">＋</button>
+            <div class="count-track"><div class="count-fill" style="width:${(cnt / task.count.target * 100).toFixed(0)}%"></div></div>
+          </div>
+          <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸部分完成</button>
+          <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`
+        : `<button class="btn-complete" data-action="complete" data-id="${esc(task.id)}">⚡完成</button>
+           <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸部分完成</button>
+           <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`) +
         (!task.repeatable ? ` <button class="btn-delete" data-action="delete-task" data-id="${esc(task.id)}">🗑️</button>` : '');
     return `
       <div class="task-card difficulty-${task.diff} ${done ? 'completed' : ''}">
         <div class="task-header">
           <span class="task-type-badge badge-${task.cat}">${CAT_ICON[task.cat]} ${CAT_LABEL[task.cat]} · ${TYPE_LABEL[task.type]}</span>
-          ${!done ? `<span class="task-difficulty diff-${task.diff}">${DIFF_LABEL[task.diff]}</span>` : ''}
+          <span>${timeChip}${!done ? `<span class="task-difficulty diff-${task.diff}">${DIFF_LABEL[task.diff]}</span>` : ''}</span>
         </div>
         <div class="task-name">${esc(task.name)}</div>
         ${task.desc ? `<div class="task-desc">${esc(task.desc)}</div>` : ''}
@@ -229,6 +253,18 @@ function renderCatFilter() {
 
 // ---------- 导航 ----------
 const PAGE_NAV = { overview: 0, tasks: 1, attributes: 2, badges: 3, shop: 4, settings: 5 };
+// ---------- 时段提醒（每个时段每天一次） ----------
+function maybeNudge() {
+  const s = getState();
+  const w = logic.currentWindow();
+  const key = todayKey() + ':' + w;
+  if (s.lastNudge === key) return;
+  const n = logic.pendingInWindow();
+  if (n > 0) {
+    toast(`${TIME_LABEL[w][0]} ${TIME_LABEL[w][1]}还有 ${n} 个任务等你打卡`, 'info');
+    s.lastNudge = key; saveState();
+  }
+}
 function navigateTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -236,6 +272,7 @@ function navigateTo(page) {
   const items = document.querySelectorAll('.nav-item');
   if (PAGE_NAV[page] !== undefined) items[PAGE_NAV[page]].classList.add('active');
   updateAll();
+  if (page === 'overview' || page === 'tasks') setTimeout(maybeNudge, 600);
 }
 
 // ---------- 模态框 ----------
@@ -316,8 +353,17 @@ function bindEvents() {
       case 'filter-cat':
         document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
         el.classList.add('active'); renderTasks(); break;
-      case 'complete': logic.completeTask(id, ui); break;
-      case 'part': logic.partCompleteTask(id, ui); break;
+      case 'complete': {
+        const t = findTaskLocal(id);
+        if (timeConfirm(t)) logic.completeTask(id, ui);
+        break;
+      }
+      case 'part': {
+        const t = findTaskLocal(id);
+        if (timeConfirm(t)) logic.partCompleteTask(id, ui);
+        break;
+      }
+      case 'count-task': logic.bumpCount(id, Number(el.dataset.delta), ui); break;
       case 'giveup': logic.giveUpTask(id, ui); break;
       case 'reset-task': logic.resetTaskCompletion(id, ui); break;
       case 'delete-task': logic.deleteTask(id, ui); break;
@@ -340,6 +386,7 @@ function bindEvents() {
         const ok = logic.createCustomTask({
           name: $('newTaskName').value.trim(), desc: $('newTaskDesc').value.trim(),
           cat: $('newTaskCat').value, diff: $('newTaskDiff').value, type: $('newTaskType').value,
+          time: $('newTaskTime').value,
         }, ui);
         if (ok) { closeModal('addTaskModal'); renderTasks(); toast('任务创建成功!', 'success'); }
         break;

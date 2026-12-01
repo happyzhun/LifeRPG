@@ -49,6 +49,36 @@ export function weekCompleted() {
   return n;
 }
 
+// ===== 时段窗口 + 计数任务（习惯养成：对的时间做对的事，小步累计） =====
+export function currentWindow() {
+  const h = new Date().getHours();
+  return h < 11 ? 'am' : h < 17 ? 'noon' : 'pm';
+}
+export function isOutOfWindow(task) {
+  const w = task.time || 'any';
+  return w !== 'any' && w !== currentWindow();
+}
+export function getCount(taskId) {
+  const c = getState().taskCount[taskId];
+  return (c && c.date === todayKey()) ? c.n : 0;
+}
+export function bumpCount(taskId, delta, ui) {
+  const s = getState(); const task = findTask(taskId);
+  if (!task || !task.count) return;
+  const cur = getCount(taskId);
+  const next = Math.max(0, Math.min(task.count.target, cur + delta));
+  if (next === 0) delete s.taskCount[taskId];
+  else s.taskCount[taskId] = { date: todayKey(), n: next };
+  if (next === task.count.target && !isTaskDoneToday(taskId, todayKey())) { saveState(); completeTask(taskId, ui); }
+  else { saveState(); ui.renderTasks(); ui.updateAll(); }
+}
+export function pendingInWindow() {
+  const s = getState(); const w = currentWindow();
+  return [...SYSTEM_TASKS, ...s.tasks].filter(t => (t.time || 'any') === w
+    && !isTaskDoneToday(t.id, todayKey()) && !isTaskPartDoneToday(t.id, todayKey())
+    && !isTaskGiveUpToday(t.id, todayKey())).length;
+}
+
 export function addXP(amount) {
   const s = getState();
   s.xp += amount; s.totalXP += amount;
@@ -192,6 +222,7 @@ export function resetTaskCompletion(taskId, ui) {
       if (s[bag][taskId].length === 0) delete s[bag][taskId];
     }
   }
+  delete s.taskCount[taskId];
   saveState(); ui.renderTasks(); ui.toast('任务已重置', 'info');
 }
 
@@ -210,6 +241,7 @@ export function createCustomTask(data, ui) {
     id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     name: data.name, desc: data.desc || data.name, cat: data.cat, diff: data.diff,
     xp: diffXP[data.diff], gold: diffGold[data.diff], type: data.type,
+    time: data.time || 'any',
     repeatable: data.type !== 'once', custom: true, createdAt: Date.now(),
   };
   s.tasks.push(task); s.customCreated++;
