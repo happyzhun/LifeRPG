@@ -105,22 +105,27 @@ export const BADGES = [
 ];
 
 export const ATTRIBUTES = [
-  { key: 'STR', name: '力量', icon: '💪', desc: '代表体能和意志力，影响运动类任务加成', color: '#7fb069' },
-  { key: 'INT', name: '智力', icon: '🧠', desc: '代表学习和思考能力，影响学习类任务加成', color: '#8fb8c9' },
-  { key: 'WIL', name: '意志', icon: '🔥', desc: '代表毅力和自律，影响每日坚持的成就感', color: '#d9a441' },
-  { key: 'CHA', name: '魅力', icon: '✨', desc: '代表社交和表达能力，影响社交类任务加成', color: '#e8a598' },
-  { key: 'FOC', name: '专注', icon: '🎯', desc: '代表专注力和效率，影响效率类任务加成', color: '#9b8ec4' },
-  { key: 'CRE', name: '创造力', icon: '🎨', desc: '代表创新和艺术天赋，影响创作类任务加成', color: '#c97b63' },
+  { key: 'STR', name: '力量', icon: '💪', desc: '代表体能和意志力，影响运动类任务加成', color: '#7fb069',
+    skill: { name: '体能', icon: '🏃', source: 'health' } },
+  { key: 'INT', name: '智力', icon: '🧠', desc: '代表学习和思考能力，影响学习类任务加成', color: '#8fb8c9',
+    skill: { name: '阅读力', icon: '📚', source: 'learning' } },
+  { key: 'WIL', name: '意志', icon: '🔥', desc: '代表毅力和自律，影响每日坚持的成就感', color: '#d9a441',
+    skill: { name: '自律', icon: '⏰', source: 'streak' } },
+  { key: 'CHA', name: '魅力', icon: '✨', desc: '代表社交和表达能力，影响社交类任务加成', color: '#e8a598',
+    skill: { name: '沟通力', icon: '💬', source: 'social' } },
+  { key: 'FOC', name: '专注', icon: '🎯', desc: '代表专注力和效率，影响效率类任务加成', color: '#9b8ec4',
+    skill: { name: '专注力', icon: '🧘', source: 'efficiency' } },
+  { key: 'CRE', name: '创造力', icon: '🎨', desc: '代表创新和艺术天赋，影响创作类任务加成', color: '#c97b63',
+    skill: { name: '创造力', icon: '💡', source: 'creation' } },
 ];
 
-export const SKILLS = [
-  { key: 'reading', name: '阅读力', icon: '📚', desc: '阅读速度和理解能力的综合体现' },
-  { key: 'fitness', name: '体能', icon: '🏃', desc: '身体素质和运动能力的体现' },
-  { key: 'focus', name: '专注力', icon: '🧘', desc: '保持专注和深度工作的能力' },
-  { key: 'communication', name: '沟通力', icon: '💬', desc: '表达和倾听的综合能力' },
-  { key: 'creativity', name: '创造力', icon: '💡', desc: '创新和发散思维的能力' },
-  { key: 'discipline', name: '自律', icon: '⏰', desc: '自我管理和坚持的能力' },
-];
+// 技能等级 = 对应属性/3 + 实践积累*系数，封顶 10
+export function skillLevel(attrKey, s) {
+  const attr = ATTRIBUTES.find(a => a.key === attrKey);
+  const src = attr.skill.source;
+  const practice = src === 'streak' ? s.streak * 0.2 : (s.catCompleted[src] || 0) * 0.1;
+  return Math.max(1, Math.min(10, Math.floor(s.attributes[attrKey] / 3 + practice)));
+}
 
 export const WISE_WORDS = {
   normal: [

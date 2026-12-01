@@ -1,6 +1,6 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, todayKey, dayOffsetKey } from './state.js';
-import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, SKILLS, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL } from './data.js';
+import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL } from './data.js';
 import * as logic from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -144,6 +144,7 @@ function renderAttributes() {
   $('attrList').innerHTML = ATTRIBUTES.map(attr => {
     const val = s.attributes[attr.key];
     const pct = Math.min(100, val);
+    const lv = skillLevel(attr.key, s);
     return `
       <div class="attr-card">
         <div class="attr-icon" style="background:${attr.color}22;color:${attr.color};">${attr.icon}</div>
@@ -151,30 +152,15 @@ function renderAttributes() {
           <div class="attr-name">${attr.name}</div>
           <div class="attr-desc">${attr.desc}</div>
           <div class="attr-bar-track"><div class="attr-bar-fill" style="width:${pct}%;background:${attr.color};"></div></div>
+          <div class="attr-skill">
+            <span class="attr-skill-label">${attr.skill.icon} ${attr.skill.name} <span style="color:${attr.color};">Lv.${lv}</span></span>
+            <div class="attr-skill-track"><div class="attr-skill-fill" style="width:${lv * 10}%;"></div></div>
+          </div>
         </div>
         <div class="attr-actions">
           <button class="attr-btn" data-action="attr-dec" data-key="${attr.key}" ${val <= 1 ? 'disabled' : ''}>−</button>
           <div class="attr-value" style="color:${attr.color}">${val}</div>
           <button class="attr-btn" data-action="attr-inc" data-key="${attr.key}" ${points <= 0 ? 'disabled' : ''}>+</button>
-        </div>
-      </div>`;
-  }).join('');
-  $('skillList').innerHTML = SKILLS.map(skill => {
-    let level = 1;
-    const a = s.attributes, c = s.catCompleted;
-    if (skill.key === 'reading') level = Math.min(10, Math.floor(a.INT / 3 + c.learning * 0.1));
-    if (skill.key === 'fitness') level = Math.min(10, Math.floor(a.STR / 3 + c.health * 0.1));
-    if (skill.key === 'focus') level = Math.min(10, Math.floor(a.FOC / 3 + c.efficiency * 0.1));
-    if (skill.key === 'communication') level = Math.min(10, Math.floor(a.CHA / 3 + c.social * 0.1));
-    if (skill.key === 'creativity') level = Math.min(10, Math.floor(a.CRE / 3 + c.creation * 0.1));
-    if (skill.key === 'discipline') level = Math.min(10, Math.floor(a.WIL / 3 + s.streak * 0.2));
-    return `
-      <div class="attr-card">
-        <div class="attr-icon" style="background:rgba(127,176,105,0.12);color:var(--green);">${skill.icon}</div>
-        <div class="attr-info">
-          <div class="attr-name">${skill.name} <span style="font-size:11px;color:var(--text-dim);">Lv.${level}</span></div>
-          <div class="attr-desc">${skill.desc}</div>
-          <div class="attr-bar-track"><div class="attr-bar-fill" style="width:${level * 10}%;background:linear-gradient(90deg,var(--green),var(--peach));"></div></div>
         </div>
       </div>`;
   }).join('');
