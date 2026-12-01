@@ -329,7 +329,8 @@ export function getDailyWisdom() {
     Object.values(s.taskCompletions).forEach(arr => { if (arr.includes(today)) todayDone++; });
     if (todayDone <= 1) pool = WISE_WORDS.lowEffort;
   }
-  return pool[Math.floor(Math.random() * pool.length)];
+  const h = [...todayKey()].reduce((a, c) => a + c.charCodeAt(0), 0); // 当日固定一条，换池才换句
+  return pool[h % pool.length];
 }
 
 export function getCharacterTitle() {
