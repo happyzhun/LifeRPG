@@ -24,6 +24,7 @@ const DEFAULT_STATE = () => ({
   earnedBadges: [], logs: [], tasks: [],
   name: '冒险者', bio: '', avatar: 'a1', goalLevel: 50,
   dailyCheckins: {}, taskCompletions: {},
+  daily: { date: '', xp: 0, gold: 0 },
   tempAttrPoint: 0, shopRecord: {}, customChests: [],
 });
 

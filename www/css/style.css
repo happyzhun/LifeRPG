@@ -121,6 +121,54 @@ html, body {
 .quick-stat-value { font-size: 20px; font-weight: 800; color: var(--green); }
 .quick-stat-label { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 
+/* ===== 总览新版 ===== */
+.hero-card {
+  display: flex; align-items: center; gap: 18px;
+  background: linear-gradient(135deg, #ffffff, var(--green-soft));
+  border: 1px solid #d9e8cc; border-radius: var(--radius);
+  padding: 20px 18px; margin-bottom: 14px; box-shadow: var(--shadow);
+}
+.hero-avatar { position: relative; width: 116px; height: 116px; flex-shrink: 0; }
+.level-ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(127,176,105,0.15); stroke-width: 6; }
+.ring-fg { fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 0.8s cubic-bezier(0.4,0,0.2,1); }
+.ring-fg.today { stroke: var(--peach); stroke-width: 7; }
+.hero-avatar .avatar { width: 96px; height: 96px; margin: 10px; }
+.hero-lv-badge {
+  position: absolute; bottom: 2px; right: 0;
+  background: linear-gradient(135deg, var(--peach), #e8b56a); color: #6b5220;
+  font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(242,204,143,0.5);
+}
+.hero-info { flex: 1; min-width: 0; }
+.hero-info .char-name { font-size: 20px; margin-bottom: 2px; color: var(--text); }
+.hero-info .char-title { margin-bottom: 12px; }
+.xp-compact-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); margin-top: 5px; }
+.today-card {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow);
+}
+.today-ring { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+.today-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.today-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.today-num span { font-size: 30px; font-weight: 800; color: var(--text); }
+.today-num small { font-size: 10px; color: var(--text-dim); }
+.today-stats { flex: 1; min-width: 0; }
+.today-line { font-size: 13px; color: var(--text-dim); margin-bottom: 8px; }
+.today-line b { color: var(--text); font-weight: 700; }
+.today-line b.up { color: var(--green); }
+.dot-sep { margin: 0 6px; color: var(--border); }
+.goal-card {
+  background: linear-gradient(135deg, var(--peach-soft), #fff);
+  border: 1px solid #ead9b8; border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 20px; box-shadow: var(--shadow);
+}
+.goal-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
+.goal-remain { color: #b07d2e; font-weight: 700; }
+.goal-track { height: 8px; background: rgba(176,125,46,0.12); border-radius: 4px; overflow: hidden; }
+.goal-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--peach), #d9a441); transition: width 0.8s; }
+
 /* wisdom */
 .wisdom-card { background: var(--green-soft); border: 1px solid #d9e8cc; border-radius: var(--radius); padding: 14px; margin-bottom: 16px; text-align: center; }
 .wisdom-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }

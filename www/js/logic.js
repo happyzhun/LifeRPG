@@ -24,15 +24,41 @@ export function updateAttribute(key, delta, ui) {
   saveState(); ui.updateAll();
 }
 
+export function rollDaily() {
+  // 今日累计器，跨天自动清零
+  const s = getState();
+  const today = todayKey();
+  if (!s.daily || s.daily.date !== today) s.daily = { date: today, xp: 0, gold: 0 };
+  return s.daily;
+}
+export function todayDoneCount(today = todayKey()) {
+  const s = getState();
+  return Object.values(s.taskCompletions).filter(a => a.includes(today)).length;
+}
+export function weekActiveDays() {
+  const s = getState();
+  let n = 0;
+  for (let i = 0; i < 7; i++) if (s.dailyCheckins[dayOffsetKey(-i)]) n++;
+  return n;
+}
+export function weekCompleted() {
+  const s = getState();
+  const keys = new Set(Array.from({ length: 7 }, (_, i) => dayOffsetKey(-i)));
+  let n = 0;
+  for (const arr of Object.values(s.taskCompletions)) n += arr.filter(d => keys.has(d)).length;
+  return n;
+}
+
 export function addXP(amount) {
   const s = getState();
   s.xp += amount; s.totalXP += amount;
+  rollDaily().xp += amount;
   let leveledUp = false;
   while (s.xp >= xpNeededForLevel(s.level)) { s.xp -= xpNeededForLevel(s.level); s.level++; leveledUp = true; }
   if (leveledUp) ui_ref.showLevelUp(s.level);
   saveState();
 }
-export function addGold(amount) { const s = getState(); s.gold += amount; s.totalGold += amount; saveState(); }
+export function addGold(amount) { const s = getState(); s.gold += amount; s.totalGold += amount; if (amount > 0) rollDaily().gold += amount; saveState(); }
 
 export function addLog(text, xp = 0) {
   const s = getState();

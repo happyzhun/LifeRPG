@@ -46,16 +46,27 @@ function updateAll() {
   $('avatarImg').src = av.file;
   $('charNameDisplay').textContent = s.name;
   $('charTitleDisplay').textContent = logic.getCharacterTitle();
-  $('statSTR').textContent = s.attributes.STR;
-  $('statINT').textContent = s.attributes.INT;
-  $('statWIL').textContent = s.attributes.WIL;
-  $('statCHA').textContent = s.attributes.CHA;
-  $('totalCompleted').textContent = s.totalCompleted;
-  const today = todayKey();
-  $('totalActive').textContent = s.tasks.filter(t => !logic.isTaskDoneToday(t.id, today)).length;
-  $('totalBadges').textContent = s.earnedBadges.length;
+  $('levelRing').setAttribute('stroke-dasharray', `${progress.toFixed(1)} 100`);
+  // 今日面板
+  const done = logic.todayDoneCount();
+  const goalToday = Math.max(3, Math.round(logic.weekCompleted() / 2.5)); // 温和基准：近周活跃折算
+  $('todayDone').textContent = done;
+  $('todayRing').setAttribute('stroke-dasharray', `${Math.min(100, done / goalToday * 100).toFixed(1)} 100`);
+  const daily = logic.rollDaily();
+  $('todayXP').textContent = `+${daily.xp}`;
+  $('todayGold').textContent = `+${daily.gold}`;
   $('streakCount').textContent = s.streak;
+  $('weekActive').textContent = logic.weekActiveDays();
   $('shieldNum').textContent = s.shieldCount;
+  $('weekCompleted').textContent = logic.weekCompleted();
+  $('totalXP').textContent = s.totalXP >= 10000 ? Math.round(s.totalXP / 1000) + 'k' : s.totalXP;
+  $('totalBadges').textContent = s.earnedBadges.length;
+  // 目标里程碑
+  const goal = s.goalLevel || 50;
+  $('goalNow').textContent = s.level;
+  $('goalTarget').textContent = goal;
+  $('goalRemain').textContent = s.level >= goal ? '🎉 已达成' : `还差${goal - s.level}级`;
+  $('goalFill').style.width = Math.max(2, Math.min(100, s.level / goal * 100)) + '%';
   $('wisdomText').textContent = logic.getDailyWisdom();
   renderStreakDays(); renderLogs(); renderAttributes(); renderBadges(); renderSettings(); renderTasks(); renderShop();
 }

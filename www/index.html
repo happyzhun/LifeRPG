@@ -22,50 +22,51 @@
   </div>
 
   <div id="page-overview" class="page active">
-    <div class="xp-bar-container">
-      <div class="xp-info">
-        <div>
-          <span class="xp-level" id="displayLevel">1</span>
-          <span class="xp-level-label">冒险者等级</span>
-        </div>
-        <div class="xp-stats">
-          <span id="currentXP">0</span> / <span id="neededXP">100</span> XP
+    <div class="hero-card">
+      <div class="hero-avatar">
+        <svg class="level-ring" viewBox="0 0 128 128">
+          <circle class="ring-bg" cx="64" cy="64" r="58" pathLength="100"/>
+          <circle class="ring-fg" id="levelRing" cx="64" cy="64" r="58" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+        <div class="avatar" id="avatarDisplay" data-nav="settings"><img class="sprite" id="avatarImg" src="assets/img/avatars/a1.png" alt="头像"></div>
+        <div class="hero-lv-badge">Lv.<span id="displayLevel">1</span></div>
+      </div>
+      <div class="hero-info">
+        <div class="char-name" id="charNameDisplay">冒险者</div>
+        <div class="char-title" id="charTitleDisplay">新手旅程</div>
+        <div class="xp-compact">
+          <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
+          <div class="xp-compact-labels"><span><span id="currentXP">0</span> / <span id="neededXP">100</span> XP</span><span id="xpProgress">0%</span></div>
         </div>
       </div>
-      <div class="xp-bar-track"><div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div></div>
-      <div class="xp-labels"><span>当前等级</span><span id="xpProgress">0%</span><span>下一级</span></div>
     </div>
 
-    <div class="streak-card" id="streakCard">
-      <div class="streak-fire">🔥</div>
-      <div class="streak-info">
-        <div class="streak-count" id="streakCount">0</div>
-        <div class="streak-label">连续打卡天数</div>
+    <div class="today-card">
+      <div class="today-ring">
+        <svg viewBox="0 0 96 96">
+          <circle class="ring-bg" cx="48" cy="48" r="40" pathLength="100"/>
+          <circle class="ring-fg today" id="todayRing" cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+        <div class="today-num"><span id="todayDone">0</span><small>今日完成</small></div>
+      </div>
+      <div class="today-stats">
+        <div class="today-line">⚡ 今日经验 <b class="up" id="todayXP">+0</b><span class="dot-sep">·</span>💰 <b class="up" id="todayGold">+0</b></div>
+        <div class="today-line">🔥 连续 <b id="streakCount">0</b> 天<span class="dot-sep">·</span>🌿 本周活跃 <b id="weekActive">0</b>/7 天</div>
         <div class="streak-days" id="streakDays"></div>
         <div class="shield-line">🛡️休息护盾：<span id="shieldNum">0</span>枚</div>
       </div>
     </div>
 
-    <div class="character-card">
-      <div class="avatar-wrapper">
-        <div class="avatar-ring"></div>
-        <div class="avatar" id="avatarDisplay" data-nav="settings"><img class="sprite" id="avatarImg" src="assets/img/avatars/a1.png" alt="头像"></div>
-      </div>
-      <div class="char-name" id="charNameDisplay">冒险者</div>
-      <div class="char-title" id="charTitleDisplay">新手旅程</div>
-      <div class="char-stats-grid">
-        <div class="char-stat-item"><div class="char-stat-value" id="statSTR">5</div><div class="char-stat-label">力量</div></div>
-        <div class="char-stat-item"><div class="char-stat-value" id="statINT">5</div><div class="char-stat-label">智力</div></div>
-        <div class="char-stat-item"><div class="char-stat-value" id="statWIL">5</div><div class="char-stat-label">意志</div></div>
-        <div class="char-stat-item"><div class="char-stat-value" id="statCHA">5</div><div class="char-stat-label">魅力</div></div>
-      </div>
-    </div>
-
     <div class="section-title"><span class="icon">📊</span> 综合数据</div>
     <div class="quick-stats">
-      <div class="quick-stat-card"><div class="quick-stat-icon">✅</div><div class="quick-stat-value" id="totalCompleted">0</div><div class="quick-stat-label">完成任务</div></div>
-      <div class="quick-stat-card"><div class="quick-stat-icon">📋</div><div class="quick-stat-value" id="totalActive">0</div><div class="quick-stat-label">进行中</div></div>
+      <div class="quick-stat-card"><div class="quick-stat-icon">✅</div><div class="quick-stat-value" id="weekCompleted">0</div><div class="quick-stat-label">本周完成</div></div>
+      <div class="quick-stat-card"><div class="quick-stat-icon">⚡</div><div class="quick-stat-value" id="totalXP">0</div><div class="quick-stat-label">累计经验</div></div>
       <div class="quick-stat-card"><div class="quick-stat-icon">🏅</div><div class="quick-stat-value" id="totalBadges">0</div><div class="quick-stat-label">获得勋章</div></div>
+    </div>
+
+    <div class="goal-card">
+      <div class="goal-head"><span class="goal-label">🎯 Lv.<span id="goalNow">1</span> → Lv.<span id="goalTarget">50</span></span><span class="goal-remain" id="goalRemain">还差49级</span></div>
+      <div class="goal-track"><div class="goal-fill" id="goalFill" style="width:2%"></div></div>
     </div>
 
     <div class="wisdom-card">
