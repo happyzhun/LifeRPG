@@ -58,6 +58,7 @@ export function petGenome() {
 }
 
 export function petStage(s = getState()) {
+  if (typeof location !== 'undefined' && /[?&]hatchdemo/.test(location.search)) return { key: 'baby', label: '幼年', days: 4, next: 15 }; // 破壳动画演示
   if (typeof location !== 'undefined' && location.search.indexOf('eggdemo') >= 0) {
     const m = location.search.match(/eggdemo=(\d+)/);
     const d = m ? Math.min(3, Math.max(1, +m[1])) : 1; // ?eggdemo=1/2/3 看第1/2/3天蛋壳
@@ -300,7 +301,7 @@ export function renderPetScene(canvas, info) {
     const dx = (x - 24) / 7.5;
     if (dx * dx <= 1) px.p(x, GROUND, 'rgba(91,74,66,0.14)');
   }
-  if (stage.key === 'egg') { // 窝
+  if (stage.key === 'egg' || inHatchNow()) { // 蛋窝(孵化后几秒仍在, 壳片有归宿)
     for (let y = GROUND - 1; y <= GROUND + 1; y++)
       for (let x = 17; x <= 31; x++)
         if ((x + y) % 3 !== 0) px.p(x, y, '#b08b5e');
@@ -607,6 +608,57 @@ function applyKamo(kamo, pose, bodyKey) {
   if (!kamo) petKamoEl.hidden = true;
 }
 
+// ---------- 孵化瞬间(一次性叙事: 晃蛋→裂缝崩开→幼体弹出+铃声; 错过不重播) ----------
+let hatchT0 = 0, demoHatchDone = false;
+const HATCH_DUR = 4400;     // 动画时长 ms
+const HATCH_DEBRIS = 9000;  // 蛋壳残片保留到
+const HATCH_DEMO = typeof location !== 'undefined' && /[?&]hatchdemo/.test(location.search);
+const inHatchNow = () => hatchT0 && performance.now() - hatchT0 < HATCH_DEBRIS;
+function eggHalf(px, sh, side, dx, dy) { // 蛋壳崩开两半: side -1左 +1右, 分界线锯齿
+  for (let y = 8; y <= 20; y++) for (let x = 7; x <= 17; x++) {
+    const ddx = (x - 12) / 5.4, ddy = (y - 14) / 7.2;
+    if (ddx * ddx + ddy * ddy > 1) continue;
+    if ((side < 0) !== (x <= 12 + ((y % 3) - 1))) continue;
+    px.p(x + dx, y + dy, sh.tone);
+  }
+}
+let actx = null;
+function hTone(t, f0, f1, dur, type, vol) {
+  const osc = actx.createOscillator(), g = actx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t);
+  if (f1 > 0) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(g); g.connect(actx.destination);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function hNoise(t, dur, vol) {
+  const buf = actx.createBuffer(1, Math.max(1, Math.floor(actx.sampleRate * dur)), actx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const g = actx.createGain(); g.gain.value = vol;
+  src.connect(g); g.connect(actx.destination); src.start(t);
+}
+function hChime(t) { [660, 880, 990, 1319].forEach((f, i) => hTone(t + i * 0.12, f, 0, 0.34, 'triangle', 0.15)); hNoise(t + 0.34, 0.3, 0.05); }
+function playHatchSound() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') { // 浏览器禁自动播放: 首次交互补一声破壳铃
+      document.addEventListener('pointerdown', () => { actx.resume().then(() => hChime(actx.currentTime + 0.05)); }, { once: true });
+      return;
+    }
+    const t0 = actx.currentTime + 0.15;
+    hTone(t0, 200, 70, 0.09, 'square', 0.08); hNoise(t0, 0.1, 0.09);           // 晃动初裂
+    hTone(t0 + 0.55, 190, 60, 0.1, 'square', 0.1); hNoise(t0 + 0.55, 0.12, 0.12); // 二次裂纹
+    hTone(t0 + 1.5, 240, 40, 0.16, 'square', 0.16); hNoise(t0 + 1.5, 0.22, 0.2);  // 崩开
+    hChime(t0 + 2.15);                                                            // 新生
+  } catch (e) { /* 音频不可用静默 */ }
+}
+
 export function renderPet(canvas) {
   const s = getState();
   const gen = petGenome();
@@ -616,6 +668,14 @@ export function renderPet(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 24, 24);
   const px = new Px(ctx);
+  // 破壳触发: 幼年且未播过 -> 当场播一次; 直接跳到青年/成年 -> 静默跳过
+  if (HATCH_DEMO && !demoHatchDone) { demoHatchDone = true; hatchT0 = performance.now(); playHatchSound(); }
+  if (!HATCH_DEMO && !s.petHatched) {
+    if (stage.key === 'baby') { s.petHatched = true; saveState(); hatchT0 = performance.now(); playHatchSound(); }
+    else if (stage.key === 'teen' || stage.key === 'adult') { s.petHatched = true; saveState(); }
+  }
+  let ht = -1;
+  if (hatchT0) { ht = performance.now() - hatchT0; if (ht > HATCH_DEBRIS) { hatchT0 = 0; ht = -1; } }
   if (stage.key === 'egg') {
     let ox = 0;
     const nowP = performance.now();
@@ -633,6 +693,32 @@ export function renderPet(canvas) {
     applyKamo(re.kamo, 'egg', 'egg');
     return re;
   }
+  const sh = eggShell(s, stage);
+  // 孵化动画帧(仅幼年+窗口内): 0-1.6s 晃蛋大裂 / 1.6-2.3s 崩开两半+星光 / 2.3s+ 幼体弹出
+  if (stage.key === 'baby' && ht >= 0 && ht < HATCH_DUR) {
+    let hkamo;
+    if (ht < 1600) {
+      const ax = Math.round(Math.sin(ht / 60) * (1 + ht / 800));
+      drawEgg(px, gen.pal, ax, { tone: sh.tone, pattern: sh.pattern, crack: 2 });
+      hkamo = ht < 900 ? '(◎口◎)!!' : '(ノД`)ノ!!';
+    } else {
+      const k = Math.min(1, (ht - 1600) / 700);
+      eggHalf(px, sh, -1, -Math.round(k * 4), Math.round(1 + k * 3));
+      eggHalf(px, sh, 1, Math.round(k * 4), Math.round(1 + k * 3));
+      if (ht < 2500) for (const [sx, sy, col] of [[9, 8, '#f2cc8f'], [16, 9, '#e8a598'], [7, 13, '#e0b45f'], [17, 14, '#f2cc8f'], [12, 5, '#f8e3b5']]) { // 十字小星贴裂缝两侧爆开
+        px.p(sx, sy, col); px.p(sx - 1, sy, col); px.p(sx + 1, sy, col); px.p(sx, sy - 1, col);
+      }
+      if (ht >= 2300) {
+        const dy = -Math.round(Math.sin(Math.PI * Math.min(1, (ht - 2300) / 1100)) * 4);
+        o.eyes = 'star'; o.mouth = 'o'; o.decor = 'spark'; o.ox = 0; o.ryAdd = 0;
+        drawBody(px, gen.body.key, gen.pal, 12, 15 + dy, 5, 5, 'happy', o);
+        hkamo = '(★o★)!!';
+      } else hkamo = '★(≧▽≦)ノ';
+    }
+    const reh = { gen, stage, pose, bottomRow: 20, headTopRow: 10, kamo: hkamo };
+    applyKamo(hkamo, 'happy', gen.body.key);
+    return reh;
+  }
   const baby = stage.key === 'baby';
   const baseCy = baby ? 15 : 14;
   const rx = baby ? 5 : 7, ry = baby ? (pose === 'sleep' ? 4 : 5) : (pose === 'sleep' ? 5 : 7);
@@ -644,6 +730,9 @@ export function renderPet(canvas) {
   if ((stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12, cy, rx, ry, gen.pal);
   if (stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
     drawAcc(px, tops[1].key, 12, cy, rx, ry, gen.pal);
+  if (baby && ht >= HATCH_DUR) { // 孵化后残留壳片, 摆在窝两侧
+    for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
+  }
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
   const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)' };
   applyKamo(r.kamo, pose, gen.body.key);
