@@ -375,6 +375,42 @@ const PERSO = {
 };
 export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
 
+// 颜文字库: 表情/动作 → 颜文字(通用池按时间窗轮换, 量大管饱)
+const MOOD_KAMO = {
+  open:     ['(・ω・)', '(•_•)', '(・_・;)'],
+  happy:    ['(＾▽＾)', '(ヽ´ω`)', '(＾ω＾)'],
+  laugh:    ['(≧▽≦)', '(＾з＾)', '(丂^ー^)丂'],
+  closed:   ['(－ω－)', '(－_－)zz', '(￣﹃￣)'],
+  smug:     ['(￣▽￣)', '(¬_¬)ﾉ', '(￣ω￣)'],
+  side:     ['(→_→)', '(¬_¬ )', '(→_←)'],
+  surprise: ['(◎_◎;)', '(・O・)', '(O_O;)'],
+  angry:    ['(｀Д´)', '(`ω´)', '(凸`Д´)凸'],
+  cry:      ['(ノД`)', '(；д；)', '(´;ω;`)'],
+  heart:    ['(♥ω♥)', '♥(´▽`♥)', '(♥o♥)'],
+  star:     ['(★ω★)', '(☆▽☆)', '(★o★)'],
+  dizzy:    ['(x_x)', '(@_@;)', '(>人<;)'],
+  cool:     ['(⌐■_■)', '(▼◡▼)'],
+  wink:     ['(^_-)☆', '(＾_－)☆', '(´ー`)y~'],
+  wavy:     ['(＞﹏＜)', '(ー_ー)!!', '(︶︿︶)'],
+  sing:     ['♪(＾▽＾)', '♫(￣ω￣)♪', '♪(≧▽≦)'],
+  yawn:     ['( ﾟoﾟ)｡oO', '(ー。ー)Zz'],
+  drowsy:   ['(￣ o ￣)zz', '(－o－)zzZ'],
+  content:  ['(人´ω｀*)', '(人´▽`)', '(人ー人)'],
+  egg:      ['(・_・?)', '(◎_◎?)', '(♡_♡)??'],
+};
+// 性格签名款: 当前小动作有签名则优先用签名
+const BIT_KAMO = {
+  wobble: '(〜w〜)', melt: '(-＿-)', spin: '(＞人＜;)',
+  hop3: '(ﾉ≧∀≦)ﾉ', peck: '(▼o▼)', sing: '♪(＾▽＾*)',
+  groom: '(=^･ω･^=)', flick: '(=`w´)', stare: '(→_→)',
+  cheek: '(●ω●)', sniff: '(・ω・)ノ', dig: '(｀ω´)9',
+  eartwitch: '(・ω・)つ', freeze: '(゜ロ゜)', hop: '(ﾉ^_^)ﾉ',
+  sneaky: '(¬_¬)ﾉ', tailpounce: '(^-^*)ﾉ',
+  waddle: '(－o－)→', slide: '(▼o▼)→', stand: '(⌐■_■)',
+  stomp: '(▼皿▼)', charge: '(凸`Д´)凸', flex: '(▼o<)凸',
+  juggle: '♪(★ω★)♪', paintwave: '(★ω★)ﾉ',
+};
+
 // 滋养解锁: 活跃天数/累计完成 达到里程碑, 解锁更多小动作和表情(越养越丰富)
 export function petUnlockLevel(s) {
   const days = petStage(s).days;
@@ -438,19 +474,26 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   const perso = petPersonality(bodyKey);
   if (now < pokeUntil) { // 被戳: 先按性格"诶?"后转情绪, 原地小跳
     const el = now - pokeStart;
-    o.eyes = el < 450 ? perso.poke[0] : perso.poke[1];
+    const pm0 = el < 450 ? perso.poke[0] : perso.poke[1];
+    o.eyes = pm0;
     o.mouth = el < 450 ? 'o' : perso.poke[1] === 'angry' ? 'fang' : 'smile';
-    const pm = el < 450 ? perso.poke[0] : perso.poke[1];
+    const pm = pm0;
     o.decor = el < 900 ? (pm === 'heart' ? 'heart' : pm === 'star' ? 'spark' : pm === 'angry' ? 'anger' : null) : null;
+    const kp = MOOD_KAMO[pm] || MOOD_KAMO.happy;
+    o.kamo = kp[Math.floor(now / 800) % kp.length];
     o.dy = el < 200 ? -2 : el < 400 ? -3 : el < 600 ? -1 : el < 800 ? -2 : 0;
     return o;
   }
   o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
-  if (pose === 'sleep' || pose === 'doze' || pose === 'zen') return o; // 安静的姿态不打扰
+  if (pose === 'sleep' || pose === 'doze' || pose === 'zen') { // 安静的姿态不打扰
+    o.kamo = pose === 'sleep' ? '(－ω－) zzZ' : pose === 'doze' ? '(－o－)zz' : '(人ー人)';
+    return o;
+  }
   const win = Math.floor((now + seed * 631) / 6200); // 每 6.2 秒换一个动作, 种子决定顺序
   const bits = allowedBits(perso, lvl, new Date().getHours());
   const bit = bits[(win + seed) % bits.length];
-  if ((win + seed) % 4 !== 3) applyBit(bit, ((now + seed * 631) % 6200) / 6200, o); // 每4窗留1窗纯待机
+  const active = (win + seed) % 4 !== 3; // 每4窗留1窗纯待机
+  if (active) applyBit(bit, ((now + seed * 631) % 6200) / 6200, o);
   if (!o.eyes) { // 性格脸: 只在睁眼类姿态下替换, 偶尔眨眼
     const faces = allowedFaces(perso, lvl);
     const em0 = EMO[pose] || 'open';
@@ -458,6 +501,13 @@ function idleOpts(pose, seed, bodyKey, lvl) {
     else if (em0 === 'down') o.eyes = (win + seed) % 6 === 0 ? 'up' : 'down';
   }
   if (!o.eyes && (win + seed) % 5 === 0) { const bp = ((now + seed * 313) % 4200) / 4200; if (bp < 0.04) o.eyes = 'closed'; }
+  // 颜文字: 动作签名优先, 否则按当前表情取通用池(窗内轮换)
+  if (active && BIT_KAMO[bit]) o.kamo = BIT_KAMO[bit];
+  else {
+    const mood = o.eyes && MOOD_KAMO[o.eyes] ? o.eyes : (EMO[pose] && MOOD_KAMO[EMO[pose]] ? EMO[pose] : 'open');
+    const kp = MOOD_KAMO[mood];
+    o.kamo = kp[(win + seed) % kp.length];
+  }
   return o;
 }
 
@@ -472,6 +522,16 @@ function drawEgg(px, pal, ox = 0) {
   px.p(11 + ox, 16, pal.body); // 隐约透出体色
 }
 
+let petKamoEl = null, petLastKamo = '';
+function applyKamo(kamo) {
+  if (!petKamoEl) return;
+  if (kamo && kamo !== petLastKamo) {
+    petLastKamo = kamo; petKamoEl.hidden = false; petKamoEl.textContent = kamo;
+    petKamoEl.classList.remove('pop'); void petKamoEl.offsetWidth; petKamoEl.classList.add('pop');
+  } else if (kamo) petKamoEl.hidden = false;
+  else petKamoEl.hidden = true;
+}
+
 export function renderPet(canvas) {
   const s = getState();
   const gen = petGenome();
@@ -483,14 +543,20 @@ export function renderPet(canvas) {
   const px = new Px(ctx);
   if (stage.key === 'egg') {
     let ox = 0;
-    if (performance.now() < pokeUntil) { // 戳蛋: 摇一摇
-      const el = performance.now() - pokeStart;
+    const nowP = performance.now();
+    if (nowP < pokeUntil) { // 戳蛋: 摇一摇
+      const el = nowP - pokeStart;
       ox = el < 700 ? [0, -1, 1, -1, 1, 0][Math.min(5, Math.floor(el / 120))] : 0;
     } else {
-      const ep = (performance.now() + s.petSeed) % 5200;
+      const ep = (nowP + s.petSeed) % 5200;
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
-    drawEgg(px, gen.pal, ox); return { gen, stage, pose, bottomRow: 22 };
+    drawEgg(px, gen.pal, ox);
+    const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
+    const ek = MOOD_KAMO.egg;
+    const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };
+    applyKamo(re.kamo);
+    return re;
   }
   const baby = stage.key === 'baby';
   const baseCy = baby ? 15 : 14;
@@ -504,11 +570,14 @@ export function renderPet(canvas) {
   if (stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
     drawAcc(px, tops[1].key, 12, cy, rx, ry, gen.pal);
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  return { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry };
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)' };
+  applyKamo(r.kamo);
+  return r;
 }
 
 let petIdleTimer = 0;
-export function startPetIdle(canvas) {
+export function startPetIdle(canvas, kamoEl) {
+  if (kamoEl) petKamoEl = kamoEl;
   if (petIdleTimer) return;
   petIdleTimer = setInterval(() => { if (!document.hidden) renderPet(canvas); }, 130);
 }
@@ -525,5 +594,7 @@ const PET_WORDS = [
 export function petSay() {
   const perso = petPersonality(petGenome().body.key);
   const pool = Math.random() < 0.45 ? perso.words : PET_WORDS;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const word = pool[Math.floor(Math.random() * pool.length)];
+  const kp = MOOD_KAMO[perso.poke[1]] || MOOD_KAMO.happy;
+  return `${kp[Math.floor(Math.random() * kp.length)]} ${word}`;
 }

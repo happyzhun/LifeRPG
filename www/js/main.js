@@ -613,7 +613,7 @@ function init() {
   if (!getState().profile) $('onboardModal').classList.add('show');
   setInterval(saveState, 30000);
   watchExternalChanges(() => { updateAll(); renderTasks(); });
-  startPetIdle($('petCanvas')); // 待机动画循环(页面隐藏时自动暂停)
+  startPetIdle($('petCanvas'), $('petKamo')); // 待机动画循环(页面隐藏时自动暂停)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 try { init(); } catch (e) { console.error('初始化失败:', e); toast('系统初始化异常，请刷新重试', 'warning'); }
