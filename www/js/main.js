@@ -1,6 +1,6 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, todayKey, dayOffsetKey } from './state.js';
-import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
+import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -198,16 +198,63 @@ function renderAttributes() {
   }).join('');
 }
 
+const BADGE_TIERS = [
+  [0, '冒险序章', '这里的每一枚勋章，都会因你的行动而点亮。'],
+  [1, '初拾徽章', '好的开始已经有了，剩下的交给时间。'],
+  [5, '小有收藏', '五枚到手，成长开始有了形状。'],
+  [10, '徽章猎人', '十枚勋章，你的坚持已有轮廓。'],
+  [17, '荣耀收藏家', '过半图鉴，你已经是故事里的主角。'],
+  [25, '传奇图鉴', '离全部点亮只差最后一段路。'],
+  [33, '满冠收藏', '全部点亮。这份图鉴以你为名。'],
+];
+const fmtBadgeDate = k => k ? `${+k.split('-')[1]}月${+k.split('-')[2]}日` : '';
+
 function renderBadges() {
   const s = getState();
-  $('badgeGrid').innerHTML = BADGES.map(badge => {
-    const earned = s.earnedBadges.includes(badge.id);
-    return `<div class="badge-item ${earned ? 'earned' : 'locked'}" data-action="badge-detail" data-id="${badge.id}">
-      <span class="badge-icon">${earned ? badge.icon : '🔒'}</span>
-      <div class="badge-name">${badge.name}</div>
-      <div class="badge-desc">${earned ? badge.desc : '???'}</div>
+  const total = BADGES.length;
+  const earnedSet = new Set(s.earnedBadges);
+  const earned = BADGES.filter(b => earnedSet.has(b.id));
+  const pend = BADGES.filter(b => !earnedSet.has(b.id)).map(b => ({ b, p: badgeProgress(b, s) }));
+  const near = pend.filter(x => x.p && x.p.ratio > 0).sort((a, b) => b.p.ratio - a.p.ratio);
+  const nearShown = near.slice(0, 8);
+  const far = pend.filter(x => !nearShown.includes(x));
+  const pct = Math.round(earned.length / total * 100);
+  const tier = [...BADGE_TIERS].reverse().find(t => earned.length >= t[0]);
+  const nearest = near[0];
+  $('badgeHero').innerHTML = `
+    <div class="badge-hero-ring">
+      <svg viewBox="0 0 84 84"><circle class="ring-bg" cx="42" cy="42" r="36"></circle><circle class="ring-fg" cx="42" cy="42" r="36" stroke-dasharray="${pct} 100"></circle></svg>
+      <div class="badge-hero-pct"><b>${earned.length}</b><span>/${total}</span></div>
+    </div>
+    <div class="badge-hero-info">
+      <div class="badge-hero-title">${tier[1]}</div>
+      <div class="badge-hero-line">${tier[2]}</div>
+      ${nearest ? `<div class="badge-hero-nudge">最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${nearest.b.icon} ${nearest.b.name}</div>` : ''}
     </div>`;
-  }).join('');
+  $('badgeNearSection').innerHTML = near.length ? `
+    <div class="badge-sec-title">🔥 进行中 <span class="badge-sec-sub">就差一步的勋章${near.length > 8 ? '（最接近的 8 枚）' : ''}</span></div>
+    ${nearShown.map(x => `
+      <div class="badge-near-row" data-action="badge-detail" data-id="${x.b.id}">
+        <span class="badge-near-icon">${x.b.icon}</span>
+        <div class="badge-near-info">
+          <div class="badge-near-name">${x.b.name}<span class="badge-near-left">还差 ${x.p.target - x.p.cur}</span></div>
+          <div class="badge-near-track"><div class="badge-near-fill" style="width:${Math.round(x.p.ratio * 100)}%"></div></div>
+        </div>
+      </div>`).join('')}` : '';
+  $('badgeEarnedTitle').innerHTML = `✨ 已点亮 <span class="badge-sec-sub">${earned.length} 枚</span>`;
+  $('badgeEarned').innerHTML = earned.map(b => `
+    <div class="badge-item earned" data-action="badge-detail" data-id="${b.id}">
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${fmtBadgeDate((s.badgeDates || {})[b.id]) || '已点亮'}</div>
+    </div>`).join('') || '<div class="badge-empty">还没有点亮的勋章——完成一个任务，就会点亮第一枚。</div>';
+  $('badgeLockedTitle').innerHTML = `🧭 未来可点亮 <span class="badge-sec-sub">${far.length} 枚</span>`;
+  $('badgeLocked').innerHTML = far.map(({ b, p }) => `
+    <div class="badge-item locked" data-action="badge-detail" data-id="${b.id}">
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+    </div>`).join('') || '<div class="badge-empty">全部进行中，都在路上。</div>';
 }
 
 function renderShop() {
@@ -374,12 +421,27 @@ function bindEvents() {
       }
       case 'badge-detail': {
         const badge = BADGES.find(b => b.id === id); if (!badge) return;
-        const earned = getState().earnedBadges.includes(id);
-        $('badgeDetailContent').innerHTML = `
-          <div class="badge-detail-icon">${badge.icon}</div>
-          <div class="badge-detail-name">${badge.name}</div>
-          <div class="badge-detail-desc">${badge.desc}</div>
-          <div class="badge-detail-req">${earned ? '✅ 已获得' : '🔒 未获得'}<br>达成条件: ${badge.req}</div>`;
+        const s = getState();
+        const earned = s.earnedBadges.includes(id);
+        if (earned) {
+          const dt = fmtBadgeDate((s.badgeDates || {})[id]);
+          $('badgeDetailContent').innerHTML = `
+            <div class="badge-detail-icon">${badge.icon}</div>
+            <div class="badge-detail-name">${badge.name}</div>
+            <div class="badge-detail-story">${badge.story || badge.desc}</div>
+            <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>`;
+        } else {
+          const p = badgeProgress(badge, s);
+          const progHtml = p ? `
+            <div class="badge-detail-track"><div class="badge-detail-fill" style="width:${Math.round(p.ratio * 100)}%"></div></div>
+            <div class="badge-detail-req">${p.cur} / ${p.target} —— 还差 ${p.target - p.cur}，它已经在等你</div>`
+            : `<div class="badge-detail-req">🔒 达成条件：${badge.req}<br>某个特别的时刻，它会为你点亮</div>`;
+          $('badgeDetailContent').innerHTML = `
+            <div class="badge-detail-icon dim">${badge.icon}</div>
+            <div class="badge-detail-name">${badge.name}</div>
+            <div class="badge-detail-desc">${badge.desc}</div>
+            ${progHtml}`;
+        }
         openModal('badgeDetailModal'); break;
       }
       case 'close-badge-detail': closeModal('badgeDetailModal'); break;

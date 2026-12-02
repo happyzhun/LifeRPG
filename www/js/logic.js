@@ -238,13 +238,18 @@ export function checkBadges(ui) {
   for (const badge of BADGES) {
     if (!s.earnedBadges.includes(badge.id)) {
       try {
-        if (badge.check(s)) { s.earnedBadges.push(badge.id); newBadges.push(badge); addLog(`🏅 获得勋章: ${badge.name}`, 20); }
+        if (badge.check(s)) {
+          s.earnedBadges.push(badge.id);
+          if (!s.badgeDates) s.badgeDates = {};
+          s.badgeDates[badge.id] = todayKey();
+          newBadges.push(badge); addLog(`🏅 获得勋章: ${badge.name}`, 20);
+        }
       } catch (e) { /* 配置错误不致命 */ }
     }
   }
   if (newBadges.length > 0) {
     saveState();
-    newBadges.forEach((b, i) => setTimeout(() => ui.toast(`🏅 获得勋章: ${b.name}`, 'badge'), 500 * (i + 1)));
+    newBadges.forEach((b, i) => setTimeout(() => ui.toast(`🏅 勋章点亮：${b.name}`, 'badge'), 500 * (i + 1)));
   }
   return newBadges;
 }

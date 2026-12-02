@@ -69,39 +69,39 @@ export const SYSTEM_TASKS = [
 ];
 
 export const BADGES = [
-  { id: 'first_task', name: '初次冒险', icon: '🌟', desc: '完成第一个任务', req: '完成任意任务1次', check: d => d.totalCompleted >= 1 },
-  { id: 'ten_tasks', name: '初露锋芒', icon: '⚡', desc: '完成10个任务', req: '累计完成任务10次', check: d => d.totalCompleted >= 10 },
-  { id: 'fifty_tasks', name: '身经百战', icon: '🗡️', desc: '完成50个任务', req: '累计完成任务50次', check: d => d.totalCompleted >= 50 },
-  { id: 'hundred_tasks', name: '传奇勇士', icon: '👑', desc: '完成100个任务', req: '累计完成任务100次', check: d => d.totalCompleted >= 100 },
-  { id: 'five_hundred', name: '不朽传说', icon: '🏆', desc: '完成500个任务', req: '累计完成任务500次', check: d => d.totalCompleted >= 500 },
-  { id: 'thousand_tasks', name: '永恒之星', icon: '💫', desc: '完成1000个任务', req: '累计完成任务1000次', check: d => d.totalCompleted >= 1000 },
-  { id: 'streak_7', name: '一周达人', icon: '🔥', desc: '连续打卡7天', req: '连续打卡7天', check: d => d.streak >= 7 },
-  { id: 'streak_30', name: '月之守护者', icon: '🌙', desc: '连续打卡30天', req: '连续打卡30天', check: d => d.streak >= 30 },
-  { id: 'streak_100', name: '百日修行', icon: '☀️', desc: '连续打卡100天', req: '连续打卡100天', check: d => d.streak >= 100 },
-  { id: 'level_5', name: '崭露头角', icon: '🌱', desc: '达到5级', req: '角色等级达到5级', check: d => d.level >= 5 },
-  { id: 'level_10', name: '小有所成', icon: '🌿', desc: '达到10级', req: '角色等级达到10级', check: d => d.level >= 10 },
-  { id: 'level_25', name: '中流砥柱', icon: '🌳', desc: '达到25级', req: '角色等级达到25级', check: d => d.level >= 25 },
-  { id: 'level_50', name: '行业大师', icon: '🏔️', desc: '达到50级', req: '角色等级达到50级', check: d => d.level >= 50 },
-  { id: 'level_100', name: '传说之境', icon: '🌌', desc: '达到100级', req: '角色等级达到100级', check: d => d.level >= 100 },
-  { id: 'health_master', name: '健康达人', icon: '💚', desc: '完成50个健康任务', req: '完成健康类任务50次', check: d => d.catCompleted.health >= 50 },
-  { id: 'learning_master', name: '博学之士', icon: '💙', desc: '完成50个学习任务', req: '完成学习类任务50次', check: d => d.catCompleted.learning >= 50 },
-  { id: 'efficiency_master', name: '效率大师', icon: '💛', desc: '完成50个效率任务', req: '完成效率类任务50次', check: d => d.catCompleted.efficiency >= 50 },
-  { id: 'social_master', name: '社交达人', icon: '💗', desc: '完成50个社交任务', req: '完成社交类任务50次', check: d => d.catCompleted.social >= 50 },
-  { id: 'finance_master', name: '理财专家', icon: '💜', desc: '完成50个财务任务', req: '完成财务类任务50次', check: d => d.catCompleted.finance >= 50 },
-  { id: 'mindset_master', name: '心灵导师', icon: '💠', desc: '完成50个心态任务', req: '完成心态类任务50次', check: d => d.catCompleted.mindset >= 50 },
-  { id: 'creation_master', name: '创意大师', icon: '❤️', desc: '完成50个创作任务', req: '完成创作类任务50次', check: d => d.catCompleted.creation >= 50 },
-  { id: 'gold_1000', name: '小有积蓄', icon: '💰', desc: '累计获得1000金币', req: '累计获得金币1000', check: d => d.totalGold >= 1000 },
-  { id: 'gold_10000', name: '腰缠万贯', icon: '💎', desc: '累计获得10000金币', req: '累计获得金币10000', check: d => d.totalGold >= 10000 },
-  { id: 'attr_50', name: '全能战士', icon: '⚔️', desc: '总属性达到50', req: '所有属性总和达到50', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 50 },
-  { id: 'attr_100', name: '传奇英雄', icon: '🛡️', desc: '总属性达到100', req: '所有属性总和达到100', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 100 },
-  { id: 'all_cats', name: '全面发展', icon: '🌈', desc: '所有分类都有完成记录', req: '7个分类任务都至少完成1个', check: d => { const cats = ['health', 'learning', 'efficiency', 'social', 'finance', 'mindset', 'creation']; return cats.every(c => d.catCompleted[c] >= 1); } },
-  { id: 'daily_streak_365', name: '年度修行', icon: '🎋', desc: '连续打卡365天', req: '连续打卡365天', check: d => d.streak >= 365 },
-  { id: 'night_owl', name: '夜猫子', icon: '🦉', desc: '在凌晨2点后完成一个任务', req: '凌晨2点后完成任务', check: d => d.nightOwl },
-  { id: 'early_bird', name: '早起鸟儿', icon: '🐦', desc: '在早上6点前完成一个任务', req: '早上6点前完成任务', check: d => d.earlyBird },
-  { id: 'streak_break', name: '重新开始', icon: '🔄', desc: '在断签后重新开始打卡', req: '断签后重新建立连续记录', check: d => d.streakAfterBreak },
-  { id: 'custom_creator', name: '任务设计师', icon: '🎨', desc: '创建10个自定义任务', req: '创建自定义任务10个', check: d => d.customCreated >= 10 },
-  { id: 'xp_10000', name: '经验达人', icon: '✨', desc: '累计获得10000经验值', req: '累计获得经验10000', check: d => d.totalXP >= 10000 },
-  { id: 'xp_100000', name: '经验大师', icon: '🌟', desc: '累计获得100000经验值', req: '累计获得经验100000', check: d => d.totalXP >= 100000 },
+  { id: 'first_task', name: '初次冒险', icon: '🌟', desc: '完成第一个任务', req: '完成任意任务1次', check: d => d.totalCompleted >= 1, story: '第一次点击「完成」，故事从这里开始。', prog: d => [d.totalCompleted, 1], },
+  { id: 'ten_tasks', name: '初露锋芒', icon: '⚡', desc: '完成10个任务', req: '累计完成任务10次', check: d => d.totalCompleted >= 10, story: '十次完成，不是运气，是十次都选择了去做。', prog: d => [d.totalCompleted, 10], },
+  { id: 'fifty_tasks', name: '身经百战', icon: '🗡️', desc: '完成50个任务', req: '累计完成任务50次', check: d => d.totalCompleted >= 50, story: '50 次之后，习惯已经开始替你发力。', prog: d => [d.totalCompleted, 50], },
+  { id: 'hundred_tasks', name: '传奇勇士', icon: '👑', desc: '完成100个任务', req: '累计完成任务100次', check: d => d.totalCompleted >= 100, story: '100 次。回头看看，你已经走了很远。', prog: d => [d.totalCompleted, 100], },
+  { id: 'five_hundred', name: '不朽传说', icon: '🏆', desc: '完成500个任务', req: '累计完成任务500次', check: d => d.totalCompleted >= 500, story: '500 次完成，这份记录本身就是说服力。', prog: d => [d.totalCompleted, 500], },
+  { id: 'thousand_tasks', name: '永恒之星', icon: '💫', desc: '完成1000个任务', req: '累计完成任务1000次', check: d => d.totalCompleted >= 1000, story: '四位数。这已经不是坚持，是生活方式。', prog: d => [d.totalCompleted, 1000], },
+  { id: 'streak_7', name: '一周达人', icon: '🔥', desc: '连续打卡7天', req: '连续打卡7天', check: d => d.streak >= 7, story: '七天，把「想」变成了「做」。', prog: d => [d.streak, 7], },
+  { id: 'streak_30', name: '月之守护者', icon: '🌙', desc: '连续打卡30天', req: '连续打卡30天', check: d => d.streak >= 30, story: '整整一个月，你守住了和自己的约定。', prog: d => [d.streak, 30], },
+  { id: 'streak_100', name: '百日修行', icon: '☀️', desc: '连续打卡100天', req: '连续打卡100天', check: d => d.streak >= 100, story: '一百天不间断。大多数人做不到，你做到了。', prog: d => [d.streak, 100], },
+  { id: 'level_5', name: '崭露头角', icon: '🌱', desc: '达到5级', req: '角色等级达到5级', check: d => d.level >= 5, story: '5 级，起步稳。', prog: d => [d.level, 5], },
+  { id: 'level_10', name: '小有所成', icon: '🌿', desc: '达到10级', req: '角色等级达到10级', check: d => d.level >= 10, story: '10 级，成长已经肉眼可见。', prog: d => [d.level, 10], },
+  { id: 'level_25', name: '中流砥柱', icon: '🌳', desc: '达到25级', req: '角色等级达到25级', check: d => d.level >= 25, story: '25 级，你已是自己故事里的中坚力量。', prog: d => [d.level, 25], },
+  { id: 'level_50', name: '行业大师', icon: '🏔️', desc: '达到50级', req: '角色等级达到50级', check: d => d.level >= 50, story: '50 级，时间和重复给出了答案。', prog: d => [d.level, 50], },
+  { id: 'level_100', name: '传说之境', icon: '🌌', desc: '达到100级', req: '角色等级达到100级', check: d => d.level >= 100, story: '100 级，这个等级本身就是传奇。', prog: d => [d.level, 100], },
+  { id: 'health_master', name: '健康达人', icon: '💚', desc: '完成50个健康任务', req: '完成健康类任务50次', check: d => d.catCompleted.health >= 50, story: '50 次健康任务，身体会记得你为它做的一切。', prog: d => [d.catCompleted.health, 50], },
+  { id: 'learning_master', name: '博学之士', icon: '💙', desc: '完成50个学习任务', req: '完成学习类任务50次', check: d => d.catCompleted.learning >= 50, story: '读过的每一页都算数，这是第 50 次证明。', prog: d => [d.catCompleted.learning, 50], },
+  { id: 'efficiency_master', name: '效率大师', icon: '💛', desc: '完成50个效率任务', req: '完成效率类任务50次', check: d => d.catCompleted.efficiency >= 50, story: '50 次专注，时间在你手里开始变多。', prog: d => [d.catCompleted.efficiency, 50], },
+  { id: 'social_master', name: '社交达人', icon: '💗', desc: '完成50个社交任务', req: '完成社交类任务50次', check: d => d.catCompleted.social >= 50, story: '50 次主动连接，你让身边的人更有温度。', prog: d => [d.catCompleted.social, 50], },
+  { id: 'finance_master', name: '理财专家', icon: '💜', desc: '完成50个财务任务', req: '完成财务类任务50次', check: d => d.catCompleted.finance >= 50, story: '50 次记账与规划，钱包和心态一起变稳。', prog: d => [d.catCompleted.finance, 50], },
+  { id: 'mindset_master', name: '心灵导师', icon: '💠', desc: '完成50个心态任务', req: '完成心态类任务50次', check: d => d.catCompleted.mindset >= 50, story: '50 次调整心态，你学会了和自己相处。', prog: d => [d.catCompleted.mindset, 50], },
+  { id: 'creation_master', name: '创意大师', icon: '❤️', desc: '完成50个创作任务', req: '完成创作类任务50次', check: d => d.catCompleted.creation >= 50, story: '50 次创作，你把想法变成了存在过的东西。', prog: d => [d.catCompleted.creation, 50], },
+  { id: 'gold_1000', name: '小有积蓄', icon: '💰', desc: '累计获得1000金币', req: '累计获得金币1000', check: d => d.totalGold >= 1000, story: '第一笔小财富，每一枚都来自真实行动。', prog: d => [d.totalGold, 1000], },
+  { id: 'gold_10000', name: '腰缠万贯', icon: '💎', desc: '累计获得10000金币', req: '累计获得金币10000', check: d => d.totalGold >= 10000, story: '四位数的金币，是坚持的复利。', prog: d => [d.totalGold, 10000], },
+  { id: 'attr_50', name: '全能战士', icon: '⚔️', desc: '总属性达到50', req: '所有属性总和达到50', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 50, story: '属性总分 50，能力在全面开花。', prog: d => [ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0), 50], },
+  { id: 'attr_100', name: '传奇英雄', icon: '🛡️', desc: '总属性达到100', req: '所有属性总和达到100', check: d => ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0) >= 100, story: '属性总分 100，六边形战士就是你。', prog: d => [ATTRIBUTES.reduce((t, a) => t + attrValue(a.key, d), 0), 100], },
+  { id: 'all_cats', name: '全面发展', icon: '🌈', desc: '所有分类都有完成记录', req: '7个分类任务都至少完成1个', check: d => { const cats = ['health', 'learning', 'efficiency', 'social', 'finance', 'mindset', 'creation']; return cats.every(c => d.catCompleted[c] >= 1); }, story: '七个领域都有你的足迹，没有短板。', prog: d => [['health','learning','efficiency','social','finance','mindset','creation'].filter(c => d.catCompleted[c] >= 1).length, 7], },
+  { id: 'daily_streak_365', name: '年度修行', icon: '🎋', desc: '连续打卡365天', req: '连续打卡365天', check: d => d.streak >= 365, story: '一年。这枚勋章值得挂在最显眼的位置。', prog: d => [d.streak, 365], },
+  { id: 'night_owl', name: '夜猫子', icon: '🦉', desc: '在凌晨2点后完成一个任务', req: '凌晨2点后完成任务', check: d => d.nightOwl, story: '深夜的你也在前进——但也记得找时间休息。', },
+  { id: 'early_bird', name: '早起鸟儿', icon: '🐦', desc: '在早上6点前完成一个任务', req: '早上6点前完成任务', check: d => d.earlyBird, story: '天还没亮你就出发了，清晨属于你。', },
+  { id: 'streak_break', name: '重新开始', icon: '🔄', desc: '在断签后重新开始打卡', req: '断签后重新建立连续记录', check: d => d.streakAfterBreak, story: '断签不丢人，重新开始才是真本事。', },
+  { id: 'custom_creator', name: '任务设计师', icon: '🎨', desc: '创建10个自定义任务', req: '创建自定义任务10个', check: d => d.customCreated >= 10, story: '10 个自定义任务，你开始为自己设计人生。', prog: d => [d.customCreated, 10], },
+  { id: 'xp_10000', name: '经验达人', icon: '✨', desc: '累计获得10000经验值', req: '累计获得经验10000', check: d => d.totalXP >= 10000, story: '一万经验，全是行动的累积。', prog: d => [d.totalXP, 10000], },
+  { id: 'xp_100000', name: '经验大师', icon: '🌟', desc: '累计获得100000经验值', req: '累计获得经验100000', check: d => d.totalXP >= 100000, story: '十万经验，这份图鉴以你为名。', prog: d => [d.totalXP, 100000], },
 ];
 
 export const ATTRIBUTES = [
@@ -160,6 +160,15 @@ export function skillLevel(attrKey, s) {
   const src = attr.skill.source;
   const practice = src === 'streak' ? s.streak * 0.2 : (s.catCompleted[src] || 0) * 0.1;
   return Math.max(1, Math.min(10, Math.floor(attrValue(attrKey, s) / 3 + practice)));
+}
+
+// 勋章进度（数值型勋章可显示「还差多少」）
+export function badgeProgress(b, s) {
+  if (!b.prog) return null;
+  try {
+    const [cur, target] = b.prog(s);
+    return { cur: Math.max(0, Math.min(cur, target)), target, ratio: target ? Math.min(1, cur / target) : 0 };
+  } catch (e) { return null; }
 }
 
 export const WISE_WORDS = {

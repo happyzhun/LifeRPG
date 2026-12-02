@@ -21,7 +21,7 @@ const DEFAULT_STATE = () => ({
   taskPartDone: {}, taskGiveUp: {}, shieldCount: 0,
   attributes: { STR: 5, INT: 5, WIL: 5, CHA: 5, FOC: 5, CRE: 5 },
   catCompleted: { health: 0, learning: 0, efficiency: 0, social: 0, finance: 0, mindset: 0, creation: 0 },
-  earnedBadges: [], logs: [], tasks: [],
+  earnedBadges: [], badgeDates: {}, logs: [], tasks: [],
   name: '冒险者', bio: '', avatar: 'a1', goalLevel: 50,
   dailyCheckins: {}, taskCompletions: {}, taskCount: {},
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
