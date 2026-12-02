@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宠物图鉴 · Life RPG</title>
+<style>
+  :root { color-scheme: light only; }
+  html { color-scheme: light only; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #faf7f0; color: #4a4038; padding: 16px; }
+  h1 { font-size: 18px; margin-bottom: 4px; }
+  .sub { font-size: 12px; color: #8a7f72; margin-bottom: 14px; }
+  h2 { font-size: 14px; margin: 18px 0 8px; color: #4e7a3a; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cell { background: #fff; border-radius: 14px; padding: 10px 8px; text-align: center; box-shadow: 0 2px 8px rgba(120,100,70,.07); }
+  .row { display: flex; justify-content: center; gap: 8px; align-items: flex-end; }
+  canvas { image-rendering: pixelated; }
+  .baby-c { width: 72px; height: 72px; }
+  .adult-c { width: 96px; height: 96px; }
+  .cn { font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .key { font-size: 10px; color: #b0a698; }
+  .pal-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .pal-cell { background: #fff; border-radius: 12px; padding: 8px 4px; text-align: center; box-shadow: 0 2px 8px rgba(120,100,70,.07); }
+  .pal-cell .cn { font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>宠物图鉴（9 体型 × 幼年/成年）</h1>
+<div class="sub">体型决定性格与待机动作；幼年/成年只差体型大小与配件，形状同一套。青年=成年同形状。</div>
+<div class="grid" id="grid"></div>
+<h2>配色 6 套（以团团示意，任意体型可配任意色）</h2>
+<div class="pal-row" id="palRow"></div>
+<script type="module">
+import { Px, drawBody, BODIES, PALETTES } from '/js/pet.js';
+const face = { eyes: 'happy', mouth: 'smile', decor: null, ox: 0, dy: 0, ryAdd: 0 };
+const pal = PALETTES[0]; // 统一薄荷色看形状
+const grid = document.getElementById('grid');
+for (const b of BODIES) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  const row = document.createElement('div'); row.className = 'row';
+  for (const [cls, cy, rx, ry] of [['baby-c', 15, 5, 5], ['adult-c', 14, 7, 7]]) {
+    const cv = document.createElement('canvas');
+    cv.width = 24; cv.height = 24; cv.className = cls;
+    drawBody(new Px(cv.getContext('2d')), b.key, pal, 12, cy, rx, ry, 'happy', face);
+    row.appendChild(cv);
+  }
+  cell.appendChild(row);
+  const cn = document.createElement('div'); cn.className = 'cn'; cn.textContent = b.cn; cell.appendChild(cn);
+  const key = document.createElement('div'); key.className = 'key'; key.textContent = b.key; cell.appendChild(key);
+  grid.appendChild(cell);
+}
+const palRow = document.getElementById('palRow');
+for (const p of PALETTES) {
+  const cell = document.createElement('div'); cell.className = 'pal-cell';
+  const cv = document.createElement('canvas');
+  cv.width = 24; cv.height = 24; cv.className = 'adult-c';
+  drawBody(new Px(cv.getContext('2d')), 'cat', p, 12, 14, 7, 7, 'happy', face);
+  cell.appendChild(cv);
+  const cn = document.createElement('div'); cn.className = 'cn'; cn.textContent = p.cn; cell.appendChild(cn);
+  palRow.appendChild(cell);
+}
+window.__errs = []; window.addEventListener('error', e => window.__errs.push(String(e.message)));
+</script>
+</body>
+</html>
