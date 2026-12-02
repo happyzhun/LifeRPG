@@ -2,7 +2,7 @@
 import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
-import { renderPet, renderPetScene, petSay, petStatusText, petPoke, startPetIdle } from './pet.js';
+import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,9 +71,16 @@ function updateAll() {
       $('petName').innerHTML = `${pr.gen.name} · ${pr.stage.label}`;
     }
     $('petStatus').textContent = petStatusText(pr.gen, pr.stage, pr.pose, s);
+    // 标签胶囊行: 性格 / 解锁数 / 养成提示(蛋期隐藏)
+    const tags = pr.stage.key === 'egg' ? [] : petTags(s, pr.gen);
+    const tg = $('petTags');
+    if (tags.length) {
+      tg.hidden = false;
+      tg.innerHTML = tags.map((t, i) => `<span class="pet-tag${i ? ' pt-soft' : ''}">${t}</span>`).join('');
+    } else tg.hidden = true;
     if (pr.stage.next) {
       $('petFill').style.width = Math.min(100, pr.stage.days / pr.stage.next * 100) + '%';
-      $('petNextText').textContent = `${pr.stage.days}/${pr.stage.next} 天`;
+      $('petNextText').textContent = pr.stage.key === 'egg' ? `${pr.stage.days}/${pr.stage.next} 天` : `再活跃 ${pr.stage.next - pr.stage.days} 天进化`;
     } else { $('petFill').style.width = '100%'; $('petNextText').textContent = '完全体'; }
   }
   const daily = logic.rollDaily();

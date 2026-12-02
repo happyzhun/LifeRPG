@@ -408,7 +408,7 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 @media (max-width: 380px) { .char-stats-grid { grid-template-columns: repeat(2, 1fr); } .badge-grid { grid-template-columns: repeat(2, 1fr); } .shop-grid { grid-template-columns: 1fr; } }
 
 /* ---------- 宠物伙伴卡 ---------- */
-.pet-card { position: relative; display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 20px; padding: 12px 16px; box-shadow: 0 4px 16px rgba(120, 100, 70, 0.08); margin-bottom: 14px; cursor: pointer; }
+.pet-card { position: relative; display: flex; align-items: center; gap:  16px; background: var(--card); border-radius: 20px; padding: 12px 16px; box-shadow: 0 4px 16px rgba(120, 100, 70, 0.08); margin-bottom: 14px; cursor: pointer; }
 .pet-card:active { transform: scale(0.99); }
 .pet-stage { position: relative; width: 144px; height: 84px; flex: none; }
 .pet-stage canvas { position: absolute; image-rendering: pixelated; }
@@ -423,6 +423,10 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 .pet-rarity-line .rar-stars { letter-spacing: 0; font-size: 9.5px; }
 .pet-name { font-size: 14px; font-weight: 700; color: var(--text); }
 .pet-status { font-size: 11.5px; color: var(--text-dim); margin: 3px 0 6px; line-height: 1.45; }
+.pet-status:has(+ .pet-tags:not([hidden])) { margin-bottom: 4px; }
+.pet-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 6px; }
+.pet-tag { font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(127, 176, 105, 0.16); color: #4e7a3a; font-weight: 600; }
+.pet-tag.pt-soft { background: rgba(91, 74, 66, 0.07); color: var(--text-dim); font-weight: 500; }
 .pet-next { display: flex; align-items: center; gap: 8px; }
 .pet-track { flex: 1; height: 5px; background: rgba(120, 135, 110, 0.18); border-radius: 3px; overflow: hidden; }
 .pet-fill { height: 100%; background: linear-gradient(90deg, var(--green), #a8d08d); border-radius: 3px; }

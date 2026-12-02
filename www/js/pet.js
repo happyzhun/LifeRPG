@@ -111,11 +111,15 @@ export function petStatusText(gen, stage, pose, s) {
     eat: '开饭啦！完成任务的自己值得好饭。',
   };
   let t = POSE[pose] || POSE.happy;
+  return t;
+}
+
+// 宠物标签胶囊(非蛋期): 性格 / 解锁数 / 养成提示
+export function petTags(s, gen) {
+  if (petStage(s).key === 'egg') return [];
   const lvl = petUnlockLevel(s);
   const moves = (1 + (lvl >= 2) + (lvl >= 4)) + (2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5)) + 3; // 专属动作+表情+3个时段动作
-  t += `（${petPersonality(gen.body.key).cn}型 · 已解锁 ${moves} 种小动作，养越久越多）`;
-  if (stage.key !== 'adult') t += `（${stage.label} · 再活跃 ${stage.next - stage.days} 天进化）`;
-  return t;
+  return [petPersonality(gen.body.key).cn, `已解锁 ${moves} 种 · 越养越多`];
 }
 
 // ---------- 程序化像素绘制（宠物 24×24 / 场景 44×32 两层分离, Nearest 放大） ----------
