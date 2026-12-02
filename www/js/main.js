@@ -313,6 +313,8 @@ function navigateTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   $(`page-${page}`).classList.add('active');
+  // 勋章页列表右缘有"还差N"文字，FAB 会随滚动遮挡，进入时隐藏
+  $('addTaskFab').style.display = (page === 'badges') ? 'none' : '';
   const items = document.querySelectorAll('.nav-item');
   if (PAGE_NAV[page] !== undefined) items[PAGE_NAV[page]].classList.add('active');
   updateAll();

@@ -269,7 +269,8 @@ html, body {
 .points-display .value { font-size: 32px; font-weight: 900; color: #c9973f; }
 
 /* badges */
-.badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-bottom: 8px; }
+#badgeLocked { padding-bottom: 88px; }
 .badge-item { background: var(--card); border: 1px solid #ece6d8; border-radius: 16px; padding: 16px 8px; text-align: center; transition: all 0.3s; cursor: pointer; box-shadow: var(--shadow); }
 .badge-item.earned { border-color: #f0d9a8; background: linear-gradient(135deg, #fffdf7, var(--peach-soft)); }
 .badge-item.locked { opacity: 0.45; filter: grayscale(0.6); }
@@ -339,7 +340,7 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 .badge-hero { display: flex; align-items: center; gap: 16px; background: var(--card); border: 1px solid #ece6d8; border-radius: 20px; padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
 .badge-hero-ring { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
 .badge-hero-ring svg { width: 84px; height: 84px; transform: rotate(-90deg); }
-.badge-hero-ring .ring-fg { stroke: #d9a441; }
+.badge-hero-ring .ring-fg { stroke: #d9a441; stroke-width: 7; }
 .badge-hero-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1px; }
 .badge-hero-pct b { font-size: 20px; color: #c9973f; }
 .badge-hero-pct span { font-size: 11px; color: var(--text-dim); }
