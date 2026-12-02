@@ -58,6 +58,8 @@ export function petGenome() {
 }
 
 export function petStage(s = getState()) {
+  if (typeof location !== 'undefined' && location.search.indexOf('eggdemo') >= 0)
+    return { key: 'egg', label: '蛋', days: 1, next: 3 }; // 蛋壳预览演示态, 不改存档
   const days = Object.keys(s.dailyCheckins || {}).length;
   if (days <= 2) return { key: 'egg', label: '蛋', days, next: 3 };
   if (days <= 13) return { key: 'baby', label: '幼年', days, next: 14 };
@@ -113,7 +115,7 @@ export function petStatusText(gen, stage, pose, s) {
 }
 
 // ---------- 程序化像素绘制（宠物 24×24 / 场景 44×32 两层分离, Nearest 放大） ----------
-class Px {
+export class Px {
   constructor(ctx, w = 24, h = 24) { this.c = ctx; this.w = w; this.h = h; }
   p(x, y, col) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c.fillStyle = col; this.c.fillRect(x, y, 1, 1); }
   line(x1, y1, x2, y2, col) {
@@ -299,7 +301,6 @@ export function renderPetScene(canvas, info) {
     for (let y = GROUND - 1; y <= GROUND + 1; y++)
       for (let x = 17; x <= 31; x++)
         if ((x + y) % 3 !== 0) px.p(x, y, '#b08b5e');
-    px.p(38, 8, '#f2cc8f'); px.p(10, 5, '#f2cc8f'); px.p(41, 13, '#e8d9a0');
     return;
   }
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
@@ -341,7 +342,7 @@ export function renderPetScene(canvas, info) {
     }
   }
   // 稀有度特效: 珍稀+星光点缀(避开宠物身位带), 传说加头顶光环
-  if (gen.rarity.stars >= 2) {
+  if (gen.rarity.stars >= 2 && stage.key !== 'egg') {
     const srng = mulberry32((getState().petSeed ^ 0x51) | 0);
     for (let n = 0; n < gen.rarity.stars + 1; n++) {
       let sx = 3 + (srng() % (SC_W - 6)); // 整数 rng: 用取模不用乘法
@@ -511,14 +512,58 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   return o;
 }
 
-function drawEgg(px, pal, ox = 0) {
-  px.ell(12 + ox, 14, 6, 8, '#faf4e6');
+// 蛋壳每日轮换: 日期哈希(+petSeed 让不同人的宠物不同)决定 花纹x底色x裂缝
+export const EGG_TONES = [
+  { cn: '奶油白', c: '#faf4e6' }, { cn: '麦浪', c: '#f3e6c8' }, { cn: '豆沙粉', c: '#f0dcd2' },
+  { cn: '苔青', c: '#e3ecd4' }, { cn: '雾蓝', c: '#dbe8ef' }, { cn: '丁香紫', c: '#eadff0' },
+];
+export const EGG_PATTERNS = ['素净', '斑点', '横带', '锯齿', '雀斑', '菱格', '星印', '底晕'];
+export function eggShell(s = getState()) {
+  const k = [...todayKey()].reduce((a, c) => a + c.charCodeAt(0), 0) * 31 + (s.petSeed | 0);
+  return { tone: EGG_TONES[k % EGG_TONES.length].c, pattern: (k >>> 3) % EGG_PATTERNS.length, crack: (k >>> 6) % 3 };
+}
+export function drawEgg(px, pal, ox = 0, sh = null) {
+  const tone = sh ? sh.tone : '#faf4e6';
+  const inE = (x, y) => { const dx = (x - 12) / 5.4, dy = (y - 14) / 7.2; return dx * dx + dy * dy <= 1; };
   for (let y = 8; y <= 20; y++)
-    for (let x = 7; x <= 17; x++) {
-      const dx = (x - 12) / 5.4, dy = (y - 14) / 7.2;
-      if (dx * dx + dy * dy <= 1) px.p(x + ox, y, '#faf4e6');
-    }
-  px.line(9 + ox, 13, 11 + ox, 12, OUTLINE); px.line(11 + ox, 12, 12 + ox, 14, OUTLINE); px.line(12 + ox, 14, 14 + ox, 13, OUTLINE);
+    for (let x = 7; x <= 17; x++)
+      if (inE(x, y)) px.p(x + ox, y, tone);
+  const dk = pal.dark, bd = pal.body;
+  switch (sh ? sh.pattern : 1) {
+    case 0: break; // 素净
+    case 1: // 斑点
+      for (const [sx, sy] of [[10, 11], [14, 12], [9, 15], [14, 17], [11, 19]])
+        if (inE(sx, sy)) px.p(sx + ox, sy, dk);
+      break;
+    case 2: // 横带
+      for (let x = 7; x <= 17; x++) { if (inE(x, 12)) px.p(x + ox, 12, bd); if (inE(x, 16)) px.p(x + ox, 16, bd); }
+      break;
+    case 3: // 锯齿
+      for (let y = 11; y <= 17; y++) { const zx = (y % 2) ? 10 : 14; for (let d = -1; d <= 1; d++) if (inE(zx + d, y)) px.p(zx + d + ox, y, dk); }
+      break;
+    case 4: // 雀斑
+      for (const [sx, sy] of [[9, 12], [11, 10], [13, 14], [15, 12], [10, 17], [14, 16], [12, 19]])
+        if (inE(sx, sy)) px.p(sx + ox, sy, '#b8a888');
+      break;
+    case 5: // 菱格
+      for (const [cx, cy] of [[10, 11], [14, 15]])
+        for (const [ax, ay] of [[0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]])
+          if (inE(cx + ax, cy + ay)) px.p(cx + ax + ox, cy + ay, bd);
+      break;
+    case 6: // 星印
+      for (const [cx, cy] of [[10, 12], [14, 16]])
+        for (const [ax, ay] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])
+          if (inE(cx + ax, cy + ay)) px.p(cx + ax + ox, cy + ay, dk);
+      break;
+    case 7: // 底晕
+      for (let y = 15; y <= 20; y++) for (let x = 7; x <= 17; x++) if (inE(x, y)) px.p(x + ox, y, pal.light);
+      break;
+  }
+  // 裂缝三款
+  const ck = sh ? sh.crack : 0;
+  if (ck === 0) { px.line(9 + ox, 13, 11 + ox, 12, OUTLINE); px.line(11 + ox, 12, 12 + ox, 14, OUTLINE); px.line(12 + ox, 14, 14 + ox, 13, OUTLINE); }
+  else if (ck === 1) { px.line(12 + ox, 9, 13 + ox, 11, OUTLINE); px.line(13 + ox, 11, 12 + ox, 13, OUTLINE); }
+  else { px.line(13 + ox, 10, 12 + ox, 12, OUTLINE); px.line(12 + ox, 12, 14 + ox, 14, OUTLINE); px.line(14 + ox, 14, 13 + ox, 16, OUTLINE); px.line(9 + ox, 12, 10 + ox, 13, OUTLINE); }
   px.p(11 + ox, 16, pal.body); // 隐约透出体色
 }
 
@@ -574,7 +619,7 @@ export function renderPet(canvas) {
       const ep = (nowP + s.petSeed) % 5200;
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
-    drawEgg(px, gen.pal, ox);
+    drawEgg(px, gen.pal, ox, eggShell(s));
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };
