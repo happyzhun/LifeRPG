@@ -415,6 +415,8 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 #petScene { left: 0; top: 0; width: 144px; height: 84px; }
 #petCanvas { left: 36px; width: 72px; height: 72px; }
 .pet-info { flex: 1; min-width: 0; }
+.pet-rarity-line { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; margin-bottom: 2px; }
+.pet-rarity-line .rar-stars { letter-spacing: 0; font-size: 9.5px; }
 .pet-name { font-size: 14px; font-weight: 700; color: var(--text); }
 .pet-status { font-size: 11.5px; color: var(--text-dim); margin: 3px 0 6px; line-height: 1.45; }
 .pet-next { display: flex; align-items: center; gap: 8px; }

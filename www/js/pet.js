@@ -33,16 +33,18 @@ function mulberry32(a) {
 
 // 稀有度: 蛋期即由种子决定, 孵化时揭晓; 只影响外观与揭晓惊喜, 不影响成长数值
 const RARITY = [
-  { key: 'n', label: '普通', stars: 0, col: '' },
-  { key: 'r', label: '稀有', stars: 1, col: '#6b95a8' },
-  { key: 'sr', label: '珍稀', stars: 2, col: '#9b8ec4' },
-  { key: 'ssr', label: '传说', stars: 3, col: '#c9992e' },
+  { key: 'n', code: 'N', label: '普通', stars: 0, col: '' },
+  { key: 'r', code: 'R', label: '稀有', stars: 1, col: '#6b95a8' },
+  { key: 'sr', code: 'SR', label: '超稀有', stars: 2, col: '#9b8ec4' },
+  { key: 'ssr', code: 'SSR', label: '特级稀有', stars: 3, col: '#c9992e' },
+  { key: 'ur', code: 'UR', label: '梦幻', stars: 4, col: '#e2574c' },
 ];
 export function petRarity(seed = getState().petSeed) {
-  const r = mulberry32((seed ^ 0x9E3779B9) | 0)() % 100; // 本仓库 mulberry32 返回 32 位整数
-  if (r < 4) return RARITY[3];
-  if (r < 15) return RARITY[2];
-  if (r < 40) return RARITY[1];
+  const r = mulberry32((seed ^ 0x9E3779B9) | 0)() % 1000; // 千分位: N60/R24/SR11/SSR4/UR0.5
+  if (r < 5) return RARITY[4];
+  if (r < 45) return RARITY[3];
+  if (r < 155) return RARITY[2];
+  if (r < 395) return RARITY[1];
   return RARITY[0];
 }
 
@@ -103,6 +105,9 @@ export function petStatusText(gen, stage, pose, s) {
     eat: '开饭啦！完成任务的自己值得好饭。',
   };
   let t = POSE[pose] || POSE.happy;
+  const lvl = petUnlockLevel(s);
+  const moves = (1 + (lvl >= 2) + (lvl >= 4)) + (2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5)) + 3; // 专属动作+表情+3个时段动作
+  t += `（${petPersonality(gen.body.key).cn}型 · 已解锁 ${moves} 种小动作，养越久越多）`;
   if (stage.key !== 'adult') t += `（${stage.label} · 再活跃 ${stage.next - stage.days} 天进化）`;
   return t;
 }
@@ -128,19 +133,52 @@ class Px {
         if (dx * dx + dy * dy <= 1) this.p(x, y, col);
       }
   }
-  eyes(cx, cy, mode) {
-    for (const ex of [cx - 3, cx + 3]) {
-      if (mode === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); }
-      else if (mode === 'happy') { this.line(ex - 1, cy + 1, ex, cy, EYE); this.line(ex, cy, ex + 1, cy + 1, EYE); }
-      else if (mode === 'closed') this.line(ex - 1, cy, ex + 1, cy, EYE);
-      else if (mode === 'side') { this.p(ex + 1, cy, EYE); this.p(ex + 1, cy + 1, EYE); }
-    }
+  // 表情库: 符号表情像素化 (^_^ ∧∧ ○_○ >_< T_T ♥_♥ ★_★ @_@ -_-)
+  eyes(cx, cy, mode, mouth) {
+    const L = cx - 3, R = cx + 3;
+    const eye = (ex, m) => {
+      if (m === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); }
+      else if (m === 'happy' || m === 'laugh') { this.line(ex - 1, cy + 1, ex, cy, EYE); this.line(ex, cy, ex + 1, cy + 1, EYE); }
+      else if (m === 'closed' || m === 'smug') this.line(ex - 1, cy, ex + 1, cy, EYE);
+      else if (m === 'side' || m === 'down') { this.p(ex + 1, cy, EYE); this.p(ex + 1, cy + 1, EYE); }
+      else if (m === 'up') { this.p(ex, cy - 1, EYE); this.p(ex + 1, cy - 1, '#fff'); }
+      else if (m === 'surprise') { for (let dy = -1; dy <= 1; dy++) this.p(ex, cy + dy, EYE); this.p(ex + 1, cy - 1, '#fff'); }
+      else if (m === 'angry') { this.line(ex - 1, cy - 1, ex + 1, cy + 1, EYE); this.p(ex - 1, cy + 1, EYE); } // '>'
+      else if (m === 'angryL') { this.line(ex + 1, cy - 1, ex - 1, cy + 1, EYE); this.p(ex + 1, cy + 1, EYE); } // '<'
+      else if (m === 'cry') { this.line(ex - 1, cy, ex + 1, cy, EYE); this.p(ex - 1, cy + 2, '#7fa8d4'); } // T_T 泪
+      else if (m === 'heart') { this.p(ex - 1, cy - 1, '#e2574c'); this.p(ex + 1, cy - 1, '#e2574c'); this.p(ex, cy, '#e2574c'); this.p(ex, cy + 1, '#e2574c'); }
+      else if (m === 'star') { this.p(ex, cy - 1, '#d9a441'); this.p(ex - 1, cy, '#d9a441'); this.p(ex, cy, '#d9a441'); this.p(ex + 1, cy, '#d9a441'); this.p(ex, cy + 1, '#d9a441'); }
+      else if (m === 'dizzy') { this.p(ex - 1, cy, '#8a8a8a'); this.p(ex, cy - 1, '#8a8a8a'); this.p(ex + 1, cy, '#8a8a8a'); this.p(ex, cy + 1, '#8a8a8a'); } // @_@
+      else if (m === 'wavy') { this.p(ex - 1, cy, EYE); this.p(ex, cy - 1, EYE); this.p(ex + 1, cy, EYE); }
+    };
+    if (mode === 'wink') { eye(L, 'happy'); eye(R, 'open'); }
+    else if (mode === 'angry') { eye(L, 'angry'); eye(R, 'angryL'); }
+    else if (mode === 'cool') { this.rect(L - 1, cy, R + 1, cy + 1, OUTLINE); this.p(L, cy, '#3b5a8c'); this.p(R, cy, '#3b5a8c'); } // 墨镜
+    else eye(L, mode), eye(R, mode);
+    const my = cy + 2;
+    if (mouth === 'o') this.p(cx, my, EYE);
+    else if (mouth === 'smile') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); }
+    else if (mouth === 'w') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); } // ω
+    else if (mouth === 'fang') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); this.p(cx - 1, my + 2, '#fff'); this.p(cx + 1, my + 2, '#fff'); }
+    else if (mouth === 'tongue') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); this.p(cx, my + 2, '#e2877c'); }
+    else if (mouth === 'whistle') this.p(cx + 1, my, EYE);
+  }
+  // 情绪点缀: zZ ♪ 汗 怒 # ! 爱心 晕圈
+  decor(kind, x, y) {
+    if (kind === 'zzz') { this.p(x, y, '#8a97a8'); this.line(x, y, x + 2, y, '#8a97a8'); this.p(x + 2, y + 1, '#8a97a8'); this.line(x + 1, y + 2, x + 3, y + 2, '#8a97a8'); }
+    else if (kind === 'note') { this.p(x, y, '#5f7fb0'); this.p(x, y + 1, '#5f7fb0'); this.p(x + 1, y, '#5f7fb0'); this.p(x + 2, y + 1, '#5f7fb0'); }
+    else if (kind === 'sweat') { this.p(x, y - 1, '#7fa8d4'); this.p(x, y, '#7fa8d4'); this.p(x + 1, y, '#a8c8e8'); }
+    else if (kind === 'anger') { this.line(x, y, x + 2, y + 2, '#d1493f'); this.line(x + 2, y, x, y + 2, '#d1493f'); }
+    else if (kind === 'excl') { this.p(x, y, '#d9a441'); this.p(x, y + 1, '#d9a441'); this.p(x, y + 3, '#d9a441'); }
+    else if (kind === 'heart') { this.p(x, y, '#e2574c'); this.p(x + 2, y, '#e2574c'); this.p(x + 1, y + 1, '#e2574c'); this.p(x + 1, y + 2, '#e2574c'); }
+    else if (kind === 'spiral') { this.p(x, y, '#8a8a8a'); this.p(x + 1, y, '#8a8a8a'); this.p(x + 1, y + 1, '#8a8a8a'); this.p(x, y + 1, '#8a8a8a'); }
+    else if (kind === 'spark') { this.p(x, y - 1, '#f2d38c'); this.p(x - 1, y, '#f2d38c'); this.p(x, y, '#f2d38c'); this.p(x + 1, y, '#f2d38c'); this.p(x, y + 1, '#f2d38c'); }
   }
 }
 
 const EMO = { sleep: 'closed', happy: 'happy', eat: 'happy', stretch: 'happy', sun: 'closed', doze: 'closed', zen: 'closed', read: 'down', paint: 'down' };
 
-function drawBody(px, kind, pal, cx, cy, rx, ry, pose) {
+function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
   const em = EMO[pose] || 'open';
   switch (kind) {
     case 'slime':
@@ -210,8 +248,10 @@ function drawBody(px, kind, pal, cx, cy, rx, ry, pose) {
       px.rect(cx - 1, cy + 1, cx + 1, cy + 1, pal.dark);
       break;
   }
-  const ey = pose === 'sleep' ? cy - 1 : cy - 1;
-  px.eyes(cx, ey, pose === 'sleep' ? 'closed' : em === 'down' ? 'side' : em);
+  const f = face || {};
+  const fm = f.eyes || (pose === 'sleep' ? 'closed' : em === 'down' ? 'side' : em);
+  px.eyes(cx, cy - 1, fm, f.mouth);
+  if (f.decor && pose !== 'sleep') px.decor(f.decor, cx + rx - 1, cy - ry - 3);
 }
 
 function drawAcc(px, key, cx, cy, rx, ry, pal) {
@@ -313,23 +353,123 @@ export function renderPetScene(canvas, info) {
       px.p(sx, sy - 1, '#f2cc8f'); px.p(sx, sy + 1, '#f2cc8f');
     }
   }
-  if (gen.rarity.key === 'ssr') {
-    // 光环悬在头顶上方4行, 只画顶弧+两侧, 避免与呆毛类体型重叠
+  if (gen.rarity.stars >= 3) {
+    // 光环悬在头顶上方4行, 只画顶弧+两侧, 避免与呆毛类体型重叠(SSR/UR)
     const hRow = GROUND - bottomRow + headTopRow - 4;
     px.line(23, hRow, 25, hRow, '#e0b45f');
     px.p(21, hRow + 1, '#e0b45f'); px.p(27, hRow + 1, '#e0b45f');
   }
 }
 
-function drawEgg(px, pal) {
-  px.ell(12, 14, 6, 8, '#faf4e6');
+// ---------- 性格库: 每种宠物表情池/小动作/被戳反应都不同, 避免趋同 ----------
+const PERSO = {
+  slime:  { cn: '呆萌', faces: ['open', 'wavy', 'closed', 'surprise', 'star'],      bits: ['wobble', 'melt', 'spin'],      poke: ['surprise', 'happy'], words: ['咕噜……我在慢慢晃, 不着急。', '变形成功! 今天的我又是新的形状。'] },
+  chick:  { cn: '活泼', faces: ['open', 'happy', 'laugh', 'wink', 'heart'],         bits: ['hop3', 'peck', 'sing'],       poke: ['laugh', 'happy'],  words: ['叽叽! 你来啦! 叽叽叽!', '啄了一下你的影子, 影子没跑。'] },
+  cat:    { cn: '傲娇', faces: ['smug', 'closed', 'wink', 'side', 'cool'],          bits: ['groom', 'flick', 'stare'],    poke: ['angry', 'smug'],   words: ['哼, 让你摸了一下, 下不为例。', '才没有在等你, 只是这里晒太阳舒服。'] },
+  hamster: { cn: '吃货', faces: ['open', 'happy', 'wavy', 'surprise', 'heart'],     bits: ['cheek', 'sniff', 'dig'],      poke: ['surprise', 'wavy'], words: ['腮帮子鼓鼓的, 都是你的功劳。', '藏好的零食……先不告诉你放哪了。'] },
+  rabbit: { cn: '胆小', faces: ['open', 'surprise', 'happy', 'wink', 'cry'],        bits: ['eartwitch', 'hop', 'freeze'], poke: ['surprise', 'cry'], words: ['耳朵转了一下, 是新任务的声音!', '别声张, 我胆子小, 但我会努力。'] },
+  fox:    { cn: '机灵', faces: ['wink', 'smug', 'happy', 'side', 'star'],           bits: ['sneaky', 'stare', 'tailpounce'], poke: ['smug', 'wink'],  words: ['嘿嘿, 我猜你今天要完成任务。', '我的小脑袋转得比你快哦。'] },
+  penguin: { cn: '沉稳', faces: ['closed', 'smug', 'cool', 'open', 'star'],         bits: ['waddle', 'slide', 'stand'],   poke: ['cool', 'smug'],    words: ['一步一步, 企鹅从不着急。', '滑倒了也没关系, 站起来继续走。'] },
+  dino:   { cn: '热血', faces: ['open', 'laugh', 'angry', 'wavy', 'star'],          bits: ['stomp', 'charge', 'flex'],    poke: ['angry', 'laugh'],  words: ['嗷!! 今天也要全力冲刺!!', '摔倒是战斗的一部分, 爬起来!'] },
+  octo:   { cn: '文艺', faces: ['star', 'wavy', 'happy', 'heart', 'dizzy'],         bits: ['juggle', 'paintwave', 'spin'], poke: ['heart', 'star'],  words: ['我在用触手同时做三件事, 你信吗。', '今天的颜色, 是你努力的颜色。'] },
+};
+export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
+
+// 滋养解锁: 活跃天数/累计完成 达到里程碑, 解锁更多小动作和表情(越养越丰富)
+export function petUnlockLevel(s) {
+  const days = petStage(s).days;
+  const done = Object.values(s.taskCompletions || {}).reduce((n, a) => n + a.length, 0);
+  return (days >= 7) + (days >= 14) + (days >= 30) + (done >= 50) + (done >= 200);
+}
+function allowedBits(perso, lvl, hour) {
+  const b = [perso.bits[0]];
+  if (lvl >= 2) b.push(perso.bits[1]);
+  if (lvl >= 4) b.push(perso.bits[2]);
+  if (hour >= 6 && hour < 10) b.push('yawn');     // 早晨打哈欠
+  if (hour >= 13 && hour < 16) b.push('drowsy');  // 午后犯困
+  if (hour >= 20 && hour < 22) b.push('content'); // 晚上满足
+  return b;
+}
+function allowedFaces(perso, lvl) {
+  return perso.faces.slice(0, 2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5));
+}
+
+// 小动作库: 表情+嘴型+点缀+身体位移的组合
+function applyBit(id, p, o) {
+  const step = Math.floor(p * 10) % 4, on = p < 0.42;
+  switch (id) {
+    case 'wobble': case 'eartwitch': case 'waddle': if (on) o.ox = [0, -1, 1, -1][step]; break;
+    case 'hop3': o.dy = p < 0.5 ? [0, -2, 0, -2][Math.floor(p * 8)] : 0; break;
+    case 'hop': o.dy = p < 0.12 ? 0 : p < 0.25 ? -2 : p < 0.38 ? -3 : p < 0.5 ? 1 : 0; if (p >= 0.5) o.eyes = 'happy'; break;
+    case 'peck': if (on) o.dy = [1, 0, 1, 0][step]; o.eyes = 'side'; break;
+    case 'sing': o.eyes = 'closed'; o.mouth = 'whistle'; if (on) o.decor = 'note'; break;
+    case 'groom': o.eyes = 'closed'; if (on) o.ox = [1, 0, -1, 0][step]; break;
+    case 'flick': if (on) o.ox = [0, 0, 2, -1][step]; o.eyes = 'side'; break;
+    case 'stare': o.eyes = p > 0.6 ? 'smug' : 'side'; break;
+    case 'cheek': o.mouth = 'w'; o.eyes = 'closed'; o.ryAdd = 1; break;
+    case 'sniff': if (on) o.dy = [0, -1, 0, -1][step]; o.mouth = 'o'; break;
+    case 'dig': o.eyes = 'side'; if (on) o.dy = [1, 0, 1, 0][step]; break;
+    case 'freeze': o.eyes = 'surprise'; if (on) o.decor = 'excl'; break;
+    case 'sneaky': o.eyes = 'side'; o.ox = Math.round(Math.sin(p * 6) * 1.4); break;
+    case 'tailpounce': o.eyes = 'side'; o.dy = p < 0.15 ? 0 : p < 0.3 ? -2 : p < 0.45 ? -3 : p < 0.6 ? 1 : 0; if (p > 0.62) o.eyes = 'happy'; break;
+    case 'slide': o.ox = p < 0.3 ? Math.round(p / 0.3 * 3) : p < 0.4 ? 2 : 0; o.eyes = 'closed'; break;
+    case 'stand': o.eyes = 'cool'; break;
+    case 'charge': o.eyes = 'angry'; o.ox = [0, -1, -1, 0][step]; if (on) o.decor = 'anger'; break;
+    case 'stomp': o.dy = p < 0.2 ? -1 : p < 0.3 ? 1 : p < 0.4 ? -1 : 0; break;
+    case 'flex': o.eyes = 'angry'; o.mouth = 'fang'; if (on) o.decor = 'excl'; break;
+    case 'juggle': o.eyes = 'star'; if (on) o.decor = step < 2 ? 'note' : 'spark'; break;
+    case 'paintwave': o.eyes = 'happy'; if (on) o.decor = 'spark'; break;
+    case 'spin': o.ox = Math.round(Math.sin(p * 14) * 2); if (p > 0.72) { o.eyes = 'dizzy'; o.decor = 'spiral'; } break;
+    case 'yawn': o.eyes = 'closed'; o.mouth = 'o'; if (on) o.decor = 'zzz'; break;
+    case 'drowsy': o.eyes = 'closed'; if (p < 0.5) o.decor = 'zzz'; break;
+    case 'content': o.eyes = 'smug'; o.mouth = 'smile'; if (p > 0.5) o.decor = 'heart'; break;
+  }
+}
+
+// ---------- 点击反应: 按宠物性格给反应(傲娇>_< / 热血嗷 / 胆小T_T) ----------
+let pokeUntil = 0, pokeStart = 0;
+export function petPoke() {
+  const now = performance.now();
+  pokeStart = now; pokeUntil = now + 1600;
+}
+function idleOpts(pose, seed, bodyKey, lvl) {
+  const now = performance.now();
+  const o = { dy: 0, ox: 0, eyes: null, mouth: null, decor: null, ryAdd: 0 };
+  const perso = petPersonality(bodyKey);
+  if (now < pokeUntil) { // 被戳: 先按性格"诶?"后转情绪, 原地小跳
+    const el = now - pokeStart;
+    o.eyes = el < 450 ? perso.poke[0] : perso.poke[1];
+    o.mouth = el < 450 ? 'o' : perso.poke[1] === 'angry' ? 'fang' : 'smile';
+    const pm = el < 450 ? perso.poke[0] : perso.poke[1];
+    o.decor = el < 900 ? (pm === 'heart' ? 'heart' : pm === 'star' ? 'spark' : pm === 'angry' ? 'anger' : null) : null;
+    o.dy = el < 200 ? -2 : el < 400 ? -3 : el < 600 ? -1 : el < 800 ? -2 : 0;
+    return o;
+  }
+  o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
+  if (pose === 'sleep' || pose === 'doze' || pose === 'zen') return o; // 安静的姿态不打扰
+  const win = Math.floor((now + seed * 631) / 6200); // 每 6.2 秒换一个动作, 种子决定顺序
+  const bits = allowedBits(perso, lvl, new Date().getHours());
+  const bit = bits[(win + seed) % bits.length];
+  if ((win + seed) % 4 !== 3) applyBit(bit, ((now + seed * 631) % 6200) / 6200, o); // 每4窗留1窗纯待机
+  if (!o.eyes) { // 性格脸: 只在睁眼类姿态下替换, 偶尔眨眼
+    const faces = allowedFaces(perso, lvl);
+    const em0 = EMO[pose] || 'open';
+    if (em0 === 'open' || em0 === 'happy') o.eyes = faces[(win * 7 + seed) % faces.length];
+    else if (em0 === 'down') o.eyes = (win + seed) % 6 === 0 ? 'up' : 'down';
+  }
+  if (!o.eyes && (win + seed) % 5 === 0) { const bp = ((now + seed * 313) % 4200) / 4200; if (bp < 0.04) o.eyes = 'closed'; }
+  return o;
+}
+
+function drawEgg(px, pal, ox = 0) {
+  px.ell(12 + ox, 14, 6, 8, '#faf4e6');
   for (let y = 8; y <= 20; y++)
     for (let x = 7; x <= 17; x++) {
       const dx = (x - 12) / 5.4, dy = (y - 14) / 7.2;
-      if (dx * dx + dy * dy <= 1) px.p(x, y, '#faf4e6');
+      if (dx * dx + dy * dy <= 1) px.p(x + ox, y, '#faf4e6');
     }
-  px.line(9, 13, 11, 12, OUTLINE); px.line(11, 12, 12, 14, OUTLINE); px.line(12, 14, 14, 13, OUTLINE);
-  px.p(11, 16, pal.body); // 隐约透出体色
+  px.line(9 + ox, 13, 11 + ox, 12, OUTLINE); px.line(11 + ox, 12, 12 + ox, 14, OUTLINE); px.line(12 + ox, 14, 14 + ox, 13, OUTLINE);
+  px.p(11 + ox, 16, pal.body); // 隐约透出体色
 }
 
 export function renderPet(canvas) {
@@ -337,21 +477,40 @@ export function renderPet(canvas) {
   const gen = petGenome();
   const stage = petStage(s);
   const pose = petPose(s);
+  const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 24, 24);
   const px = new Px(ctx);
-  if (stage.key === 'egg') { drawEgg(px, gen.pal); return { gen, stage, pose, bottomRow: 22 }; }
+  if (stage.key === 'egg') {
+    let ox = 0;
+    if (performance.now() < pokeUntil) { // 戳蛋: 摇一摇
+      const el = performance.now() - pokeStart;
+      ox = el < 700 ? [0, -1, 1, -1, 1, 0][Math.min(5, Math.floor(el / 120))] : 0;
+    } else {
+      const ep = (performance.now() + s.petSeed) % 5200;
+      if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
+    }
+    drawEgg(px, gen.pal, ox); return { gen, stage, pose, bottomRow: 22 };
+  }
   const baby = stage.key === 'baby';
-  const cx = 12, cy = baby ? 15 : 14;
+  const baseCy = baby ? 15 : 14;
   const rx = baby ? 5 : 7, ry = baby ? (pose === 'sleep' ? 4 : 5) : (pose === 'sleep' ? 5 : 7);
-  drawBody(px, gen.body.key, gen.pal, cx, cy, rx, ry, pose);
+  const cy = baseCy + o.dy;
+  drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
   const tops = topAttrs(s);
   // 稀有度提升配件展现: 珍稀+ 幼年也带配件
   const accAny = gen.rarity.stars >= 2;
-  if ((stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, cx, cy, rx, ry, gen.pal);
+  if ((stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12, cy, rx, ry, gen.pal);
   if (stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
-    drawAcc(px, tops[1].key, cx, cy, rx, ry, gen.pal);
-  return { gen, stage, pose, bottomRow: cy + ry, headTopRow: cy - ry };
+    drawAcc(px, tops[1].key, 12, cy, rx, ry, gen.pal);
+  // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
+  return { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry };
+}
+
+let petIdleTimer = 0;
+export function startPetIdle(canvas) {
+  if (petIdleTimer) return;
+  petIdleTimer = setInterval(() => { if (!document.hidden) renderPet(canvas); }, 130);
 }
 
 // 点击气泡词
@@ -364,5 +523,7 @@ const PET_WORDS = [
   '你是我养过最努力的主人。', '晚安之前，记得早点睡。',
 ];
 export function petSay() {
-  return PET_WORDS[Math.floor(Math.random() * PET_WORDS.length)];
+  const perso = petPersonality(petGenome().body.key);
+  const pool = Math.random() < 0.45 ? perso.words : PET_WORDS;
+  return pool[Math.floor(Math.random() * pool.length)];
 }

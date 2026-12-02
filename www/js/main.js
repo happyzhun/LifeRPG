@@ -2,7 +2,7 @@
 import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
-import { renderPet, renderPetScene, petSay, petStatusText } from './pet.js';
+import { renderPet, renderPetScene, petSay, petStatusText, petPoke, startPetIdle } from './pet.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,11 +60,15 @@ function updateAll() {
     $('petCanvas').style.top = ((25 - pr.bottomRow) * 3) + 'px';
     if (pr.stage.key === 'egg') {
       $('petName').textContent = '??? (还有 ' + (3 - pr.stage.days) + ' 天破壳)';
+      $('petRarLine').hidden = true;
     } else {
-      const rar = pr.gen.rarity, stars = '★'.repeat(rar.stars);
-      $('petName').innerHTML = (rar.col && rar.stars)
-        ? `${pr.gen.name} · ${pr.stage.label} <span class="pet-rarity" style="color:${rar.col}">${stars} ${rar.label}</span>`
-        : `${pr.gen.name} · ${pr.stage.label}`;
+      const rar = pr.gen.rarity;
+      // 稀有度单起一行在名称上方: UR>SSR>SR>R>N 徽标式
+      const rl = $('petRarLine');
+      rl.hidden = false;
+      rl.style.color = rar.col || 'var(--text-dim)';
+      rl.innerHTML = `${rar.code}${rar.stars ? ` <span class="rar-stars">${'★'.repeat(rar.stars)}</span>` : ''} · ${rar.label}`;
+      $('petName').innerHTML = `${pr.gen.name} · ${pr.stage.label}`;
     }
     $('petStatus').textContent = petStatusText(pr.gen, pr.stage, pr.pose, s);
     if (pr.stage.next) {
@@ -430,6 +434,7 @@ function bindEvents() {
         document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
         el.classList.add('active'); renderTasks(); break;
       case 'pet-say': {
+        petPoke(); // 戳一下: 惊吓→开心+小跳, 让宠物像活物
         const b = $('petBubble');
         b.textContent = petSay(); b.hidden = false;
         clearTimeout(window.__petT); window.__petT = setTimeout(() => { b.hidden = true; }, 2600);
@@ -608,6 +613,7 @@ function init() {
   if (!getState().profile) $('onboardModal').classList.add('show');
   setInterval(saveState, 30000);
   watchExternalChanges(() => { updateAll(); renderTasks(); });
+  startPetIdle($('petCanvas')); // 待机动画循环(页面隐藏时自动暂停)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 try { init(); } catch (e) { console.error('初始化失败:', e); toast('系统初始化异常，请刷新重试', 'warning'); }
