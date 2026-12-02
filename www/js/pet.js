@@ -188,6 +188,14 @@ export class Px {
 
 const EMO = { sleep: 'closed', happy: 'happy', eat: 'happy', stretch: 'happy', sun: 'closed', doze: 'closed', zen: 'closed', read: 'down', paint: 'down' };
 
+// 每只独立尺寸(学习: 尺寸比本身就是剪影的一部分): [成年rx,成年ry,幼年rx,幼年ry]
+// 仓鼠/章鱼矮宽, 兔/企鹅高窄, 小鸡/猫娇小, 狐狸最大
+export const BODY_SIZE = {
+  slime: [7, 6, 5, 4], chick: [6, 6, 4, 4], cat: [6, 6, 4, 4], fox: [7, 7, 5, 5],
+  hamster: [8, 6, 5, 4], rabbit: [6, 7, 4, 5], penguin: [6, 7, 4, 5],
+  dino: [7, 6, 5, 4], octo: [8, 6, 5, 4],
+};
+
 // ---- 体型造型(2026-12 重绘): 每只一个主特征+一个辅特征, 轮廓优先, 特征间留负空间 ----
 // slime=平顶扁底果冻+卷呆毛 | chick=橙三角喙+橙大脚 | cat=高尖耳+竖细尾(带缝)
 // fox=蓬松大尾白尖+浅口鼻 | hamster=圆短耳+腮帮梨形 | rabbit=长耳+棉球尾
@@ -203,9 +211,9 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       }
   };
   switch (kind) {
-    case 'slime': { // 主: 水滴形(顶尖底圆)果冻 辅: 高光 — 不做底座避免像龟壳
+    case 'slime': { // 主: 水滴形(顶尖偏右=quirk) 辅: 高光
       px.ell(cx, cy, rx, ry - 1, B);
-      px.p(cx, cy - ry - 2, B); // 顶部收尖(水滴)
+      px.p(cx + 1, cy - ry - 2, B); // 顶尖略歪, 不对称更有性格
       px.rect(cx - 1, cy - ry - 1, cx + 1, cy - ry, B);
       px.rect(cx - rx + 3, cy - ry + 1, cx - rx + 4, cy - ry + 2, L); // 高光
       break;
@@ -220,40 +228,45 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.p(cx, cy - ry - 1, OUTLINE); px.p(cx, cy - ry - 2, OUTLINE); px.p(cx + 1, cy - ry - 3, D); // 呆毛
       break;
     }
-    case 'cat': { // 主: 高尖耳(上窄下宽)+细竖尾带钩(与身体留缝) 辅: 深色耳尖
-      px.p(cx - rx + 1, cy - ry - 2, B); px.rect(cx - rx + 1, cy - ry - 1, cx - rx + 2, cy - ry + 1, B); // 左尖耳(收尖)
-      px.p(cx + rx - 2, cy - ry - 2, B); px.rect(cx + rx - 2, cy - ry - 1, cx + rx - 1, cy - ry + 1, B); // 右尖耳
-      px.p(cx - rx + 1, cy - ry - 2, D); px.p(cx + rx - 2, cy - ry - 2, D); // 耳尖深色
+    case 'cat': { // 主: 娇小圆身+小尖耳(矮)+高竖细尾 辅: 深色耳尖
+      px.p(cx - rx + 1, cy - ry - 2, B); px.rect(cx - rx + 1, cy - ry - 1, cx - rx + 2, cy - ry + 1, B); // 左小尖耳
+      px.p(cx + rx - 2, cy - ry - 2, B); px.rect(cx + rx - 2, cy - ry - 1, cx + rx - 1, cy - ry + 1, B);
+      px.p(cx - rx + 1, cy - ry - 1, D); px.p(cx + rx - 2, cy - ry - 1, D); // 耳尖
       px.ell(cx, cy, rx, ry, B);
       belly(2);
-      px.rect(cx + rx + 1, cy, cx + rx + 1, cy + ry - 3, B); // 细竖尾(离开身体)
-      px.p(cx + rx + 2, cy - 1, B); px.p(cx + rx + 2, cy, B); // 尾梢内钩
+      px.rect(cx + rx + 1, cy - ry + 2, cx + rx + 1, cy + ry - 3, B); // 细尾高竖到头顶(猫经典)
+      px.p(cx + rx, cy - ry + 2, B); px.p(cx + rx, cy - ry + 3, B); // 顶端向内钩
       break;
     }
-    case 'fox': { // 主: 身侧蓬松大尾(翘起+白尖, 与身体留缝) 辅: 浅口鼻+尖耳
-      px.p(cx - rx + 1, cy - ry - 2, B); px.rect(cx - rx + 1, cy - ry - 1, cx - rx + 3, cy - ry + 1, B); // 尖耳
+    case 'fox': { // 主: 最大只+大尖耳+右下垂蓬松白尖大尾 辅: 前掌黑袜+浅口鼻 (狐=大尖耳+蓬尾)
+      px.p(cx - rx + 1, cy - ry - 3, B); // 耳尖再抬高
+      px.p(cx - rx + 1, cy - ry - 2, B); px.rect(cx - rx + 1, cy - ry - 1, cx - rx + 3, cy - ry + 1, B); // 宽尖耳
+      px.p(cx + rx - 2, cy - ry - 3, B);
       px.p(cx + rx - 2, cy - ry - 2, B); px.rect(cx + rx - 3, cy - ry - 1, cx + rx - 1, cy - ry + 1, B);
       px.p(cx - rx + 1, cy - ry - 2, D); px.p(cx + rx - 2, cy - ry - 2, D);
       px.ell(cx, cy, rx, ry, B);
       px.rect(cx - 2, cy + 2, cx + 2, cy + 3, L); // 浅口鼻
       px.p(cx, cy + 2, D); // 鼻头
-      px.rect(cx + rx - 1, cy + 2, cx + rx + 3, cy + ry - 1, B); // 蓬松大尾(垂在右下, 向右凸出)
-      px.rect(cx + rx + 2, cy + 2, cx + rx + 3, cy + ry - 3, L); // 白尾尖
+      px.rect(cx + rx - 1, cy + 2, cx + rx + 3, cy + ry - 1, B); // 蓬松大尾
+      px.rect(cx + rx + 1, cy + 2, cx + rx + 3, cy + ry - 3, L); // 大白尾尖
+      px.rect(cx - rx + 1, cy + ry - 2, cx - rx + 2, cy + ry - 1, D); // 黑袜(左)
+      px.rect(cx + rx - 4, cy + ry - 2, cx + rx - 3, cy + ry - 1, D); // 黑袜(右)
       break;
     }
     case 'hamster': { // 主: 上窄下宽梨形 辅: 2×2圆耳(带内耳深色点, 避免触角感)
-      px.rect(cx - rx + 1, cy - ry - 1, cx - rx + 2, cy - ry + 1, B); // 左圆耳(嵌入头顶)
-      px.rect(cx + rx - 2, cy - ry - 1, cx + rx - 1, cy - ry + 1, B); // 右圆耳
-      px.p(cx - rx + 2, cy - ry, D); px.p(cx + rx - 2, cy - ry, D); // 内耳点
+      px.rect(cx - rx + 1, cy - ry, cx - rx + 3, cy - ry + 1, B); // 左耳: 矮宽圆墩(3x2)
+      px.rect(cx + rx - 3, cy - ry, cx + rx - 1, cy - ry + 1, B); // 右耳
+      px.p(cx - rx + 2, cy - ry, D); px.p(cx + rx - 2, cy - ry, D); // 内耳点(位置错开=quirk)
       px.ell(cx, cy - 1, rx - 1, ry - 2, B); // 上身(窄)
       px.ell(cx, cy + 2, rx, ry - 2, B); // 下身(宽=腮帮鼓)
       belly(0);
       px.p(cx - rx + 1, cy + 1, '#e8a598'); px.p(cx + rx - 1, cy + 1, '#e8a598'); // 腮红
       break;
     }
-    case 'rabbit': { // 主: 两条竖直长耳(3格内浅) 辅: 棉球尾
+    case 'rabbit': { // 主: 两条竖直长耳(右耳尖折弯=quirk) 辅: 棉球尾
       px.rect(cx - 4, cy - ry - 5, cx - 2, cy - ry, OUTLINE); px.rect(cx + 2, cy - ry - 5, cx + 4, cy - ry, OUTLINE);
       px.rect(cx - 3, cy - ry - 4, cx - 3, cy - ry - 1, pal.light); px.rect(cx + 3, cy - ry - 4, cx + 3, cy - ry - 1, L);
+      px.p(cx + 5, cy - ry - 5, OUTLINE); // 右耳向外折一小节
       px.ell(cx, cy, rx, ry, B);
       belly(2);
       px.rect(cx - rx - 2, cy + 1, cx - rx - 1, cy + 2, L); // 棉球尾(留缝)
@@ -275,9 +288,10 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
     }
     case 'dino': { // 主: 三根大三角棘刺(不是一排小点) 辅: 粗尾+两条短腿
       px.ell(cx, cy, rx, ry, B);
-      for (const sx of [cx - 3, cx, cx + 3]) { // 三角棘刺(与身同色=背板, 深色描点)
+      for (const sx of [cx - 3, cx, cx + 3]) { // 三角棘刺; 中间一根断半截=quirk
         px.p(sx, cy - ry - 2, B); px.p(sx, cy - ry - 1, B); px.p(sx + 1, cy - ry - 1, B);
-        px.p(sx, cy - ry - 2, D);
+        if (sx !== cx) px.p(sx, cy - ry - 2, D);
+        else px.p(sx + 1, cy - ry - 1, D);
       }
       px.rect(cx + rx, cy + 1, cx + rx + 3, cy + ry - 2, B); // 粗尾
       px.rect(cx + rx + 2, cy + 1, cx + rx + 3, cy + ry - 2, D); // 尾深色后缘
@@ -286,14 +300,14 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       belly(1);
       break;
     }
-    case 'octo': { // 主: 大圆头+下缘分叉触手(触手间留缝) 辅: 头部深色斑点
-      px.ell(cx, cy - 2, rx, ry - 2, B);
-      const span = rx >= 6 ? 6 : 4;
-      for (let i = 0; i < 4; i++) {
-        const tx = cx - span + i * Math.ceil((span * 2 - 1) / 3);
-        px.rect(tx, cy + ry - 4, tx + 1, cy + ry - 1, B);
-        px.p(tx + (i % 2 ? 1 : 0), cy + ry, B); // 触手尖外翘
-      }
+    case 'octo': { // 主: 大圆顶+外弯弧形触手(最右一条更长=quirk) 辅: 深色斑点
+      px.ell(cx, cy - 1, rx, ry - 1, B);
+      [[cx - rx + 1, -1], [cx - 2, -1], [cx + 1, 1], [cx + rx - 2, 1]].forEach(([tx, dir], i) => {
+        px.rect(tx, cy + ry - 5, tx + 1, cy + ry - 3, B); // 触手根
+        px.p(tx + dir, cy + ry - 2, B); // 向外弯
+        px.p(tx + dir, cy + ry - 1, B);
+        if (i === 3) px.p(tx + dir, cy + ry, B); // 一条更长
+      });
       px.p(cx - rx + 3, cy - ry, D); px.p(cx + rx - 3, cy - ry + 1, D); // 斑点
       px.p(cx - 1, cy + 1, D); px.p(cx + 1, cy + 1, D); // 小嘴两侧点
       break;
@@ -337,7 +351,8 @@ export function renderPetScene(canvas, info) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, SC_W, SC_H);
   const px = new Px(ctx, SC_W, SC_H);
-  const { gen, stage, pose, bottomRow = 21, headTopRow = 7 } = info;
+  const { gen, stage, bottomRow = 21, headTopRow = 7 } = info;
+  let pose = info.pose || 'idle';
   // 地面与草丛
   px.line(1, GROUND, SC_W - 2, GROUND, '#ddd5c0');
   for (const gx of [4, 8, 42, 45]) { px.p(gx, GROUND - 1, '#a8c89a'); px.p(gx + 1, GROUND - 1, '#a8c89a'); }
@@ -353,6 +368,7 @@ export function renderPetScene(canvas, info) {
     return;
   }
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
+  if (info.bit && drawProp(px, info.bit, info.bitPh || 0)) pose = null; // 正在玩的动作道具优先, 有道具就不再画姿态道具
   if (pose === 'read') { // 摊开的书(书页+文字行+书脊)
     px.p(36, 17, OUTLINE); px.p(45, 17, OUTLINE);
     px.rect(36, 18, 45, 24, OUTLINE); px.rect(37, 18, 39, 23, P); px.rect(42, 18, 44, 23, P);
@@ -535,15 +551,16 @@ function idleOpts(pose, seed, bodyKey, lvl) {
     return o;
   }
   o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
-  if (pose === 'sleep' || pose === 'doze' || pose === 'zen') { // 安静的姿态不打扰
+  if (!BIT_DEMO && (pose === 'sleep' || pose === 'doze' || pose === 'zen')) { // 安静的姿态不打扰(bitdemo 演示时例外)
     o.kamo = pose === 'sleep' ? '(－ω－) zzZ' : pose === 'doze' ? '(－o－)zz' : '(人ー人)';
     return o;
   }
   const win = Math.floor((now + seed * 631) / 6200); // 每 6.2 秒换一个动作, 种子决定顺序
   const bits = allowedBits(perso, lvl, new Date().getHours());
-  const bit = bits[(win + seed) % bits.length];
-  const active = (win + seed) % 4 !== 3; // 每4窗留1窗纯待机
-  if (active) applyBit(bit, ((now + seed * 631) % 6200) / 6200, o);
+  let bit = bits[(win + seed) % bits.length];
+  let active = (win + seed) % 4 !== 3; // 每4窗留1窗纯待机
+  if (BIT_DEMO) { bit = BIT_DEMO; active = true; } // ?bitdemo=dig 强制演示某动作+道具
+  if (active) { const p = ((now + seed * 631) % 6200) / 6200; applyBit(bit, p, o); o.bit = bit; o.bitPh = BIT_PH !== '' ? Number(BIT_PH) % 4 : Math.floor(p * 10) % 4; }
   if (!o.eyes) { // 性格脸: 只在睁眼类姿态下替换, 偶尔眨眼
     const faces = allowedFaces(perso, lvl);
     const em0 = EMO[pose] || 'open';
@@ -658,6 +675,78 @@ let hatchT0 = 0, demoHatchDone = false;
 const HATCH_DUR = 4400;     // 动画时长 ms
 const HATCH_DEBRIS = 9000;  // 蛋壳残片保留到
 const HATCH_DEMO = typeof location !== 'undefined' && /[?&]hatchdemo/.test(location.search);
+const BIT_DEMO = (typeof location !== 'undefined' && (location.search.match(/[?&]bitdemo=([a-z]+)/) || [])[1]) || '';
+const BIT_PH = (typeof location !== 'undefined' && (location.search.match(/[?&]bitph=(\d)/) || [])[1]) || '';
+
+// 动作道具(画在场景层 x36..46, 绝不与宠物身位带 x16..35 重叠)
+function drawProp(px, id, ph) {
+  const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
+  if (id === 'dig') { // 小铲+土堆(铲随宠物俯仰起落)
+    const sy = [1, -1, 1, -1][ph];
+    px.rect(37, 20 + sy, 40, 22 + sy, METAL); px.p(38, 23 + sy, METAL); px.p(39, 23 + sy, METAL);
+    px.line(38, 19 + sy, 38, 14 + sy, WOOD); px.p(37, 13 + sy, WOOD); px.p(39, 13 + sy, WOOD);
+    px.rect(41, 22, 46, 24, '#b08b5e'); px.p(42, 21, '#b08b5e'); px.p(44, 21, '#b08b5e'); px.p(46, 21, '#b08b5e');
+    px.p(43, 23, '#8f6f49'); px.p(45, 22, '#8f6f49');
+    if (ph === 0 || ph === 2) { px.p(39, 20, '#8f6f49'); px.p(45, 20, '#b08b5e'); } // 铲到时溅起土粒
+  } else if (id === 'sing') { // 立式麦克风(音符沿话筒攀升)
+    px.rect(39, 24, 44, 24, METAL); px.line(41, 23, 41, 17, METAL);
+    px.rect(39, 13, 43, 16, '#555a63'); px.p(40, 14, '#9aa0ab'); px.p(42, 15, '#9aa0ab');
+    for (let i = 0; i < 3; i++) px.p(36 + ph + i, 15 - ph - i, '#7fb069');
+  } else if (id === 'juggle') { // 杂耍球按相位轮换三个槽位+地上两只
+    const cols = ['#e2574c', '#f2cc8f', '#8fb8c9'], hi = ['#f0837a', '#f8e3b5', '#bcd8e3'];
+    const slots = [[37, 11], [41, 8], [45, 11]];
+    for (let i = 0; i < 3; i++) { const c = (i + ph) % 3, s = slots[i]; px.rect(s[0], s[1], s[0] + 1, s[1] + 1, cols[c]); px.p(s[0], s[1], hi[c]); }
+    px.rect(39, 23, 40, 24, '#e2574c'); px.rect(43, 23, 44, 24, '#f2cc8f');
+  } else if (id === 'flex') { // 壶铃(举过头顶停两拍再放下)
+    const sy = [0, -3, -3, 0][ph];
+    px.line(40, 18 + sy, 44, 18 + sy, METAL); px.p(40, 19 + sy, METAL); px.p(44, 19 + sy, METAL);
+    px.rect(39, 19 + sy, 45, 23 + sy, '#5b6b8a'); px.rect(41, 21 + sy, 42, 22 + sy, '#7f92b5');
+  } else if (id === 'spin') { // 呼啦圈(与宠物身体左右反相摆动)
+    const dx = [0, 1, 0, -1][ph];
+    for (let y = 13; y <= 23; y++) for (let x = 36; x <= 46; x++) {
+      const d = Math.hypot((x - 40.5 - dx) / 4.5, (y - 18) / 5.2);
+      if (d > 0.72 && d <= 1.02) px.p(x, y, '#e2574c');
+    }
+    px.p(40 + dx, 13, '#f0837a');
+  } else if (id === 'slide') { // 滑板(板身前后滑+轮辐转动)
+    const dx = [-1, 0, 1, 0][ph], w1 = ph % 2, w2 = (ph + 1) % 2;
+    px.rect(37 + dx, 22, 45 + dx, 22, '#e2574c'); px.p(36 + dx, 21, '#e2574c'); px.p(46 + dx, 21, '#e2574c');
+    px.p(39 + dx, 23, OUTLINE); px.p(39 + dx, 24, OUTLINE); px.p(43 + dx, 23, OUTLINE); px.p(43 + dx, 24, OUTLINE);
+    px.p(39 + dx, 23 + w1, '#9aa0ab'); px.p(43 + dx, 23 + w2, '#9aa0ab');
+  } else if (id === 'peck') { // 谷粒堆被宠物逐帧啄少再循环(啄下的瞬间少一撮)
+    const grains = [[38, 24], [40, 24], [42, 24], [44, 24], [39, 23], [41, 23], [43, 23], [40, 22], [42, 22], [41, 21]];
+    const n = [10, 8, 6, 4][ph];
+    for (let i = 0; i < n; i++) px.p(grains[i][0], grains[i][1], '#e0b45f');
+  } else if (id === 'groom') { // 手持小圆镜(镜面高光滑动)
+    px.rect(41, 18, 42, 24, WOOD); px.p(40, 24, WOOD); px.p(43, 24, WOOD); // 手柄+底座
+    for (let y = 11; y <= 17; y++) for (let x = 38; x <= 45; x++) {
+      const d = Math.hypot(x - 41.5, y - 14);
+      if (d <= 2.4) px.p(x, y, '#bcd8e3');
+      else if (d <= 3.1) px.p(x, y, OUTLINE);
+    }
+    const dx = [0, 0, 1, -1][ph];
+    px.line(40 + dx, 15, 42 + dx, 12, '#ffffff');
+  } else if (id === 'cheek') { // 泡泡上浮循环(相位+序号错开)
+    for (let i = 0; i < 3; i++) {
+      const t = (ph + i) % 4, bx = [39, 44, 42][i], by = [12, 9, 17][i] - t;
+      for (let y = by - 3; y <= by + 3; y++) for (let x = bx - 3; x <= bx + 3; x++) {
+        const d = Math.hypot(x - bx, y - by);
+        if (d > 1.5 && d <= 2.5) px.p(x, y, '#8fb8c9');
+      }
+      px.p(bx - 1, by - 1, '#ffffff');
+    }
+  } else if (id === 'paintwave') { // 调色板+画笔(笔刷来回扫)
+    for (let y = 18; y <= 24; y++) for (let x = 38; x <= 45; x++) {
+      const d = Math.hypot((x - 41.5) / 3.4, (y - 21) / 2.6);
+      if (d <= 0.78) px.p(x, y, P);
+      else if (d <= 1) px.p(x, y, '#c9c4b8');
+    }
+    px.p(39, 20, '#e2574c'); px.p(43, 19, '#7fb069'); px.p(40, 23, '#8fb8c9'); px.p(43, 23, '#f2cc8f');
+    const dx = [0, 1, 0, -1][ph], dy = [0, -1, 0, 0][ph];
+    px.line(44 + dx, 14 + dy, 42 + dx, 16 + dy, WOOD); px.rect(41 + dx, 16 + dy, 42 + dx, 18, '#555a63'); // 笔搭在调色板边缘
+  } else return false;
+  return true;
+}
 const inHatchNow = () => hatchT0 && performance.now() - hatchT0 < HATCH_DEBRIS;
 function eggHalf(px, sh, side, dx, dy) { // 蛋壳崩开两半: side -1左 +1右, 分界线锯齿
   for (let y = 8; y <= 20; y++) for (let x = 7; x <= 17; x++) {
@@ -765,8 +854,10 @@ export function renderPet(canvas) {
     return reh;
   }
   const baby = stage.key === 'baby';
-  const baseCy = baby ? 15 : 14;
-  const rx = baby ? 5 : 7, ry = baby ? (pose === 'sleep' ? 4 : 5) : (pose === 'sleep' ? 5 : 7);
+  const sz = BODY_SIZE[gen.body.key] || [7, 7, 5, 5];
+  const rx = baby ? sz[2] : sz[0];
+  const ry = (baby ? sz[3] : sz[1]) - (pose === 'sleep' ? 1 : 0);
+  const baseCy = (baby ? 20 : 21) - ry; // 脚永远锚在底行(成年21/幼年20), 体型变化不穿地
   const cy = baseCy + o.dy;
   drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
   const tops = topAttrs(s);
@@ -779,8 +870,10 @@ export function renderPet(canvas) {
     for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
   }
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)' };
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0 };
   applyKamo(r.kamo, pose, gen.body.key);
+  const sc = document.getElementById('petScene');
+  if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)
   return r;
 }
 

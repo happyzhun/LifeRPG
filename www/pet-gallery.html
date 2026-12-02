@@ -32,7 +32,7 @@
 <h2>配色 6 套（以团团示意，任意体型可配任意色）</h2>
 <div class="pal-row" id="palRow"></div>
 <script type="module">
-import { Px, drawBody, BODIES, PALETTES } from '/js/pet.js';
+import { Px, drawBody, BODIES, PALETTES, BODY_SIZE } from '/js/pet.js';
 const face = { eyes: 'happy', mouth: 'smile', decor: null, ox: 0, dy: 0, ryAdd: 0 };
 const pal = PALETTES[0]; // 统一薄荷色看形状
 const grid = document.getElementById('grid');
@@ -40,7 +40,9 @@ for (const b of BODIES) {
   const cell = document.createElement('div');
   cell.className = 'cell';
   const row = document.createElement('div'); row.className = 'row';
-  for (const [cls, cy, rx, ry] of [['baby-c', 15, 5, 5], ['adult-c', 14, 7, 7]]) {
+  const sz = BODY_SIZE[b.key] || [7, 7, 5, 5];
+  for (const [cls, rx, ry] of [['baby-c', sz[2], sz[3]], ['adult-c', sz[0], sz[1]]]) {
+    const cy = (cls === 'baby-c' ? 20 : 21) - ry;
     const cv = document.createElement('canvas');
     cv.width = 24; cv.height = 24; cv.className = cls;
     drawBody(new Px(cv.getContext('2d')), b.key, pal, 12, cy, rx, ry, 'happy', face);
@@ -56,7 +58,7 @@ for (const p of PALETTES) {
   const cell = document.createElement('div'); cell.className = 'pal-cell';
   const cv = document.createElement('canvas');
   cv.width = 24; cv.height = 24; cv.className = 'adult-c';
-  drawBody(new Px(cv.getContext('2d')), 'cat', p, 12, 14, 7, 7, 'happy', face);
+  drawBody(new Px(cv.getContext('2d')), 'cat', p, 12, 21 - BODY_SIZE.cat[1], BODY_SIZE.cat[0], BODY_SIZE.cat[1], 'happy', face);
   cell.appendChild(cv);
   const cn = document.createElement('div'); cn.className = 'cn'; cn.textContent = p.cn; cell.appendChild(cn);
   palRow.appendChild(cell);
