@@ -213,9 +213,13 @@ function renderBadges() {
   const s = getState();
   const total = BADGES.length;
   const earnedSet = new Set(s.earnedBadges);
-  const earned = BADGES.filter(b => earnedSet.has(b.id));
+  const dates = s.badgeDates || {};
+  // 已点亮：最近点亮的排最前（无日期记录者按原序垫底）
+  const earned = BADGES.filter(b => earnedSet.has(b.id)).sort((a, b) => (dates[b.id] || '').localeCompare(dates[a.id] || ''));
   const pend = BADGES.filter(b => !earnedSet.has(b.id)).map(b => ({ b, p: badgeProgress(b, s) }));
-  const near = pend.filter(x => x.p && x.p.ratio > 0).sort((a, b) => b.p.ratio - a.p.ratio);
+  // 进行中：按「还差 N」升序——先推简单目标，快赢先做；同差距时完成比例高者优先
+  const near = pend.filter(x => x.p && x.p.ratio > 0)
+    .sort((a, b) => ((a.p.target - a.p.cur) - (b.p.target - b.p.cur)) || (b.p.ratio - a.p.ratio));
   const nearShown = near.slice(0, 8);
   const far = pend.filter(x => !nearShown.includes(x));
   const pct = Math.round(earned.length / total * 100);
@@ -223,7 +227,7 @@ function renderBadges() {
   const nearest = near[0];
   $('badgeHero').innerHTML = `
     <div class="badge-hero-ring">
-      <svg viewBox="0 0 84 84"><circle class="ring-bg" cx="42" cy="42" r="36"></circle><circle class="ring-fg" cx="42" cy="42" r="36" stroke-dasharray="${pct} 100"></circle></svg>
+      <svg viewBox="0 0 84 84"><circle class="ring-bg" cx="42" cy="42" r="36" pathLength="100"></circle><circle class="ring-fg" cx="42" cy="42" r="36" pathLength="100" stroke-dasharray="${pct} 100"></circle></svg>
       <div class="badge-hero-pct"><b>${earned.length}</b><span>/${total}</span></div>
     </div>
     <div class="badge-hero-info">
@@ -232,7 +236,7 @@ function renderBadges() {
       ${nearest ? `<div class="badge-hero-nudge">最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${nearest.b.icon} ${nearest.b.name}</div>` : ''}
     </div>`;
   $('badgeNearSection').innerHTML = near.length ? `
-    <div class="badge-sec-title">🔥 进行中 <span class="badge-sec-sub">就差一步的勋章${near.length > 8 ? '（最接近的 8 枚）' : ''}</span></div>
+    <div class="badge-sec-title">🔥 进行中 <span class="badge-sec-sub">先摘容易够到的${near.length > 8 ? '（最易达成的 8 枚）' : ''}</span></div>
     ${nearShown.map(x => `
       <div class="badge-near-row" data-action="badge-detail" data-id="${x.b.id}">
         <span class="badge-near-icon">${x.b.icon}</span>
