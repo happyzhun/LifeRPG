@@ -415,9 +415,10 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 #petScene { left: 0; top: 0; width: 144px; height: 84px; }
 #petCanvas { left: 36px; width: 72px; height: 72px; }
 .pet-info { flex: 1; min-width: 0; }
-.pet-kamo { position: absolute; right: 2px; top: 0; z-index: 4; font-size: 12.5px; font-weight: 700; color: var(--text-dim); opacity: .88; pointer-events: none; white-space: nowrap; }
+.pet-kamo { position: absolute; left: 0; top: 0; z-index: 4; font-size: 12.5px; font-weight: 700; color: var(--text-dim); opacity: .88; pointer-events: none; white-space: nowrap; }
 .pet-kamo.pop { animation: kamoPop .35s ease-out; }
 @keyframes kamoPop { 0% { transform: scale(.5) translateY(4px); opacity: 0; } 60% { transform: scale(1.12); opacity: .95; } 100% { transform: scale(1); opacity: .88; } }
+.pet-bubble { position: absolute; left: -4px; right: -4px; top: -18px; z-index: 6; background: var(--green-soft); color: #44603a; font-size: 10px; line-height: 1.4; padding: 4px 7px; border-radius: 10px; box-shadow: 0 3px 10px rgba(120, 100, 70, 0.14); pointer-events: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pet-rarity-line { font-size: 10.5px; font-weight: 800; letter-spacing: 1px; margin-bottom: 2px; }
 .pet-rarity-line .rar-stars { letter-spacing: 0; font-size: 9.5px; }
 .pet-name { font-size: 14px; font-weight: 700; color: var(--text); }
@@ -426,7 +427,6 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 .pet-track { flex: 1; height: 5px; background: rgba(120, 135, 110, 0.18); border-radius: 3px; overflow: hidden; }
 .pet-fill { height: 100%; background: linear-gradient(90deg, var(--green), #a8d08d); border-radius: 3px; }
 .pet-next span { font-size: 10px; color: var(--text-dim); flex: none; }
-.pet-bubble { position: absolute; right: 14px; top: -8px; background: var(--green-soft); color: #44603a; font-size: 11px; padding: 6px 10px; border-radius: 12px; box-shadow: 0 3px 10px rgba(120, 100, 70, 0.12); max-width: 60%; }
 
 /* ---------- 首次档案 ---------- */
 .ob-q { font-size: 12.5px; font-weight: 600; color: var(--text); margin: 14px 0 8px; }
