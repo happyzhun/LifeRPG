@@ -22,19 +22,20 @@
 </head>
 <body>
   <h1>🥚 蛋壳图鉴</h1>
-  <div class="sub">每天打开 App 都会换一款（8 花纹 × 6 底色 × 3 裂缝 = 144 种）；不同人的宠物种子不同，同一天蛋皮也不同。</div>
+  <div class="sub">花色由宠物种子决定——人手一只、独一无二。<br>裂缝随天数加深：第 1 天完整 → 第 2 天小裂缝 → 第 3 天大裂缝 → 第 4 天破壳。</div>
   <div class="today" id="today"></div>
-  <h2>花纹 × 底色（裂缝按当前日期）</h2>
+  <h2>孵化进度（你的蛋，逐日变化）</h2>
+  <div class="grid" id="days"></div>
+  <h2>可能的花色（8 花纹 × 6 底色）</h2>
   <div class="grid" id="grid"></div>
-  <h2>裂缝三款</h2>
-  <div class="grid" id="cracks"></div>
 <script type="module">
   import { drawEgg, eggShell, EGG_TONES, EGG_PATTERNS, Px } from './js/pet.js';
   const pal = { body: '#7fb069', dark: '#5d8a4b', light: '#a8d08d' };
   const sh0 = eggShell();
   const toneCn = EGG_TONES.find(t => t.c === sh0.tone).cn;
+  const crackTxt = ['完整未裂', '小裂缝', '大裂缝'][sh0.crack];
   document.getElementById('today').textContent =
-    `今天的蛋：${EGG_PATTERNS[sh0.pattern]} 花纹 · ${toneCn} 底色 · ${sh0.crack + 1} 号裂缝（明天见新的）`;
+    `你的蛋：${EGG_PATTERNS[sh0.pattern]} 花纹 · ${toneCn} 底色 · 当前${crackTxt}`;
   const mk = (sh, cap, hl) => {
     const d = document.createElement('div'); d.className = 'cell' + (hl ? ' hl' : '');
     const cv = document.createElement('canvas'); cv.width = 24; cv.height = 24;
@@ -46,10 +47,15 @@
   const grid = document.getElementById('grid');
   for (const t of EGG_TONES)
     for (let p = 0; p < EGG_PATTERNS.length; p++)
-      grid.append(mk({ tone: t.c, pattern: p, crack: sh0.crack }, `${EGG_PATTERNS[p]}·${t.cn}`,
+      grid.append(mk({ tone: t.c, pattern: p, crack: 0 }, `${EGG_PATTERNS[p]}·${t.cn}`,
         t.c === sh0.tone && p === sh0.pattern));
-  const cr = document.getElementById('cracks');
-  for (let k = 0; k < 3; k++) cr.append(mk({ tone: sh0.tone, pattern: sh0.pattern, crack: k }, `${k + 1} 号裂缝`, k === sh0.crack));
+  const dayLbl = ['第 1 天 · 完整', '第 2 天 · 小裂缝', '第 3 天 · 大裂缝', '第 4 天 · 破壳（换宠物形态）'];
+  const dg = document.getElementById('days');
+  [0, 1, 2].forEach(ck => dg.append(mk({ tone: sh0.tone, pattern: sh0.pattern, crack: ck }, dayLbl[ck], ck === sh0.crack)));
+  const last = document.createElement('div'); last.className = 'cell';
+  const em = document.createElement('div'); em.style.fontSize = '34px'; em.textContent = '❓';
+  const cap2 = document.createElement('div'); cap2.className = 'cap'; cap2.textContent = dayLbl[3];
+  last.append(em, cap2); dg.append(last);
 </script>
 </body>
 </html>

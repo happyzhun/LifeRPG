@@ -58,11 +58,14 @@ export function petGenome() {
 }
 
 export function petStage(s = getState()) {
-  if (typeof location !== 'undefined' && location.search.indexOf('eggdemo') >= 0)
-    return { key: 'egg', label: '蛋', days: 1, next: 3 }; // 蛋壳预览演示态, 不改存档
+  if (typeof location !== 'undefined' && location.search.indexOf('eggdemo') >= 0) {
+    const m = location.search.match(/eggdemo=(\d+)/);
+    const d = m ? Math.min(3, Math.max(1, +m[1])) : 1; // ?eggdemo=1/2/3 看第1/2/3天蛋壳
+    return { key: 'egg', label: '蛋', days: d, next: 4 }; // 演示态, 不改存档
+  }
   const days = Object.keys(s.dailyCheckins || {}).length;
-  if (days <= 2) return { key: 'egg', label: '蛋', days, next: 3 };
-  if (days <= 13) return { key: 'baby', label: '幼年', days, next: 14 };
+  if (days <= 3) return { key: 'egg', label: '蛋', days, next: 4 };
+  if (days <= 14) return { key: 'baby', label: '幼年', days, next: 15 };
   if (days <= 49) return { key: 'teen', label: '青年', days, next: 50 };
   return { key: 'adult', label: '成年', days, next: null };
 }
@@ -512,15 +515,20 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   return o;
 }
 
-// 蛋壳每日轮换: 日期哈希(+petSeed 让不同人的宠物不同)决定 花纹x底色x裂缝
+// 蛋壳: 花色由种子决定(人手一只不重样); 裂缝随天数加深: 第1天完整/第2天小裂/第3天大裂/第4天破壳
 export const EGG_TONES = [
   { cn: '奶油白', c: '#faf4e6' }, { cn: '麦浪', c: '#f3e6c8' }, { cn: '豆沙粉', c: '#f0dcd2' },
   { cn: '苔青', c: '#e3ecd4' }, { cn: '雾蓝', c: '#dbe8ef' }, { cn: '丁香紫', c: '#eadff0' },
 ];
 export const EGG_PATTERNS = ['素净', '斑点', '横带', '锯齿', '雀斑', '菱格', '星印', '底晕'];
-export function eggShell(s = getState()) {
-  const k = [...todayKey()].reduce((a, c) => a + c.charCodeAt(0), 0) * 31 + (s.petSeed | 0);
-  return { tone: EGG_TONES[k % EGG_TONES.length].c, pattern: (k >>> 3) % EGG_PATTERNS.length, crack: (k >>> 6) % 3 };
+export function eggShell(s = getState(), stage = petStage(s)) {
+  const k = s.petSeed | 0;
+  const d = stage && stage.key === 'egg' ? (stage.days || 0) : 0;
+  return {
+    tone: EGG_TONES[((k >>> 8) % EGG_TONES.length + EGG_TONES.length) % EGG_TONES.length].c,
+    pattern: ((k >>> 4) % EGG_PATTERNS.length + EGG_PATTERNS.length) % EGG_PATTERNS.length,
+    crack: d >= 3 ? 2 : d >= 2 ? 1 : 0, // 0完整 1小裂 2大裂
+  };
 }
 export function drawEgg(px, pal, ox = 0, sh = null) {
   const tone = sh ? sh.tone : '#faf4e6';
@@ -559,11 +567,10 @@ export function drawEgg(px, pal, ox = 0, sh = null) {
       for (let y = 15; y <= 20; y++) for (let x = 7; x <= 17; x++) if (inE(x, y)) px.p(x + ox, y, pal.light);
       break;
   }
-  // 裂缝三款
-  const ck = sh ? sh.crack : 0;
-  if (ck === 0) { px.line(9 + ox, 13, 11 + ox, 12, OUTLINE); px.line(11 + ox, 12, 12 + ox, 14, OUTLINE); px.line(12 + ox, 14, 14 + ox, 13, OUTLINE); }
-  else if (ck === 1) { px.line(12 + ox, 9, 13 + ox, 11, OUTLINE); px.line(13 + ox, 11, 12 + ox, 13, OUTLINE); }
-  else { px.line(13 + ox, 10, 12 + ox, 12, OUTLINE); px.line(12 + ox, 12, 14 + ox, 14, OUTLINE); px.line(14 + ox, 14, 13 + ox, 16, OUTLINE); px.line(9 + ox, 12, 10 + ox, 13, OUTLINE); }
+  // 裂缝随天数: 0=完整无裂 1=头顶小裂 2=大裂缝
+  const ck = sh ? sh.crack : 1;
+  if (ck === 1) { px.line(12 + ox, 10, 13 + ox, 12, OUTLINE); px.line(13 + ox, 12, 12 + ox, 13, OUTLINE); }
+  else if (ck === 2) { px.line(13 + ox, 10, 12 + ox, 12, OUTLINE); px.line(12 + ox, 12, 14 + ox, 14, OUTLINE); px.line(14 + ox, 14, 13 + ox, 16, OUTLINE); px.line(12 + ox, 12, 10 + ox, 13, OUTLINE); px.line(14 + ox, 14, 15 + ox, 15, OUTLINE); }
   px.p(11 + ox, 16, pal.body); // 隐约透出体色
 }
 
@@ -619,7 +626,7 @@ export function renderPet(canvas) {
       const ep = (nowP + s.petSeed) % 5200;
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
-    drawEgg(px, gen.pal, ox, eggShell(s));
+    drawEgg(px, gen.pal, ox, eggShell(s, stage));
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };

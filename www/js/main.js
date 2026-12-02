@@ -59,7 +59,7 @@ function updateAll() {
     renderPetScene($('petScene'), pr);
     $('petCanvas').style.top = ((25 - pr.bottomRow) * 3) + 'px';
     if (pr.stage.key === 'egg') {
-      $('petName').textContent = '??? (还有 ' + (3 - pr.stage.days) + ' 天破壳)';
+      $('petName').textContent = '??? (还有 ' + (pr.stage.next - pr.stage.days) + ' 天破壳)';
       $('petRarLine').hidden = true;
     } else {
       const rar = pr.gen.rarity;
