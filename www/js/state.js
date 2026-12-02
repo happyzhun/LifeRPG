@@ -26,6 +26,7 @@ const DEFAULT_STATE = () => ({
   dailyCheckins: {}, taskCompletions: {}, taskCount: {},
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
   tempAttrPoint: 0, shopRecord: {}, customChests: [],
+  petSeed: 0, profile: null,
 });
 
 let state = DEFAULT_STATE();
@@ -48,4 +49,17 @@ export function replaceState(next) {
   state = { ...DEFAULT_STATE(), ...next };
   saveState();
   return state;
+}
+
+// 跨标签页同步: 别的标签页写入时(含手机? 否—仅本机同源), 本页跟随更新, 避免30s定时保存互相覆盖
+export function watchExternalChanges(onChange) {
+  window.addEventListener('storage', e => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return;
+    try {
+      const next = JSON.parse(e.newValue);
+      if (JSON.stringify(next) === JSON.stringify(state)) return;
+      state = { ...DEFAULT_STATE(), ...next };
+      if (onChange) onChange();
+    } catch (err) { console.warn('sync failed', err); }
+  });
 }

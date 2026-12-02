@@ -10,11 +10,27 @@ export function xpNeededForLevel(lvl) { return Math.floor(100 * Math.pow(lvl, 2.
 // 属性已改为从任务实践推导（见 data.js attrValue），不再支持手动分配
 const CAT_ATTR = { health: 'STR', learning: 'INT', efficiency: 'FOC', social: 'CHA', creation: 'CRE', mindset: 'WIL' };
 
+export const AGE_BANDS = { child: [6, 12], teen: [13, 17], adult: [18, 59], older: [60, 200] };
+// 任务与用户档案匹配: 年龄段 + 兴趣标签(性别不参与任务定向)
+export function matchProfile(task, profile) {
+  const band = (profile && profile.ageBand) || 'adult';
+  const [amin, amax] = task.age || [6, 200];
+  const [bmin, bmax] = AGE_BANDS[band] || AGE_BANDS.adult;
+  if (bmax < amin || bmin > amax) return false;
+  const ints = profile && profile.interests;
+  if (ints && ints.length && task.tags && task.tags.length) return task.tags.some(t => ints.includes(t));
+  return true;
+}
+export function profileTagHit(task, profile) {
+  const ints = profile && profile.interests;
+  return !!(ints && ints.length && task.tags && task.tags.some(t => ints.includes(t)));
+}
+
 export function rollDaily() {
   // 今日累计器，跨天自动清零
   const s = getState();
   const today = todayKey();
-  if (!s.daily || s.daily.date !== today) s.daily = { date: today, xp: 0, gold: 0 };
+  if (!s.daily || s.daily.date !== today) s.daily = { date: today, xp: 0, gold: 0, cats: {} };
   return s.daily;
 }
 export function todayDoneCount(today = todayKey()) {
@@ -156,6 +172,7 @@ export function completeTask(taskId, ui) {
   s.taskCompletions[taskId].push(today);
   s.totalCompleted++;
   s.catCompleted[task.cat] = (s.catCompleted[task.cat] || 0) + 1;
+  const dd = rollDaily(); if (!dd.cats) dd.cats = {}; dd.cats[task.cat] = (dd.cats[task.cat] || 0) + 1;
   addLog(`✅ 完成: ${task.name}`, finalXP);
   addXP(finalXP); addGold(finalGold);
   ui.showCompletionEffect();

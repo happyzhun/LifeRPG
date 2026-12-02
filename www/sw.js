@@ -1,8 +1,8 @@
 // 应用外壳缓存 — 更新版本时改 CACHE_VER
-const CACHE_VER = 'liferpg-v4.6.4';
+const CACHE_VER = 'liferpg-v4.7.9';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/main.js', './js/data.js', './js/state.js', './js/logic.js',
+  './js/main.js', './js/data.js', './js/state.js', './js/logic.js', './js/pet.js',
 ];
 
 self.addEventListener('install', e => {

@@ -66,6 +66,20 @@ export const SYSTEM_TASKS = [
   { id: 'sys_rest_2', name: '自我同情对话', desc: '对自己说一句温柔的话，接纳当下状态', cat: 'mindset', diff: 'easy', xp: 10, gold: 3, type: 'daily', repeatable: true },
   { id: 'sys_rest_3', name: '优先恢复睡眠', desc: '把睡觉当做今天最重要的事情', cat: 'health', time: 'pm', diff: 'medium', xp: 22, gold: 7, type: 'daily', repeatable: true },
   { id: 'sys_rest_4', name: '远离压力源片刻', desc: '短暂离开让你焦虑的事物，喘一口气', cat: 'mindset', diff: 'easy', xp: 14, gold: 4, type: 'daily', repeatable: true },
+
+  // —— 普适成长任务(全年龄定向, 见 age/tags) ——
+  { id: 'sys_fam_1', name: '共读绘本15分钟', desc: '和孩子一起读完一本绘本', cat: 'social', age: [22, 60], tags: ['family', 'social'], diff: 'easy', xp: 20, gold: 6, type: 'daily', repeatable: true },
+  { id: 'sys_fam_2', name: '陪孩子搭积木或画画', desc: '放下手机，陪孩子玩一次创造游戏', cat: 'creation', age: [22, 60], tags: ['family', 'creation'], diff: 'easy', xp: 20, gold: 6, type: 'daily', repeatable: true },
+  { id: 'sys_fam_3', name: '教孩子一件你会的事', desc: '把你擅长的事讲给下一代听', cat: 'learning', age: [20, 70], tags: ['family', 'learning'], diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_fam_4', name: '为家人做一顿饭', desc: '认真做一餐，端给在乎的人', cat: 'social', age: [16, 120], tags: ['cooking', 'family'], diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_fam_5', name: '给家人打个电话', desc: '聊聊今天，不问也行', cat: 'social', age: [6, 120], tags: ['family', 'social'], diff: 'easy', xp: 15, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_fam_6', name: '无屏幕家庭时光', desc: '和家人共度一段不碰手机的时光', cat: 'social', age: [16, 120], tags: ['family', 'mindset'], diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
+  { id: 'sys_civ_1', name: '帮陌生人一个小忙', desc: '顺手之劳，也是公民肌肉', cat: 'social', age: [10, 120], tags: ['social', 'explore'], diff: 'easy', xp: 20, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_civ_2', name: '捐赠一件闲置', desc: '你的旧物是别人的刚需', cat: 'social', age: [10, 120], tags: ['social', 'explore'], diff: 'easy', xp: 20, gold: 5, type: 'daily', repeatable: true },
+  { id: 'sys_civ_3', name: '参加一次志愿活动', desc: '把时间捐给更大的事', cat: 'social', age: [14, 120], tags: ['social', 'explore'], diff: 'hard', xp: 40, gold: 15, type: 'daily', repeatable: true },
+  { id: 'sys_exp_1', name: '尝试一个全新领域', desc: '读/看/玩一个从未接触过的主题', cat: 'learning', age: [10, 120], tags: ['explore', 'learning'], diff: 'medium', xp: 30, gold: 10, type: 'daily', repeatable: true },
+  { id: 'sys_exp_2', name: '向人请教一个问题', desc: '不懂就问，是最快的进化', cat: 'learning', age: [6, 120], tags: ['learning', 'social'], diff: 'easy', xp: 20, gold: 6, type: 'daily', repeatable: true },
+  { id: 'sys_exp_3', name: '做一次「如果我来做」推想', desc: '看到任何事，推演一遍自己的方案', cat: 'mindset', age: [12, 120], tags: ['learning', 'mindset'], diff: 'medium', xp: 25, gold: 8, type: 'daily', repeatable: true },
 ];
 
 export const BADGES = [

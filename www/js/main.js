@@ -1,7 +1,8 @@
 // UI 渲染 + 事件绑定
-import { getState, saveState, loadState, replaceState, todayKey, dayOffsetKey } from './state.js';
+import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import * as logic from './logic.js';
+import { renderPet, renderPetScene, petSay, petStatusText } from './pet.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,6 +53,25 @@ function updateAll() {
   const goalToday = Math.max(3, Math.round(logic.weekCompleted() / 2.5)); // 温和基准：近周活跃折算
   $('todayDone').textContent = done;
   $('todayRing').setAttribute('stroke-dasharray', `${Math.min(100, done / goalToday * 100).toFixed(1)} 100`);
+  // 今日伙伴
+  {
+    const pr = renderPet($('petCanvas'));
+    renderPetScene($('petScene'), pr);
+    $('petCanvas').style.top = ((25 - pr.bottomRow) * 3) + 'px';
+    if (pr.stage.key === 'egg') {
+      $('petName').textContent = '??? (还有 ' + (3 - pr.stage.days) + ' 天破壳)';
+    } else {
+      const rar = pr.gen.rarity, stars = '★'.repeat(rar.stars);
+      $('petName').innerHTML = (rar.col && rar.stars)
+        ? `${pr.gen.name} · ${pr.stage.label} <span class="pet-rarity" style="color:${rar.col}">${stars} ${rar.label}</span>`
+        : `${pr.gen.name} · ${pr.stage.label}`;
+    }
+    $('petStatus').textContent = petStatusText(pr.gen, pr.stage, pr.pose, s);
+    if (pr.stage.next) {
+      $('petFill').style.width = Math.min(100, pr.stage.days / pr.stage.next * 100) + '%';
+      $('petNextText').textContent = `${pr.stage.days}/${pr.stage.next} 天`;
+    } else { $('petFill').style.width = '100%'; $('petNextText').textContent = '完全体'; }
+  }
   const daily = logic.rollDaily();
   $('todayXP').textContent = `+${daily.xp}`;
   $('todayGold').textContent = `+${daily.gold}`;
@@ -72,13 +92,16 @@ function updateAll() {
 
 function renderStreakDays() {
   const s = getState();
-  const names = ['日', '一', '二', '三', '四', '五', '六'];
+  const names = ['一', '二', '三', '四', '五', '六', '日']; // 固定周一~周日
+  const today = new Date();
+  const dow = (today.getDay() + 6) % 7; // 周一=0
   let html = '';
   for (let i = 0; i < 7; i++) {
-    const key = dayOffsetKey(i - 6);
-    const d = new Date(key + 'T12:00:00');
+    const d = new Date(today); d.setDate(today.getDate() - dow + i);
+    const key = todayKey(d);
     const done = s.dailyCheckins[key];
-    html += `<div class="streak-dot ${done ? 'done' : ''}">${names[d.getDay()]}</div>`;
+    const cls = done ? 'done' : (i === dow ? 'today' : (i > dow ? 'future' : ''));
+    html += `<div class="streak-dot ${cls}" title="${key}">${names[i]}</div>`;
   }
   $('streakDays').innerHTML = html;
 }
@@ -111,7 +134,10 @@ function renderTasks() {
   const today = todayKey();
   let filtered = [];
   if (tab === 'system') {
-    filtered = SYSTEM_TASKS.filter(t => (cat === 'all' || t.cat === cat) && !logic.isTaskDoneToday(t.id, today));
+    filtered = cat === 'foryou'
+      ? SYSTEM_TASKS.filter(t => logic.matchProfile(t, s.profile) && !logic.isTaskDoneToday(t.id, today))
+      : SYSTEM_TASKS.filter(t => (cat === 'all' || t.cat === cat) && !logic.isTaskDoneToday(t.id, today));
+    if (cat === 'foryou') filtered.sort((a, b) => (logic.profileTagHit(b, s.profile) ? 1 : 0) - (logic.profileTagHit(a, s.profile) ? 1 : 0));
   } else if (tab === 'custom') {
     filtered = s.tasks.filter(t => (cat === 'all' || t.cat === cat) && !logic.isTaskDoneToday(t.id, today));
   } else {
@@ -294,7 +320,7 @@ function renderSettings() {
 }
 
 function renderCatFilter() {
-  const cats = [['all', '全部'], ['health', '💚 健康'], ['learning', '💙 学习'], ['efficiency', '💛 效率'], ['social', '💗 社交'], ['finance', '💜 财务'], ['mindset', '💠 心态'], ['creation', '❤️ 创造']];
+  const cats = [['all', '全部'], ['foryou', '✨ 为你'], ['health', '💚 健康'], ['learning', '💙 学习'], ['efficiency', '💛 效率'], ['social', '💗 社交'], ['finance', '💜 财务'], ['mindset', '💠 心态'], ['creation', '❤️ 创造']];
   $('taskCatFilter').innerHTML = cats.map(([c, label], i) =>
     `<div class="cat-chip ${i === 0 ? 'active' : ''}" data-cat="${c}" data-action="filter-cat">${label}</div>`).join('');
 }
@@ -403,6 +429,33 @@ function bindEvents() {
       case 'filter-cat':
         document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
         el.classList.add('active'); renderTasks(); break;
+      case 'pet-say': {
+        const b = $('petBubble');
+        b.textContent = petSay(); b.hidden = false;
+        clearTimeout(window.__petT); window.__petT = setTimeout(() => { b.hidden = true; }, 2600);
+        break;
+      }
+      case 'ob-pick': {
+        if (el.dataset.group === 'interests') el.classList.toggle('active');
+        else { el.parentElement.querySelectorAll('.ob-chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); }
+        break;
+      }
+      case 'onboard-go': {
+        const age = (document.querySelector('#obAge .ob-chip.active') || {}).dataset?.age || 'adult';
+        const interests = [...document.querySelectorAll('#obInterests .ob-chip.active')].map(c => c.dataset.tag);
+        const gender = (document.querySelector('#obGender .ob-chip.active') || {}).dataset?.gender || '';
+        getState().profile = { ageBand: age, interests, gender };
+        saveState();
+        $('onboardModal').classList.remove('show');
+        renderTasks(); updateAll();
+        toast('欢迎，冒险者！你的伙伴正在蛋里等你。', 'success');
+        break;
+      }
+      case 'onboard-skip':
+        getState().profile = { ageBand: 'adult', interests: [], gender: '', skipped: true };
+        saveState();
+        $('onboardModal').classList.remove('show');
+        break;
       case 'complete': {
         const t = findTaskLocal(id);
         if (timeConfirm(t)) logic.completeTask(id, ui);
@@ -552,7 +605,9 @@ function init() {
   initPetals();
   updateAll();
   navigateTo('overview');
+  if (!getState().profile) $('onboardModal').classList.add('show');
   setInterval(saveState, 30000);
+  watchExternalChanges(() => { updateAll(); renderTasks(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 try { init(); } catch (e) { console.error('初始化失败:', e); toast('系统初始化异常，请刷新重试', 'warning'); }

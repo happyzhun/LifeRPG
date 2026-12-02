@@ -49,6 +49,19 @@
       <div class="hero-wisdom">💭 <span id="wisdomText"></span></div>
     </div>
 
+    <div class="pet-card" data-action="pet-say">
+      <div class="pet-stage">
+        <canvas id="petScene" width="48" height="28"></canvas>
+        <canvas id="petCanvas" width="24" height="24"></canvas>
+      </div>
+      <div class="pet-info">
+        <div class="pet-name" id="petName">???</div>
+        <div class="pet-status" id="petStatus"></div>
+        <div class="pet-next"><div class="pet-track"><div class="pet-fill" id="petFill" style="width:0%"></div></div><span id="petNextText"></span></div>
+      </div>
+      <div class="pet-bubble" id="petBubble" hidden></div>
+    </div>
+
     <div class="today-card">
       <div class="today-ring">
         <svg viewBox="0 0 96 96">
@@ -144,6 +157,40 @@
       <div class="setting-row"><span class="setting-label">导入数据</span><button class="btn-ghost" data-action="import-data">导入</button></div>
     </div>
     <button class="btn-save" data-action="save-settings">💾 保存设置</button>
+  </div>
+</div>
+
+<!-- 首次进入档案设置 -->
+<div class="modal-overlay" id="onboardModal">
+  <div class="modal">
+    <div class="modal-title">🌱 欢迎来到 Life RPG</div>
+    <div class="ob-q">你的年龄段</div>
+    <div class="ob-chips" id="obAge">
+      <div class="ob-chip" data-action="ob-pick" data-group="age" data-age="child">儿童</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="age" data-age="teen">少年 13-17</div>
+      <div class="ob-chip active" data-action="ob-pick" data-group="age" data-age="adult">成年 18-59</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="age" data-age="older">长者 60+</div>
+    </div>
+    <div class="ob-q">感兴趣的方向（多选，决定「✨为你」推荐）</div>
+    <div class="ob-chips" id="obInterests">
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="health">运动</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="learning">阅读</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="efficiency">效率</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="social">社交</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="family">亲子</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="cooking">烹饪</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="creation">创造</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="mindset">正念</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="interests" data-tag="explore">探索</div>
+    </div>
+    <div class="ob-q">性别（可选，只用于形象，不影响任务推荐）</div>
+    <div class="ob-chips" id="obGender">
+      <div class="ob-chip" data-action="ob-pick" data-group="gender" data-gender="f">女</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="gender" data-gender="m">男</div>
+      <div class="ob-chip" data-action="ob-pick" data-group="gender" data-gender="na">不愿透露</div>
+    </div>
+    <div class="ob-actions"><button class="btn-ghost" data-action="onboard-skip">以后再说</button><button class="btn-save" data-action="onboard-go">开始冒险</button></div>
+    <div class="ob-note">信息只保存在本机，可在设置里随时修改。</div>
   </div>
 </div>
 
