@@ -436,6 +436,7 @@ function exportData() {
     // WebView 里 blob 下载不可用 → 剪贴板方案
     $('backupTitle').textContent = tl('📦 导出存档（复制保存）', '📦 Export save (copy it)');
     $('backupArea').value = json;
+    $('backupArea').placeholder = '';
     $('backupPrimary').textContent = tl('复制', 'Copy');
     $('backupModal').dataset.mode = 'export';
     $('backupModal').classList.add('show');
@@ -459,6 +460,16 @@ function doBackupCopy() {
   else toast(tl('复制失败，请长按文本手动复制', 'Copy failed — long-press the text to copy manually'), 'warning');
 }
 function importData() {
+  if (window.Capacitor) {
+    // 与导出闭环: 粘贴导出的备份码即可
+    $('backupTitle').textContent = tl('📥 导入存档（粘贴备份码）', '📥 Import save (paste backup code)');
+    $('backupArea').value = '';
+    $('backupArea').placeholder = tl('把之前导出的备份码粘贴到这里…', 'Paste your previously exported backup code here…');
+    $('backupPrimary').textContent = tl('应用导入', 'Apply import');
+    $('backupModal').dataset.mode = 'import';
+    $('backupModal').classList.add('show');
+    return;
+  }
   const input = document.createElement('input');
   input.type = 'file'; input.accept = '.json';
   input.onchange = e => {
@@ -477,6 +488,15 @@ function importData() {
     reader.readAsText(file);
   };
   input.click();
+}
+function doBackupImport() {
+  try {
+    const data = JSON.parse($('backupArea').value.trim());
+    if (!data || typeof data !== 'object' || data.level === undefined) throw new Error('unrecognized');
+    replaceState(data);
+    toast(tl('数据导入成功!', 'Data imported!'), 'success');
+    setTimeout(() => location.reload(), 600);
+  } catch { toast(tl('导入失败，备份码格式不符合', 'Import failed — backup code not recognized'), 'warning'); }
 }
 
 // ---------- 事件委托 ----------
@@ -620,7 +640,7 @@ function bindEvents() {
       case 'reset-progress': resetProgress(); break;
       case 'export-data': exportData(); break;
       case 'import-data': importData(); break;
-      case 'backup-primary': doBackupCopy(); break;
+      case 'backup-primary': ($('backupModal').dataset.mode === 'import') ? doBackupImport() : doBackupCopy(); break;
       case 'backup-close': $('backupModal').classList.remove('show'); break;
     }
   });
