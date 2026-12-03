@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+def ksPropsFile = rootProject.file('../keystore.properties')
+def ksProps = new Properties()
+if (ksPropsFile.exists()) {
+    ksProps.load(new FileInputStream(ksPropsFile))
+}
+
 android {
     namespace "com.happy.liferpg"
     compileSdk rootProject.ext.compileSdkVersion
@@ -18,11 +24,8 @@ android {
     }
     signingConfigs {
         release {
-            def ksPropsFile = rootProject.file('../keystore.properties')
             if (ksPropsFile.exists()) {
-                def ksProps = new Properties()
-                ksPropsFile.withInputStream { ksProps.load(it) }
-                storeFile new File(ksProps.getProperty('storeFile'))
+                storeFile file(ksProps.getProperty('storeFile'))
                 storePassword ksProps.getProperty('storePassword')
                 keyAlias ksProps.getProperty('keyAlias')
                 keyPassword ksProps.getProperty('keyPassword')

@@ -470,3 +470,6 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
   #petScene { width: 216px; height: 126px; }
   #petCanvas { left: 60px; width: 96px; height: 96px; }
 }
+
+.backup-area { width: 100%; font-family: monospace; font-size: 11px; line-height: 1.4; word-break: break-all; resize: vertical; }
+.backup-actions { display: flex; gap: 8px; }

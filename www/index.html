@@ -207,6 +207,17 @@
 <button class="add-task-fab" data-action="open-add-task" id="addTaskFab">+</button>
 
 <!-- 创建任务弹窗 -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal">
+    <div class="modal-title" id="backupTitle">📦 存档</div>
+    <textarea class="setting-input backup-area" id="backupArea" rows="8" spellcheck="false" autocomplete="off"></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" data-action="backup-close">取消</button>
+      <button class="btn-confirm" id="backupPrimary" data-action="backup-primary">复制</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="addTaskModal">
   <div class="modal">
     <div class="modal-title">✨ 创建新任务</div>

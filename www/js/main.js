@@ -431,11 +431,32 @@ function resetProgress() {
   toast(tl('进度已重置', 'Progress reset'), 'warning');
 }
 function exportData() {
-  const blob = new Blob([JSON.stringify(getState())], { type: 'application/json' });
+  const json = JSON.stringify(getState());
+  if (window.Capacitor) {
+    // WebView 里 blob 下载不可用 → 剪贴板方案
+    $('backupTitle').textContent = tl('📦 导出存档（复制保存）', '📦 Export save (copy it)');
+    $('backupArea').value = json;
+    $('backupPrimary').textContent = tl('复制', 'Copy');
+    $('backupModal').dataset.mode = 'export';
+    $('backupModal').classList.add('show');
+    return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `life_rpg_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
   URL.revokeObjectURL(url); toast(tl('数据已导出', 'Data exported'), 'success');
+}
+function doBackupCopy() {
+  const area = $('backupArea');
+  let ok = false;
+  try { area.select(); ok = document.execCommand('copy'); } catch (e) {}
+  if (!ok && navigator.clipboard) {
+    navigator.clipboard.writeText(area.value).then(() => { toast(tl('已复制，请妥善保存', 'Copied — keep it somewhere safe'), 'success'); $('backupModal').classList.remove('show'); }).catch(() => toast(tl('复制失败，请长按文本手动复制', 'Copy failed — long-press the text to copy manually'), 'warning'));
+    return;
+  }
+  if (ok) { toast(tl('已复制，请妥善保存', 'Copied — keep it somewhere safe'), 'success'); $('backupModal').classList.remove('show'); }
+  else toast(tl('复制失败，请长按文本手动复制', 'Copy failed — long-press the text to copy manually'), 'warning');
 }
 function importData() {
   const input = document.createElement('input');
@@ -599,6 +620,8 @@ function bindEvents() {
       case 'reset-progress': resetProgress(); break;
       case 'export-data': exportData(); break;
       case 'import-data': importData(); break;
+      case 'backup-primary': doBackupCopy(); break;
+      case 'backup-close': $('backupModal').classList.remove('show'); break;
     }
   });
   $('chestLimitType').addEventListener('change', e => {
