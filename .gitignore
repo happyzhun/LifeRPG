@@ -8,3 +8,7 @@ android/local.properties
 preview/tmp/
 assets/gen/
 tools/js/
+
+keystore.properties
+*.keystore
+*.jks
