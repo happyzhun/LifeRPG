@@ -16,7 +16,7 @@ export const BODIES = [
   { key: 'penguin', cn: '豆豆' }, { key: 'dino', cn: '龙龙' }, { key: 'octo', cn: '章章' },
   { key: 'mushroom', cn: '朵朵' }, { key: 'ghost', cn: '幽幽' }, { key: 'puffer', cn: '虫虫' },
   { key: 'star', cn: '闪闪' }, { key: 'cactus', cn: '刺刺' }, { key: 'robot', cn: '钉钉' },
-  { key: 'astronaut', cn: '宇宇' }, { key: 'wyvern', cn: '吼吼' }, { key: 'panda', cn: '竹竹' },
+  { key: 'astronaut', cn: '宇宇' }, { key: 'axolotl', cn: '芽芽' }, { key: 'panda', cn: '竹竹' },
   { key: 'snowman', cn: '彬彬' }, { key: 'fire', cn: '灵灵' }, { key: 'ninja', cn: '影影' },
 ];
 const OUTLINE = '#5b4a42';
@@ -153,9 +153,10 @@ export class Px {
   }
   // 表情库: 符号表情像素化 (^_^ ∧∧ ○_○ >_< T_T ♥_♥ ★_★ @_@ -_-)
   // 五官分离: 嘴默认在眼下方隔一行负空间(my=cy+3), 幼年小身(ry<5)退为紧邻(cy+2)
-  eyes(cx, cy, mode, mouth, ry) {
+  eyes(cx, cy, mode, mouth, ry, rx) {
     const tall = (ry == null || ry >= 5);
-    const L = cx - 3, R = cx + 3;
+    const off = (rx != null && rx <= 5) ? 2 : 3; // 窄身眼距收窄, 脸不顶到身体边缘
+    const L = cx - off, R = cx + off;
     const eye = (ex, m) => {
       if (m === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); }
       else if (m === 'happy' || m === 'laugh') { this.line(ex - 1, cy + 1, ex, cy, EYE); this.line(ex, cy, ex + 1, cy + 1, EYE); }
@@ -175,7 +176,7 @@ export class Px {
     else if (mode === 'angry') { eye(L, 'angry'); eye(R, 'angryL'); }
     else if (mode === 'cool') { this.rect(L - 1, cy, R + 1, cy + 1, OUTLINE); this.p(L, cy, '#3b5a8c'); this.p(R, cy, '#3b5a8c'); } // 墨镜
     else eye(L, mode), eye(R, mode);
-    const my = cy + (tall ? 3 : 2);
+    const my = cy + (tall ? 4 : 3); // 成年眼在cy-2..cy-1、嘴在cy+2(2px负空间); 幼年眼cy-1..cy、嘴cy+2(1px)
     if (mouth === 'o') this.p(cx, my, EYE);
     else if (mouth === 'smile') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); }
     else if (mouth === 'w') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); } // ω
@@ -206,7 +207,7 @@ export const BODY_SIZE = {
   dino: [7, 6, 5, 4], octo: [8, 6, 5, 4],
   mushroom: [6, 7, 4, 5], ghost: [6, 7, 4, 5], puffer: [7, 5, 5, 4],
   star: [7, 6, 5, 4], cactus: [5, 8, 4, 6], robot: [6, 6, 4, 4],
-  astronaut: [7, 7, 5, 5], wyvern: [7, 6, 5, 4], panda: [6, 6, 4, 4],
+  astronaut: [7, 7, 5, 5], axolotl: [7, 6, 5, 4], panda: [6, 6, 4, 4],
   snowman: [6, 7, 4, 5], fire: [7, 6, 5, 4], ninja: [6, 6, 4, 4],
 };
 
@@ -395,24 +396,23 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.rect(cx - rx + 2, cy + ry, cx - rx + 4, cy + ry, '#8a8a8a'); px.rect(cx + rx - 5, cy + ry, cx + rx - 3, cy + ry, '#8a8a8a'); // 靴
       break;
     }
-    case 'wyvern': { // 龙宝宝: 双角+奶油上扬翼+嘴边火苗(喷火=龙的决定特征)
-      px.ell(cx, cy + 2, rx - 3, ry - 2, B); // 身
-      px.ell(cx, cy - 2, rx - 1, ry - 3, B); // 大头
-      px.rect(cx + 2, cy - ry, cx + 4, cy - ry + 2, '#f6f1e0'); // 右翼(上扬)
-      px.p(cx + 5, cy - ry - 1, '#f6f1e0');
-      px.rect(cx - rx, cy - ry + 1, cx - rx + 2, cy - ry + 3, '#f6f1e0'); // 左翼(短=quirk)
-      px.p(cx - 1, cy - ry - 1, D); px.p(cx + 1, cy - ry - 1, D); // 头顶双角
-      px.p(cx + 5, cy - 1, '#e8a54b'); px.p(cx + 6, cy - 1, '#f2a65a'); px.p(cx + 7, cy - 1, '#e8a54b'); px.p(cx + 6, cy - 2, '#e8a54b'); // 嘴边火苗
-      px.p(cx + rx - 3, cy + 3, D); px.p(cx + rx - 2, cy + 4, D); // 深色尾巴
-      px.ell(cx, cy + 3, rx - 4, Math.max(1, ry - 4), L); // 肚皮
+    case 'axolotl': { // 粉白固定身(图鉴唯一粉团)+头侧外鳃梳(沿轮廓行, 不低到手臂位)
+      px.ell(cx, cy, rx, ry - 1, '#ef9db0'); // 身
+      px.ell(cx, cy + 2, rx - 3, Math.max(1, ry - 3), '#f8dbe2'); // 浅肚
+      const g = '#d6788f'; // 外鳃深粉
+      const edge = (j) => Math.floor(rx * Math.sqrt(Math.max(0, 1 - (j / (ry - 1)) * (j / (ry - 1)))));
+      for (const s of [-1, 1])
+        for (let j = -(ry - 2); j <= -1; j++) px.p(cx + s * (edge(j) + 1), cy + j, g);
+      px.p(cx + edge(-(ry - 2)) + 2, cy - (ry - 2), g); // 右外梳齿=quirk
       break;
     }
     case 'panda': { // 固定黑白配色+深色描边(白身不融背景): 黑圆耳+黑眼圈
       px.ell(cx, cy, rx, ry - 1, '#5b4a42'); // 描边衬底
       px.ell(cx, cy, rx - 1, ry - 2, '#f6f3ea'); // 白身
       px.ell(cx - rx + 2, cy - ry, 2, 2, '#2f2b28'); px.ell(cx + rx - 3, cy - ry, 2, 2, '#2f2b28'); // 黑耳
-      px.rect(cx - 4, cy - 3, cx - 2, cy - 1, '#2f2b28'); px.rect(cx + 2, cy - 3, cx + 4, cy - 1, '#2f2b28'); // 黑眼圈
-      px.p(cx - 3, cy - 2, '#ffffff'); px.p(cx + 3, cy - 2, '#ffffff'); // 眼内白高光
+      const pd = rx <= 5 ? 1 : 0; // 窄身黑眼圈内收
+      px.rect(cx - 4 + pd, cy - 3 + pd, cx - 2 + pd, cy, '#2f2b28'); px.rect(cx + 2 - pd, cy - 3 + pd, cx + 4 - pd, cy, '#2f2b28'); // 黑眼圈
+      px.rect(cx - 4 + pd, cy - 2 + pd, cx - 2 + pd, cy - 1 + pd, '#ffffff'); px.rect(cx + 2 - pd, cy - 2 + pd, cx + 4 - pd, cy - 1 + pd, '#ffffff'); // 斑内白瞳区(眼珠由表情画)
       px.ell(cx, cy + 2, rx - 3, Math.max(1, ry - 3), '#eae5d8'); // 浅肚
       px.rect(cx - 3, cy + ry - 2, cx - 1, cy + ry - 2, '#2f2b28'); // 黑脚(左=quirk)
       break;
@@ -441,7 +441,8 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.ell(cx, cy + 1, rx, ry - 1, '#555a63');
       px.rect(cx - rx + 2, cy - 3, cx + rx - 3, cy - 3, '#e2574c'); // 红头带(眉位)
       px.p(cx + rx - 2, cy - 2, '#e2574c'); px.p(cx + rx - 1, cy - 1, '#e2574c'); // 侧结带下垂
-      px.rect(cx - 4, cy - 2, cx - 2, cy, '#f4f0e6'); px.rect(cx + 2, cy - 2, cx + 4, cy, '#f4f0e6'); // 双眼罩块(脸在上)
+      const nd = rx <= 5 ? 1 : 0; // 窄身眼罩内收
+      px.rect(cx - 4 + nd, cy - 2, cx - 2 + nd, cy, '#f4f0e6'); px.rect(cx + 2 - nd, cy - 2, cx + 4 - nd, cy, '#f4f0e6'); // 双眼罩块(脸在上)
       px.rect(cx - 2, cy + 1, cx + 1, cy + 2, '#e8c9a8'); // 露出的下巴
       px.rect(cx - 4, cy + ry, cx - 2, cy + ry, '#3f3a38'); px.rect(cx + 2, cy + ry, cx + 4, cy + ry, '#3f3a38'); // 深色脚
       break;
@@ -460,7 +461,7 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
   }
   const f = face || {};
   const fm = f.eyes || (pose === 'sleep' ? 'closed' : em === 'down' ? 'side' : em);
-  px.eyes(cx, cy - 1, fm, f.mouth, ry);
+  px.eyes(cx, cy - 1 - (ry >= 5 ? 1 : 0), fm, f.mouth, ry, rx); // 成年眼再上移一行, 与嘴拉开
   if (f.decor && pose !== 'sleep') px.decor(f.decor, cx + rx - 1, cy - ry - 3);
 }
 
@@ -486,6 +487,8 @@ function drawAcc(px, key, cx, cy, rx, ry, pal) {
 // ---------- 成长特性(2026-12): 主属性≥14且青年+ → 独一无二的签名特征, 不同用户宠物差异化 ----------
 export const TRAIT_CN = { STR: '💪 肌肉臂', INT: '🧠 智慧光环', WIL: '🏅 毅力勋章', CHA: '🌈 魅力彩虹', FOC: '🎯 专注靶心', CRE: '🌱 创意芽' };
 export function petTraits(s = getState()) { // 返回签名特性 key 数组(至多2)
+  const dm = typeof location !== 'undefined' && /traitdemo=(\w+)/.exec(location.search);
+  if (dm && TRAIT_CN[dm[1]]) return [dm[1]]; // ?traitdemo=STR 演示钩子
   const st = petStage(s);
   if (st.key !== 'teen' && st.key !== 'adult') return [];
   const tops = topAttrs(s, 2);
@@ -646,7 +649,7 @@ const PERSO = {
   cactus: { cn: '坚韧', faces: ['smug', 'cool', 'closed', 'open', 'star'],          bits: ['stand', 'flex', 'stare'],      poke: ['smug', 'cool'],   words: ['很久没浇水也很精神, 这就是韧性。', '抱我可以, 轻一点, 扎。'] },
   robot:  { cn: '可靠', faces: ['cool', 'open', 'happy', 'star', 'closed'],         bits: ['juggle', 'flex', 'stand'],     poke: ['cool', 'happy'],  words: ['任务输入完成, 执行率由你决定。', '我的电量 = 你今天完成的进度。'] },
   astronaut: { cn: '好奇', faces: ['star', 'surprise', 'happy', 'open', 'cool'],    bits: ['spin', 'freeze', 'sing'],      poke: ['surprise', 'star'], words: ['我的重力 = 你的自律程度。', '最远的距离, 是还没开始的那一步。'] },
-  wyvern: { cn: '无畏', faces: ['open', 'laugh', 'angry', 'star', 'happy'],         bits: ['charge', 'stomp', 'flex'],     poke: ['angry', 'star'],  words: ['吼!! 小飞龙也有大目标!!', '翅膀还没长硬, 但我先练习冲刺。'] },
+  axolotl: { cn: '软萌', faces: ['happy', 'open', 'wink', 'heart', 'surprise'],   bits: ['stand', 'cheek', 'sing'],      poke: ['happy', 'heart'], words: ['外鳃一鼓一鼓, 就是开心了。', '慢慢游, 也能到想去的地方。'] },
   panda:  { cn: '温和', faces: ['closed', 'happy', 'cool', 'open', 'heart'],         bits: ['stand', 'cheek', 'drowsy'],    poke: ['happy', 'closed'], words: ['竹子只吃最好的那一根。', '慢慢抱紧你, 不松手。'] },
   snowman: { cn: '冷静', faces: ['closed', 'cool', 'happy', 'open', 'heart'],       bits: ['stand', 'yawn', 'content'],    poke: ['cool', 'happy'],  words: ['外面冷, 里面是甜的。', '我每天融化一点点, 趁现在把事做完。'] },
   fire:   { cn: '热情', faces: ['laugh', 'star', 'open', 'happy', 'surprise'],       bits: ['spin', 'sing', 'hop3'],        poke: ['star', 'laugh'],  words: ['动起来, 我就烧得旺。', '别碰我, 但可以靠近取个暖。'] },
