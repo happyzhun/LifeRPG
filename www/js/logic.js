@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // 游戏逻辑 — 复刻 v3-2，修复 bug：
 // 1) 日期统一用本地 YYYY-MM-DD（原 toDateString()）
 // 2) 任务完成状态统一走 taskCompletions（系统/自定义一致）
@@ -111,7 +112,7 @@ export function checkDailyStreak() {
   if (s.lastActiveDate !== yesterday && s.lastActiveDate) {
     if (s.shieldCount > 0) {
       s.shieldCount -= 1;
-      addLog('🛡️休息护盾生效，抵御断签，连续天数保留', 0);
+      addLog(t('🛡️休息护盾生效，抵御断签，连续天数保留', '🛡️ Rest Shield activated — the missed day is guarded, streak kept'), 0);
     } else {
       if (s.streak > 0) s.streakAfterBreak = true;
       s.streak = 0;
@@ -130,10 +131,10 @@ export function recordDailyCheckin() {
     s.streak++;
     if (Math.floor(s.streak / 7) > Math.floor(oldStreak / 7)) {
       s.shieldCount += 1;
-      addLog('🛡️获得一枚休息护盾！断签时自动保护连续天数', 0);
-      ui_ref.toast('🛡️获得休息护盾！可以抵御一次断签', 'success');
+      addLog(t('🛡️获得一枚休息护盾！断签时自动保护连续天数', '🛡️ A Rest Shield is yours! It auto-guards your streak if a day slips'), 0);
+      ui_ref.toast(t('🛡️获得休息护盾！可以抵御一次断签', '🛡️ Rest Shield earned! It guards one missed day'), 'success');
     }
-    addLog('🔥 每日打卡成功', 5);
+    addLog(t('🔥 每日打卡成功', '🔥 Daily check-in complete!'), 5);
     addXP(5); addGold(2);
     saveState();
   }
@@ -160,21 +161,21 @@ export function isTaskGiveUpToday(taskId, today = todayKey()) {
 export function completeTask(taskId, ui) {
   const s = getState();
   const today = todayKey();
-  if (isTaskDoneToday(taskId, today)) { ui.toast('今日已经处理过该任务，明天可以再次挑战~', 'info'); return; }
+  if (isTaskDoneToday(taskId, today)) { ui.toast(t('今日已经处理过该任务，明天可以再次挑战~', 'You\'ve already done this quest today — a fresh challenge awaits tomorrow~'), 'info'); return; }
   const task = findTask(taskId);
   if (!task) return;
   let mult = 1;
   const ak = CAT_ATTR[task.cat];
   if (ak) mult += attrValue(ak, s) * 0.02;
   let finalXP = Math.floor(task.xp * mult);
-  if ((s.xpBoost || 0) > 0) { s.xpBoost--; finalXP *= 2; addLog('⚡ 双倍经验卡生效！', finalXP); }
+  if ((s.xpBoost || 0) > 0) { s.xpBoost--; finalXP *= 2; addLog(t('⚡ 双倍经验卡生效！', '⚡ Double XP Card activated!'), finalXP); }
   const finalGold = Math.floor(task.gold * mult);
   if (!s.taskCompletions[taskId]) s.taskCompletions[taskId] = [];
   s.taskCompletions[taskId].push(today);
   s.totalCompleted++;
   s.catCompleted[task.cat] = (s.catCompleted[task.cat] || 0) + 1;
   const dd = rollDaily(); if (!dd.cats) dd.cats = {}; dd.cats[task.cat] = (dd.cats[task.cat] || 0) + 1;
-  addLog(`✅ 完成: ${task.name}`, finalXP);
+  addLog(t(`✅ 完成: ${task.name}`, `✅ Completed: ${task.name}`), finalXP);
   addXP(finalXP); addGold(finalGold);
   ui.showCompletionEffect();
   recordDailyCheckin();
@@ -187,15 +188,15 @@ export function partCompleteTask(taskId, ui) {
   const today = todayKey();
   const task = findTask(taskId);
   if (!task) return;
-  if (isTaskDoneToday(taskId, today)) { ui.toast('今日已经完成过该任务', 'info'); return; }
-  if (isTaskPartDoneToday(taskId, today)) { ui.toast('今日已经标记过部分完成', 'info'); return; }
+  if (isTaskDoneToday(taskId, today)) { ui.toast(t('今日已经完成过该任务', 'You\'ve already completed this quest today'), 'info'); return; }
+  if (isTaskPartDoneToday(taskId, today)) { ui.toast(t('今日已经标记过部分完成', 'You\'ve already marked a partial completion today'), 'info'); return; }
   if (!s.taskPartDone[taskId]) s.taskPartDone[taskId] = [];
   s.taskPartDone[taskId].push(today);
   const halfXp = Math.floor(task.xp * 0.5);
   const halfGold = Math.floor(task.gold * 0.5);
   addXP(halfXp); addGold(halfGold);
-  addLog(`🔸部分完成：${task.name}`, halfXp);
-  ui.toast('认可你的部分努力，获得一半奖励✨', 'success');
+  addLog(t(`🔸部分完成：${task.name}`, `🔸 Partial: ${task.name}`), halfXp);
+  ui.toast(t('认可你的部分努力，获得一半奖励✨', 'Your partial effort counts — half the reward is yours ✨'), 'success');
   saveState(); ui.renderTasks(); ui.updateAll();
 }
 
@@ -204,11 +205,11 @@ export function giveUpTask(taskId, ui) {
   const today = todayKey();
   const task = findTask(taskId);
   if (!task) return;
-  if (isTaskGiveUpToday(taskId, today)) { ui.toast('今日已经标记为放弃', 'info'); return; }
+  if (isTaskGiveUpToday(taskId, today)) { ui.toast(t('今日已经标记为放弃', 'You\'ve already marked this as given up today'), 'info'); return; }
   if (!s.taskGiveUp[taskId]) s.taskGiveUp[taskId] = [];
   s.taskGiveUp[taskId].push(today);
-  addLog(`🔹主动放弃任务：${task.name}，允许自己休息`, 0);
-  ui.toast('允许自己休息，放弃不等于失败🤍', 'info');
+  addLog(t(`🔹主动放弃任务：${task.name}，允许自己休息`, `🔹 Chose to give up: ${task.name} — rest is allowed`), 0);
+  ui.toast(t('允许自己休息，放弃不等于失败🤍', 'Rest is allowed — giving up isn\'t failing 🤍'), 'info');
   saveState(); ui.renderTasks(); ui.updateAll();
 }
 
@@ -222,18 +223,18 @@ export function resetTaskCompletion(taskId, ui) {
     }
   }
   delete s.taskCount[taskId];
-  saveState(); ui.renderTasks(); ui.toast('任务已重置', 'info');
+  saveState(); ui.renderTasks(); ui.toast(t('任务已重置', 'Quest reset'), 'info');
 }
 
 export function deleteTask(taskId, ui) {
   const s = getState();
   s.tasks = s.tasks.filter(t => t.id !== taskId);
-  saveState(); ui.renderTasks(); ui.toast('任务已删除', 'info');
+  saveState(); ui.renderTasks(); ui.toast(t('任务已删除', 'Quest deleted'), 'info');
 }
 
 export function createCustomTask(data, ui) {
   const s = getState();
-  if (!data.name) { ui.toast('请输入任务名称', 'warning'); return false; }
+  if (!data.name) { ui.toast(t('请输入任务名称', 'Please enter a quest name'), 'warning'); return false; }
   const diffXP = { easy: 15, medium: 30, hard: 50, legendary: 80 };
   const diffGold = { easy: 5, medium: 10, hard: 15, legendary: 25 };
   const task = {
@@ -244,7 +245,7 @@ export function createCustomTask(data, ui) {
     repeatable: data.type !== 'once', custom: true, createdAt: Date.now(),
   };
   s.tasks.push(task); s.customCreated++;
-  addXP(2); addLog(`✨ 创建自定义任务: ${task.name}`, 2);
+  addXP(2); addLog(t(`✨ 创建自定义任务: ${task.name}`, `✨ Created custom quest: ${task.name}`), 2);
   saveState(); checkBadges(ui);
   return true;
 }
@@ -260,14 +261,14 @@ export function checkBadges(ui) {
           s.earnedBadges.push(badge.id);
           if (!s.badgeDates) s.badgeDates = {};
           s.badgeDates[badge.id] = todayKey();
-          newBadges.push(badge); addLog(`🏅 获得勋章: ${badge.name}`, 20);
+          newBadges.push(badge); addLog(t(`🏅 获得勋章: ${badge.name}`, `🏅 Badge earned: ${badge.name}`), 20);
         }
       } catch (e) { /* 配置错误不致命 */ }
     }
   }
   if (newBadges.length > 0) {
     saveState();
-    newBadges.forEach((b, i) => setTimeout(() => ui.toast(`🏅 勋章点亮：${b.name}`, 'badge'), 500 * (i + 1)));
+    newBadges.forEach((b, i) => setTimeout(() => ui.toast(t(`🏅 勋章点亮：${b.name}`, `🏅 Badge lit: ${b.name}`), 'badge'), 500 * (i + 1)));
   }
   return newBadges;
 }
@@ -297,18 +298,18 @@ function applyReward(reward) {
   const s = getState();
   const a = reward.apply;
   switch (a.type) {
-    case 'xp': addXP(a.amount); return `获得${a.amount}点经验值`;
-    case 'petGrow': s.petGrowBonus = (s.petGrowBonus || 0) + a.amount; saveState(); return `🍪 滋养零食: 宠物成长进度+${a.amount}天`;
-    case 'xpBoost': s.xpBoost = (s.xpBoost || 0) + a.amount; saveState(); return `⚡ 双倍经验卡×${a.amount}: 完成任务时经验翻倍`;
-    case 'goldRefund': s.gold += a.amount; saveState(); return `返还${a.amount}金币`;
+    case 'xp': addXP(a.amount); return t(`获得${a.amount}点经验值`, `Earned ${a.amount} XP`);
+    case 'petGrow': s.petGrowBonus = (s.petGrowBonus || 0) + a.amount; saveState(); return t(`🍪 滋养零食: 宠物成长进度+${a.amount}天`, `🍪 Nourishing Treat: pet growth +${a.amount} days`);
+    case 'xpBoost': s.xpBoost = (s.xpBoost || 0) + a.amount; saveState(); return t(`⚡ 双倍经验卡×${a.amount}: 完成任务时经验翻倍`, `⚡ Double XP Card ×${a.amount}: quests pay double XP`);
+    case 'goldRefund': s.gold += a.amount; saveState(); return t(`返还${a.amount}金币`, `${a.amount} gold refunded`);
     case 'fixStreak':
       if (s.streakAfterBreak || s.streak === 0) { s.streakAfterBreak = false; s.streak = Math.max(1, s.streak); }
-      saveState(); return '已修复断签记录';
-    case 'levelUp': s.level += 1; saveState(); ui_ref.showLevelUp(s.level); return '角色等级直接提升1级';
+      saveState(); return t('已修复断签记录', 'Broken streak record repaired');
+    case 'levelUp': s.level += 1; saveState(); ui_ref.showLevelUp(s.level); return t('角色等级直接提升1级', 'Gains a Level instantly (+1)');
     // 退役奖励(属性不可购买): 旧存档/旧自定义宝箱折算金币兜底
-    case 'attrPoint': s.gold += a.amount * 20; saveState(); return '宝箱奖励已改版, 折算为金币返还';
-    case 'allAttr': s.gold += a.amount * 50; saveState(); return '宝箱奖励已改版, 折算为金币返还';
-    default: return '无效果';
+    case 'attrPoint': s.gold += a.amount * 20; saveState(); return t('宝箱奖励已改版, 折算为金币返还', 'Chest rewards were reworked — refunded as gold instead');
+    case 'allAttr': s.gold += a.amount * 50; saveState(); return t('宝箱奖励已改版, 折算为金币返还', 'Chest rewards were reworked — refunded as gold instead');
+    default: return t('无效果', 'No effect');
   }
 }
 
@@ -316,7 +317,7 @@ export function openChest(chestId, ui) {
   const s = getState();
   const chest = allChests().find(c => c.id === chestId);
   if (!chest) return null;
-  if (!canOpenChest(chest)) { ui.toast('金币暂时不够，继续积累，再来兑换这份奖励吧。', 'warning'); return null; }
+  if (!canOpenChest(chest)) { ui.toast(t('金币暂时不够，继续积累，再来兑换这份奖励吧。', 'Not quite enough gold yet — keep saving up, and this reward will be yours.'), 'warning'); return null; }
   s.gold -= chest.cost;
   if (!s.shopRecord[chest.id]) s.shopRecord[chest.id] = {};
   s.shopRecord[chest.id][todayKey()] = (s.shopRecord[chest.id][todayKey()] || 0) + 1;
@@ -325,13 +326,13 @@ export function openChest(chestId, ui) {
   if (chest.isCustom) {
     resultTitle = chest.name;
     resultDesc = chest.customRewardText || chest.desc;
-    addLog(`🎁开启自定义宝箱【${chest.name}】`, 0);
+    addLog(t(`🎁开启自定义宝箱【${chest.name}】`, `🎁 Opened custom chest: ${chest.name}`), 0);
   } else {
     const reward = chest.rewards[Math.floor(Math.random() * chest.rewards.length)];
     const actual = applyReward(reward);
     resultTitle = reward.title;
-    resultDesc = `${reward.desc}\n【实际获得】：${actual}`;
-    addLog(`🎁开启${chest.name}：${reward.title}`, 0);
+    resultDesc = t(`${reward.desc}\n【实际获得】：${actual}`, `${reward.desc}\n[What you actually got] ${actual}`);
+    addLog(t(`🎁开启${chest.name}：${reward.title}`, `🎁 Opened ${chest.name}: ${reward.title}`), 0);
   }
   saveState();
   return { title: resultTitle, desc: resultDesc };
@@ -339,9 +340,9 @@ export function openChest(chestId, ui) {
 
 export function saveCustomChest(data, ui) {
   const s = getState();
-  if (!data.name) { ui.toast('请填写宝箱名称', 'warning'); return false; }
-  if (!data.cost || data.cost <= 0) { ui.toast('请输入有效的金币消耗', 'warning'); return false; }
-  if (!data.rewardText) { ui.toast('请填写奖励描述', 'warning'); return false; }
+  if (!data.name) { ui.toast(t('请填写宝箱名称', 'Please name the chest'), 'warning'); return false; }
+  if (!data.cost || data.cost <= 0) { ui.toast(t('请输入有效的金币消耗', 'Please enter a valid gold cost'), 'warning'); return false; }
+  if (!data.rewardText) { ui.toast(t('请填写奖励描述', 'Please add a reward description'), 'warning'); return false; }
   s.customChests.push({
     id: 'chest_custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
     icon: data.emoji || '🎁', name: data.name, cost: data.cost, desc: data.rewardText,
@@ -374,15 +375,15 @@ export function getDailyWisdom() {
 
 export function getCharacterTitle() {
   const lvl = getState().level;
-  if (lvl >= 100) return '传说之境 · 永恒之星';
-  if (lvl >= 75) return '大师级 · 传奇英雄';
-  if (lvl >= 50) return '专家级 · 行业大师';
-  if (lvl >= 40) return '高级 · 精英冒险者';
-  if (lvl >= 30) return '中级 · 资深战士';
-  if (lvl >= 20) return '中级 · 进阶勇者';
-  if (lvl >= 15) return '初级 · 熟练冒险者';
-  if (lvl >= 10) return '初级 · 成长勇者';
-  return '新手 · 旅程开始';
+  if (lvl >= 100) return t('传说之境 · 永恒之星', 'Mythic Realm · Eternal Star');
+  if (lvl >= 75) return t('大师级 · 传奇英雄', 'Master · Legendary Hero');
+  if (lvl >= 50) return t('专家级 · 行业大师', 'Expert · Industry Master');
+  if (lvl >= 40) return t('高级 · 精英冒险者', 'Advanced · Elite Adventurer');
+  if (lvl >= 30) return t('中级 · 资深战士', 'Journeyman · Veteran Warrior');
+  if (lvl >= 20) return t('中级 · 进阶勇者', 'Journeyman · Rising Hero');
+  if (lvl >= 15) return t('初级 · 熟练冒险者', 'Novice · Seasoned Adventurer');
+  if (lvl >= 10) return t('初级 · 成长勇者', 'Novice · Growing Hero');
+  return t('新手 · 旅程开始', 'Novice · Journey Begins');
 }
 
 // main.js 注入，避免循环依赖

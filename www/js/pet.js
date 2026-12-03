@@ -1,30 +1,31 @@
+import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
 import { attrValue, ATTRIBUTES } from './data.js';
 
 export const PALETTES = [
-  { cn: '薄荷', body: '#7fb069', dark: '#5d8a4b', light: '#a8d08d' },
-  { cn: '奶油', body: '#f2cc8f', dark: '#cfa35f', light: '#f8e3b5' },
-  { cn: '蜜桃', body: '#e8a598', dark: '#c97b63', light: '#f3c6bc' },
-  { cn: '晴空', body: '#8fb8c9', dark: '#6b95a8', light: '#bcd8e3' },
-  { cn: '丁香', body: '#9b8ec4', dark: '#7a6d9e', light: '#c0b6dd' },
-  { cn: '可可', body: '#a98467', dark: '#86654b', light: '#c9a888' },
+  { cn: tl('薄荷', 'Mint'), body: '#7fb069', dark: '#5d8a4b', light: '#a8d08d' },
+  { cn: tl('奶油', 'Cream'), body: '#f2cc8f', dark: '#cfa35f', light: '#f8e3b5' },
+  { cn: tl('蜜桃', 'Peach'), body: '#e8a598', dark: '#c97b63', light: '#f3c6bc' },
+  { cn: tl('晴空', 'Sky'), body: '#8fb8c9', dark: '#6b95a8', light: '#bcd8e3' },
+  { cn: tl('丁香', 'Lilac'), body: '#9b8ec4', dark: '#7a6d9e', light: '#c0b6dd' },
+  { cn: tl('可可', 'Cocoa'), body: '#a98467', dark: '#86654b', light: '#c9a888' },
 ];
 export const BODIES = [
-  { key: 'slime', cn: '波波' }, { key: 'chick', cn: '咕咕' }, { key: 'cat', cn: '团团' },
-  { key: 'hamster', cn: '球球' }, { key: 'rabbit', cn: '月月' }, { key: 'fox', cn: '火火' },
-  { key: 'penguin', cn: '豆豆' }, { key: 'dino', cn: '龙龙' }, { key: 'frog', cn: '呱呱' },
-  { key: 'mushroom', cn: '朵朵' }, { key: 'ghost', cn: '幽幽' }, { key: 'puffer', cn: '虫虫' },
-  { key: 'star', cn: '闪闪' }, { key: 'cactus', cn: '刺刺' }, { key: 'robot', cn: '钉钉' },
-  { key: 'astronaut', cn: '宇宇' }, { key: 'axolotl', cn: '芽芽' }, { key: 'panda', cn: '竹竹' },
-  { key: 'snowman', cn: '彬彬' }, { key: 'fire', cn: '灵灵' }, { key: 'ninja', cn: '影影' },
-  { key: 'capybara', cn: '噜噜' }, { key: 'shiba', cn: '旺旺' },
+  { key: 'slime', cn: tl('波波', 'Bloop') }, { key: 'chick', cn: tl('咕咕', 'Peep') }, { key: 'cat', cn: tl('团团', 'Miso') },
+  { key: 'hamster', cn: tl('球球', 'Pom') }, { key: 'rabbit', cn: tl('月月', 'Luna') }, { key: 'fox', cn: tl('火火', 'Ember') },
+  { key: 'penguin', cn: tl('豆豆', 'Pip') }, { key: 'dino', cn: tl('龙龙', 'Rory') }, { key: 'frog', cn: tl('呱呱', 'Ribbit') },
+  { key: 'mushroom', cn: tl('朵朵', 'Puff') }, { key: 'ghost', cn: tl('幽幽', 'Boo') }, { key: 'puffer', cn: tl('虫虫', 'Pudge') },
+  { key: 'star', cn: tl('闪闪', 'Twinkle') }, { key: 'cactus', cn: tl('刺刺', 'Spike') }, { key: 'robot', cn: tl('钉钉', 'Beep') },
+  { key: 'astronaut', cn: tl('宇宇', 'Cosmo') }, { key: 'axolotl', cn: tl('芽芽', 'Sprig') }, { key: 'panda', cn: tl('竹竹', 'Bao') },
+  { key: 'snowman', cn: tl('彬彬', 'Snow') }, { key: 'fire', cn: tl('灵灵', 'Spark') }, { key: 'ninja', cn: tl('影影', 'Shadow') },
+  { key: 'capybara', cn: tl('噜噜', 'Yuzu') }, { key: 'shiba', cn: tl('旺旺', 'Wag') },
 ];
 const OUTLINE = '#5b4a42';
 const EYE = '#3f3a38';
 const ACC = { // 主属性配件
-  STR: { cn: '运动发带' }, INT: { cn: '圆框眼镜' }, WIL: { cn: '勇气之星' },
-  CHA: { cn: '蝴蝶结' }, FOC: { cn: '耳机' }, CRE: { cn: '画家贝雷帽' },
+  STR: { cn: tl('运动发带', 'Sweatband') }, INT: { cn: tl('圆框眼镜', 'Round Glasses') }, WIL: { cn: tl('勇气之星', 'Brave Star') },
+  CHA: { cn: tl('蝴蝶结', 'Ribbon Bow') }, FOC: { cn: tl('耳机', 'Headphones') }, CRE: { cn: tl('画家贝雷帽', 'Artist Beret') },
 };
 
 function mulberry32(a) {
@@ -38,11 +39,11 @@ function mulberry32(a) {
 
 // 稀有度: 蛋期即由种子决定, 孵化时揭晓; 只影响外观与揭晓惊喜, 不影响成长数值
 const RARITY = [
-  { key: 'n', code: 'N', label: '普通', stars: 0, col: '' },
-  { key: 'r', code: 'R', label: '稀有', stars: 1, col: '#6b95a8' },
-  { key: 'sr', code: 'SR', label: '超稀有', stars: 2, col: '#9b8ec4' },
-  { key: 'ssr', code: 'SSR', label: '特级稀有', stars: 3, col: '#c9992e' },
-  { key: 'ur', code: 'UR', label: '梦幻', stars: 4, col: '#e2574c' },
+  { key: 'n', code: 'N', label: tl('普通', 'Common'), stars: 0, col: '' },
+  { key: 'r', code: 'R', label: tl('稀有', 'Rare'), stars: 1, col: '#6b95a8' },
+  { key: 'sr', code: 'SR', label: tl('超稀有', 'Super Rare'), stars: 2, col: '#9b8ec4' },
+  { key: 'ssr', code: 'SSR', label: tl('特级稀有', 'Ultra Rare'), stars: 3, col: '#c9992e' },
+  { key: 'ur', code: 'UR', label: tl('梦幻', 'Mythic'), stars: 4, col: '#e2574c' },
 ];
 export function petRarity(seed = getState().petSeed) {
   const r = mulberry32((seed ^ 0x9E3779B9) | 0)() % 1000; // 千分位: N60/R24/SR11/SSR4/UR0.5
@@ -63,17 +64,17 @@ export function petGenome() {
 }
 
 export function petStage(s = getState()) {
-  if (typeof location !== 'undefined' && /[?&]hatchdemo/.test(location.search)) return { key: 'baby', label: '幼年', days: 4, next: 15 }; // 破壳动画演示
+  if (typeof location !== 'undefined' && /[?&]hatchdemo/.test(location.search)) return { key: 'baby', label: tl('幼年', 'Baby'), days: 4, next: 15 }; // 破壳动画演示
   if (typeof location !== 'undefined' && location.search.indexOf('eggdemo') >= 0) {
     const m = location.search.match(/eggdemo=(\d+)/);
     const d = m ? Math.min(3, Math.max(1, +m[1])) : 1; // ?eggdemo=1/2/3 看第1/2/3天蛋壳
-    return { key: 'egg', label: '蛋', days: d, next: 4 }; // 演示态, 不改存档
+    return { key: 'egg', label: tl('蛋', 'Egg'), days: d, next: 4 }; // 演示态, 不改存档
   }
   const days = Object.keys(s.dailyCheckins || {}).length + (s.petGrowBonus || 0); // 滋养零食可加速
-  if (days <= 3) return { key: 'egg', label: '蛋', days, next: 4 };
-  if (days <= 14) return { key: 'baby', label: '幼年', days, next: 15 };
-  if (days <= 49) return { key: 'teen', label: '青年', days, next: 50 };
-  return { key: 'adult', label: '成年', days, next: null };
+  if (days <= 3) return { key: 'egg', label: tl('蛋', 'Egg'), days, next: 4 };
+  if (days <= 14) return { key: 'baby', label: tl('幼年', 'Baby'), days, next: 15 };
+  if (days <= 49) return { key: 'teen', label: tl('青年', 'Teen'), days, next: 50 };
+  return { key: 'adult', label: tl('成年', 'Adult'), days, next: null };
 }
 
 export function topAttrs(s = getState(), n = 2) {
@@ -100,21 +101,21 @@ export function petPose(s = getState()) {
 }
 
 export function petStatusText(gen, stage, pose, s) {
-  if ((s.xpBoost || 0) > 0 && stage.key !== 'egg') return `⚡ 双倍经验卡×${s.xpBoost} 生效中——去完成任务！`;
+  if ((s.xpBoost || 0) > 0 && stage.key !== 'egg') return tl(`⚡ 双倍经验卡×${s.xpBoost} 生效中——去完成任务！`, `⚡ Double XP ×${s.xpBoost} active — go finish a task!`);
   if (stage.key === 'egg') {
-    if (gen.rarity.stars >= 2) return '一颗蛋……感觉来头不简单？（稀有度孵化见分晓）';
-    return '一颗蛋。你每天的努力，都在让它靠近破壳。';
+    if (gen.rarity.stars >= 2) return tl('一颗蛋……感觉来头不简单？（稀有度孵化见分晓）', 'An egg… something special inside? (Rarity revealed at hatch!)');
+    return tl('一颗蛋。你每天的努力，都在让它靠近破壳。', 'An egg. Your daily effort is bringing it closer to hatching.');
   }
   const POSE = {
-    sun: '在晒太阳——今天还没开始也没关系，太阳不催人。',
-    doze: '打盹中。你回来时它会第一个醒来。',
-    sleep: '睡着了。明天见。',
-    happy: '蹦蹦跳跳，今天的你让它很开心。',
-    stretch: '在跟着你做拉伸！呼吸要慢。',
-    read: '捧着一本书，和你一起进步。',
-    paint: '在涂鸦，画的全是你完成的任务。',
-    zen: '闭眼打坐，和你一样稳。',
-    eat: '开饭啦！完成任务的自己值得好饭。',
+    sun: tl('在晒太阳——今天还没开始也没关系，太阳不催人。', 'Sunbathing — no rush. The sun never hurries.'),
+    doze: tl('打盹中。你回来时它会第一个醒来。', 'Dozing. First to wake when you are back.'),
+    sleep: tl('睡着了。明天见。', 'Fast asleep. See you tomorrow.'),
+    happy: tl('蹦蹦跳跳，今天的你让它很开心。', 'Hop hop — today with you is happy.'),
+    stretch: tl('在跟着你做拉伸！呼吸要慢。', 'Stretching along with you! Slow breaths.'),
+    read: tl('捧着一本书，和你一起进步。', 'Reading a book, growing with you.'),
+    paint: tl('在涂鸦，画的全是你完成的任务。', 'Doodling all your finished tasks!'),
+    zen: tl('闭眼打坐，和你一样稳。', 'Eyes closed, zen — steady like you.'),
+    eat: tl('开饭啦！完成任务的自己值得好饭。', 'Dinner time! Doers deserve a good meal.'),
   };
   let t = POSE[pose] || POSE.happy;
   return t;
@@ -125,7 +126,7 @@ export function petTags(s, gen) {
   if (petStage(s).key === 'egg') return [];
   const lvl = petUnlockLevel(s);
   const moves = (1 + (lvl >= 2) + (lvl >= 4)) + (2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5)) + 3; // 专属动作+表情+3个时段动作
-  const tags = [petPersonality(gen.body.key).cn, `已解锁 ${moves} 种 · 越养越多`];
+  const tags = [petPersonality(gen.body.key).cn, tl(`已解锁 ${moves} 种 · 越养越多`, `${moves} moves unlocked · more to come`)];
   const tr = petTraits(s); // 签名特性提示, 让用户知道宠物为什么变了样
   if (tr.length) tags.push(TRAIT_CN[tr[0]]);
   return tags;
@@ -523,7 +524,7 @@ function drawAcc(px, key, cx, cy, rx, ry, pal) {
 }
 
 // ---------- 成长特性(2026-12): 主属性≥14且青年+ → 独一无二的签名特征, 不同用户宠物差异化 ----------
-export const TRAIT_CN = { STR: '💪 肌肉臂', INT: '🧠 智慧光环', WIL: '🏅 毅力勋章', CHA: '🌈 魅力彩虹', FOC: '🎯 专注靶心', CRE: '🌱 创意芽' };
+export const TRAIT_CN = { STR: tl('💪 肌肉臂', '💪 Muscle Arms'), INT: tl('🧠 智慧光环', '🧠 Wisdom Halo'), WIL: tl('🏅 毅力勋章', '🏅 Grit Medal'), CHA: tl('🌈 魅力彩虹', '🌈 Charm Rainbow'), FOC: tl('🎯 专注靶心', '🎯 Focus Bullseye'), CRE: tl('🌱 创意芽', '🌱 Idea Sprout') };
 export function petTraits(s = getState()) { // 返回签名特性 key 数组(至多2)
   const dm = typeof location !== 'undefined' && /traitdemo=(\w+)/.exec(location.search);
   if (dm && TRAIT_CN[dm[1]]) return [dm[1]]; // ?traitdemo=STR 演示钩子
@@ -671,29 +672,29 @@ export function renderPetScene(canvas, info) {
 
 // ---------- 性格库: 每种宠物表情池/小动作/被戳反应都不同, 避免趋同 ----------
 const PERSO = {
-  slime:  { cn: '呆萌', faces: ['open', 'wavy', 'closed', 'surprise', 'star'],      bits: ['wobble', 'melt', 'spin'],      poke: ['surprise', 'happy'], words: ['咕噜……我在慢慢晃, 不着急。', '变形成功! 今天的我又是新的形状。'] },
-  chick:  { cn: '活泼', faces: ['open', 'happy', 'laugh', 'wink', 'heart'],         bits: ['hop3', 'peck', 'sing'],       poke: ['laugh', 'happy'],  words: ['叽叽! 你来啦! 叽叽叽!', '啄了一下你的影子, 影子没跑。'] },
-  cat:    { cn: '傲娇', faces: ['smug', 'closed', 'wink', 'side', 'cool'],          bits: ['groom', 'flick', 'stare'],    poke: ['angry', 'smug'],   words: ['哼, 让你摸了一下, 下不为例。', '才没有在等你, 只是这里晒太阳舒服。'] },
-  hamster: { cn: '吃货', faces: ['open', 'happy', 'wavy', 'surprise', 'heart'],     bits: ['cheek', 'sniff', 'dig'],      poke: ['surprise', 'wavy'], words: ['腮帮子鼓鼓的, 都是你的功劳。', '藏好的零食……先不告诉你放哪了。'] },
-  rabbit: { cn: '胆小', faces: ['open', 'surprise', 'happy', 'wink', 'cry'],        bits: ['eartwitch', 'hop', 'freeze'], poke: ['surprise', 'cry'], words: ['耳朵转了一下, 是新任务的声音!', '别声张, 我胆子小, 但我会努力。'] },
-  fox:    { cn: '机灵', faces: ['wink', 'smug', 'happy', 'side', 'star'],           bits: ['sneaky', 'stare', 'tailpounce'], poke: ['smug', 'wink'],  words: ['嘿嘿, 我猜你今天要完成任务。', '我的小脑袋转得比你快哦。'] },
-  penguin: { cn: '沉稳', faces: ['closed', 'smug', 'cool', 'open', 'star'],         bits: ['waddle', 'slide', 'stand'],   poke: ['cool', 'smug'],    words: ['一步一步, 企鹅从不着急。', '滑倒了也没关系, 站起来继续走。'] },
-  dino:   { cn: '热血', faces: ['open', 'laugh', 'angry', 'wavy', 'star'],          bits: ['stomp', 'charge', 'flex'],    poke: ['angry', 'laugh'],  words: ['嗷!! 今天也要全力冲刺!!', '摔倒是战斗的一部分, 爬起来!'] },
-  frog:   { cn: '活泼', faces: ['open', 'happy', 'laugh', 'surprise', 'heart'],    bits: ['hop', 'sing', 'freeze'],      poke: ['laugh', 'heart'],  words: ['呱呱叫, 是开心的声音。', '雨后的世界适合做新事。'] },
-  mushroom: { cn: '慵懒', faces: ['closed', 'wavy', 'happy', 'open', 'heart'],              bits: ['yawn', 'drowsy', 'wobble'],  poke: ['wavy', 'happy'],  words: ['戴上帽子, 今天也是慢慢长的一天。', '伞盖下面很凉快, 进来坐会儿?'] },
-  ghost:  { cn: '神秘', faces: ['wavy', 'star', 'surprise', 'happy', 'closed'],     bits: ['sneaky', 'freeze', 'spin'],    poke: ['surprise', 'wavy'], words: ['呼呼~ 我从你身后飘过来了。', '穿模不疼, 你的任务也不疼, 去吧。'] },
-  puffer: { cn: '慢性子', faces: ['open', 'happy', 'wavy', 'closed', 'heart'],      bits: ['sniff', 'yawn', 'content'],    poke: ['surprise', 'closed'], words: ['气鼓鼓, 是我保护自己的方式。', '慢一点没关系, 谁也别催我。'] },
-  star:   { cn: '元气', faces: ['star', 'happy', 'laugh', 'wink', 'heart'],         bits: ['sing', 'spin', 'hop3'],        poke: ['laugh', 'star'],  words: ['今天也要闪闪发光呀!', '我离天空很近, 离你的任务也不远。'] },
-  cactus: { cn: '坚韧', faces: ['smug', 'cool', 'closed', 'open', 'star'],          bits: ['stand', 'flex', 'stare'],      poke: ['smug', 'cool'],   words: ['很久没浇水也很精神, 这就是韧性。', '抱我可以, 轻一点, 扎。'] },
-  robot:  { cn: '可靠', faces: ['cool', 'open', 'happy', 'star', 'closed'],         bits: ['juggle', 'flex', 'stand'],     poke: ['cool', 'happy'],  words: ['任务输入完成, 执行率由你决定。', '我的电量 = 你今天完成的进度。'] },
-  astronaut: { cn: '好奇', faces: ['star', 'surprise', 'happy', 'open', 'cool'],    bits: ['spin', 'freeze', 'sing'],      poke: ['surprise', 'star'], words: ['我的重力 = 你的自律程度。', '最远的距离, 是还没开始的那一步。'] },
-  axolotl: { cn: '软萌', faces: ['happy', 'open', 'wink', 'heart', 'surprise'],   bits: ['stand', 'cheek', 'sing'],      poke: ['happy', 'heart'], words: ['外鳃一鼓一鼓, 就是开心了。', '慢慢游, 也能到想去的地方。'] },
-  panda:  { cn: '温和', faces: ['closed', 'happy', 'cool', 'open', 'heart'],         bits: ['stand', 'cheek', 'drowsy'],    poke: ['happy', 'closed'], words: ['竹子只吃最好的那一根。', '慢慢抱紧你, 不松手。'] },
-  snowman: { cn: '冷静', faces: ['closed', 'cool', 'happy', 'open', 'heart'],       bits: ['stand', 'yawn', 'content'],    poke: ['cool', 'happy'],  words: ['外面冷, 里面是甜的。', '我每天融化一点点, 趁现在把事做完。'] },
-  fire:   { cn: '热情', faces: ['laugh', 'star', 'open', 'happy', 'surprise'],       bits: ['spin', 'sing', 'hop3'],        poke: ['star', 'laugh'],  words: ['动起来, 我就烧得旺。', '别碰我, 但可以靠近取个暖。'] },
-  ninja:  { cn: '沉默', faces: ['cool', 'closed', 'side', 'smug', 'open'],          bits: ['sneaky', 'freeze', 'stare'],   poke: ['smug', 'cool'],   words: ['嘘... 任务已经被悄悄完成。', '影子的速度, 取决于你的执行力。'] },
-  capybara: { cn: '淡定', faces: ['closed', 'content', 'happy', 'open', 'heart'],   bits: ['stand', 'drowsy', 'melt'],     poke: ['content', 'happy'], words: ['橘子顶在头上, 什么都不急。', '大家都喜欢挨着我坐。'] },
-  shiba:    { cn: '热情', faces: ['happy', 'laugh', 'open', 'smug', 'heart'],       bits: ['hop', 'wobble', 'dig'],        poke: ['laugh', 'happy'],  words: ['尾巴圈就是一个笑脸。', '今天也要和你一起冲!'] },
+  slime:  { cn: tl('呆萌', 'Goofy'), faces: ['open', 'wavy', 'closed', 'surprise', 'star'],      bits: ['wobble', 'melt', 'spin'],      poke: ['surprise', 'happy'], words: [tl('咕噜……我在慢慢晃, 不着急。', 'Gurgle… swaying slow, no rush.'), tl('变形成功! 今天的我又是新的形状。', 'New shape today! Ta-da!')] },
+  chick:  { cn: tl('活泼', 'Peppy'), faces: ['open', 'happy', 'laugh', 'wink', 'heart'],         bits: ['hop3', 'peck', 'sing'],       poke: ['laugh', 'happy'],  words: [tl('叽叽! 你来啦! 叽叽叽!', 'Peep! You are here! Peep peep!'), tl('啄了一下你的影子, 影子没跑。', 'Pecked your shadow. It stayed!')] },
+  cat:    { cn: tl('傲娇', 'Sassy'), faces: ['smug', 'closed', 'wink', 'side', 'cool'],          bits: ['groom', 'flick', 'stare'],    poke: ['angry', 'smug'],   words: [tl('哼, 让你摸了一下, 下不为例。', 'Hmph. One pet. Do not push it.'), tl('才没有在等你, 只是这里晒太阳舒服。', 'Not waiting — the sun is just nice here.')] },
+  hamster: { cn: tl('吃货', 'Foodie'), faces: ['open', 'happy', 'wavy', 'surprise', 'heart'],     bits: ['cheek', 'sniff', 'dig'],      poke: ['surprise', 'wavy'], words: [tl('腮帮子鼓鼓的, 都是你的功劳。', 'Cheeks so full — all your doing!'), tl('藏好的零食……先不告诉你放哪了。', 'Snacks hidden… not saying where!')] },
+  rabbit: { cn: tl('胆小', 'Shy'), faces: ['open', 'surprise', 'happy', 'wink', 'cry'],        bits: ['eartwitch', 'hop', 'freeze'], poke: ['surprise', 'cry'], words: [tl('耳朵转了一下, 是新任务的声音!', 'Ears swiveled — new task sounds!'), tl('别声张, 我胆子小, 但我会努力。', 'Keep it quiet — shy, but I try hard.')] },
+  fox:    { cn: tl('机灵', 'Clever'), faces: ['wink', 'smug', 'happy', 'side', 'star'],           bits: ['sneaky', 'stare', 'tailpounce'], poke: ['smug', 'wink'],  words: [tl('嘿嘿, 我猜你今天要完成任务。', 'Hehe. I knew you would today.'), tl('我的小脑袋转得比你快哦。', 'My little brain outruns yours.')] },
+  penguin: { cn: tl('沉稳', 'Steady'), faces: ['closed', 'smug', 'cool', 'open', 'star'],         bits: ['waddle', 'slide', 'stand'],   poke: ['cool', 'smug'],    words: [tl('一步一步, 企鹅从不着急。', 'Step by step. Penguins never rush.'), tl('滑倒了也没关系, 站起来继续走。', 'Slipped? Up, and waddle on.')] },
+  dino:   { cn: tl('热血', 'Fiery'), faces: ['open', 'laugh', 'angry', 'wavy', 'star'],          bits: ['stomp', 'charge', 'flex'],    poke: ['angry', 'laugh'],  words: [tl('嗷!! 今天也要全力冲刺!!', 'RAWR! Full sprint today!!'), tl('摔倒是战斗的一部分, 爬起来!', 'Falling is part of battle. Get up!')] },
+  frog:   { cn: tl('活泼', 'Peppy'), faces: ['open', 'happy', 'laugh', 'surprise', 'heart'],    bits: ['hop', 'sing', 'freeze'],      poke: ['laugh', 'heart'],  words: [tl('呱呱叫, 是开心的声音。', 'Ribbits are happy sounds!'), tl('雨后的世界适合做新事。', 'After rain — perfect for new things.')] },
+  mushroom: { cn: tl('慵懒', 'Sleepy'), faces: ['closed', 'wavy', 'happy', 'open', 'heart'],              bits: ['yawn', 'drowsy', 'wobble'],  poke: ['wavy', 'happy'],  words: [tl('戴上帽子, 今天也是慢慢长的一天。', 'Hat on. Slow-growing day today.'), tl('伞盖下面很凉快, 进来坐会儿?', 'Cool under my cap. Sit a while?')] },
+  ghost:  { cn: tl('神秘', 'Mysterious'), faces: ['wavy', 'star', 'surprise', 'happy', 'closed'],     bits: ['sneaky', 'freeze', 'spin'],    poke: ['surprise', 'wavy'], words: [tl('呼呼~ 我从你身后飘过来了。', 'Woo~ I floated up behind you.'), tl('穿模不疼, 你的任务也不疼, 去吧。', 'Floating hurts not. Tasks neither. Go!')] },
+  puffer: { cn: tl('慢性子', 'Mellow'), faces: ['open', 'happy', 'wavy', 'closed', 'heart'],      bits: ['sniff', 'yawn', 'content'],    poke: ['surprise', 'closed'], words: [tl('气鼓鼓, 是我保护自己的方式。', 'Puffing up keeps me safe.'), tl('慢一点没关系, 谁也别催我。', 'Slow is fine. Nobody rush me.')] },
+  star:   { cn: tl('元气', 'Bouncy'), faces: ['star', 'happy', 'laugh', 'wink', 'heart'],         bits: ['sing', 'spin', 'hop3'],        poke: ['laugh', 'star'],  words: [tl('今天也要闪闪发光呀!', 'Gotta sparkle again today!'), tl('我离天空很近, 离你的任务也不远。', 'Close to the sky — and your tasks.')] },
+  cactus: { cn: tl('坚韧', 'Hardy'), faces: ['smug', 'cool', 'closed', 'open', 'star'],          bits: ['stand', 'flex', 'stare'],      poke: ['smug', 'cool'],   words: [tl('很久没浇水也很精神, 这就是韧性。', 'No water, still perky. That is grit!'), tl('抱我可以, 轻一点, 扎。', 'Hugs allowed — gently. Prickly!')] },
+  robot:  { cn: tl('可靠', 'Reliable'), faces: ['cool', 'open', 'happy', 'star', 'closed'],         bits: ['juggle', 'flex', 'stand'],     poke: ['cool', 'happy'],  words: [tl('任务输入完成, 执行率由你决定。', 'Task received! You do the rest.'), tl('我的电量 = 你今天完成的进度。', 'My battery = your progress today.')] },
+  astronaut: { cn: tl('好奇', 'Curious'), faces: ['star', 'surprise', 'happy', 'open', 'cool'],    bits: ['spin', 'freeze', 'sing'],      poke: ['surprise', 'star'], words: [tl('我的重力 = 你的自律程度。', 'My gravity = your self-control.'), tl('最远的距离, 是还没开始的那一步。', 'The farthest distance: not starting.')] },
+  axolotl: { cn: tl('软萌', 'Snuggly'), faces: ['happy', 'open', 'wink', 'heart', 'surprise'],   bits: ['stand', 'cheek', 'sing'],      poke: ['happy', 'heart'], words: [tl('外鳃一鼓一鼓, 就是开心了。', 'My gills wiggle — that means joy!'), tl('慢慢游, 也能到想去的地方。', 'Slow swims reach far places too.')] },
+  panda:  { cn: tl('温和', 'Gentle'), faces: ['closed', 'happy', 'cool', 'open', 'heart'],         bits: ['stand', 'cheek', 'drowsy'],    poke: ['happy', 'closed'], words: [tl('竹子只吃最好的那一根。', 'Only the best bamboo, please.'), tl('慢慢抱紧你, 不松手。', 'Slow hug, and never letting go.')] },
+  snowman: { cn: tl('冷静', 'Calm'), faces: ['closed', 'cool', 'happy', 'open', 'heart'],       bits: ['stand', 'yawn', 'content'],    poke: ['cool', 'happy'],  words: [tl('外面冷, 里面是甜的。', 'Cold outside, sweet inside.'), tl('我每天融化一点点, 趁现在把事做完。', 'I melt a little daily — do it now!')] },
+  fire:   { cn: tl('热情', 'Warm'), faces: ['laugh', 'star', 'open', 'happy', 'surprise'],       bits: ['spin', 'sing', 'hop3'],        poke: ['star', 'laugh'],  words: [tl('动起来, 我就烧得旺。', 'Keep moving and I burn brighter!'), tl('别碰我, 但可以靠近取个暖。', 'No touching — come warm up, though.')] },
+  ninja:  { cn: tl('沉默', 'Silent'), faces: ['cool', 'closed', 'side', 'smug', 'open'],          bits: ['sneaky', 'freeze', 'stare'],   poke: ['smug', 'cool'],   words: [tl('嘘... 任务已经被悄悄完成。', 'Shh… the task is quietly done.'), tl('影子的速度, 取决于你的执行力。', 'My shadow runs at your speed.')] },
+  capybara: { cn: tl('淡定', 'Zen'), faces: ['closed', 'content', 'happy', 'open', 'heart'],   bits: ['stand', 'drowsy', 'melt'],     poke: ['content', 'happy'], words: [tl('橘子顶在头上, 什么都不急。', 'Yuzu on my head. Nothing rushed.'), tl('大家都喜欢挨着我坐。', 'Everyone likes sitting beside me.')] },
+  shiba:    { cn: tl('热情', 'Warm'), faces: ['happy', 'laugh', 'open', 'smug', 'heart'],       bits: ['hop', 'wobble', 'dig'],        poke: ['laugh', 'happy'],  words: [tl('尾巴圈就是一个笑脸。', 'My tail curls into a smile!'), tl('今天也要和你一起冲!', 'Let us charge together today!')] },
 };
 export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
 
@@ -701,35 +702,35 @@ export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
 const MOOD_KAMO = {
   open:     ['(・ω・)', '(•_•)', '(・_・;)'],
   happy:    ['(＾▽＾)', '(ヽ´ω`)', '(＾ω＾)'],
-  laugh:    ['(≧▽≦)', '(＾з＾)', '(丂^ー^)丂'],
+  laugh:    ['(≧▽≦)', '(＾з＾)', tl('(丂^ー^)丂', '(丂^ー^)丂')],
   closed:   ['(－ω－)', '(－_－)zz', '(￣﹃￣)'],
   smug:     ['(￣▽￣)', '(¬_¬)ﾉ', '(￣ω￣)'],
   side:     ['(→_→)', '(¬_¬ )', '(→_←)'],
   surprise: ['(◎_◎;)', '(・O・)', '(O_O;)'],
-  angry:    ['(｀Д´)', '(`ω´)', '(凸`Д´)凸'],
+  angry:    ['(｀Д´)', '(`ω´)', tl('(凸`Д´)凸', '(凸`Д´)凸')],
   cry:      ['(ノД`)', '(；д；)', '(´;ω;`)'],
   heart:    ['(♥ω♥)', '♥(´▽`♥)', '(♥o♥)'],
   star:     ['(★ω★)', '(☆▽☆)', '(★o★)'],
-  dizzy:    ['(x_x)', '(@_@;)', '(>人<;)'],
+  dizzy:    ['(x_x)', '(@_@;)', tl('(>人<;)', '(>人<;)')],
   cool:     ['(⌐■_■)', '(▼◡▼)'],
   wink:     ['(^_-)☆', '(＾_－)☆', '(´ー`)y~'],
   wavy:     ['(＞﹏＜)', '(ー_ー)!!', '(︶︿︶)'],
   sing:     ['♪(＾▽＾)', '♫(￣ω￣)♪', '♪(≧▽≦)'],
   yawn:     ['( ﾟoﾟ)｡oO', '(ー。ー)Zz'],
   drowsy:   ['(￣ o ￣)zz', '(－o－)zzZ'],
-  content:  ['(人´ω｀*)', '(人´▽`)', '(人ー人)'],
+  content:  [tl('(人´ω｀*)', '(人´ω｀*)'), tl('(人´▽`)', '(人´▽`)'), tl('(人ー人)', '(人ー人)')],
   egg:      ['(・_・?)', '(◎_◎?)', '(♡_♡)??'],
 };
 // 性格签名款: 当前小动作有签名则优先用签名
 const BIT_KAMO = {
-  wobble: '(〜w〜)', melt: '(-＿-)', spin: '(＞人＜;)',
+  wobble: '(〜w〜)', melt: '(-＿-)', spin: tl('(＞人＜;)', '(＞人＜;)'),
   hop3: '(ﾉ≧∀≦)ﾉ', peck: '(▼o▼)', sing: '♪(＾▽＾*)',
   groom: '(=^･ω･^=)', flick: '(=`w´)', stare: '(→_→)',
   cheek: '(●ω●)', sniff: '(・ω・)ノ', dig: '(｀ω´)9',
   eartwitch: '(・ω・)つ', freeze: '(゜ロ゜)', hop: '(ﾉ^_^)ﾉ',
   sneaky: '(¬_¬)ﾉ', tailpounce: '(^-^*)ﾉ',
   waddle: '(－o－)→', slide: '(▼o▼)→', stand: '(⌐■_■)',
-  stomp: '(▼皿▼)', charge: '(凸`Д´)凸', flex: '(▼o<)凸',
+  stomp: tl('(▼皿▼)', '(▼皿▼)'), charge: tl('(凸`Д´)凸', '(凸`Д´)凸'), flex: tl('(▼o<)凸', '(▼o<)凸'),
   juggle: '♪(★ω★)♪', paintwave: '(★ω★)ﾉ',
 };
 
@@ -794,7 +795,7 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   const now = performance.now();
   const o = { dy: 0, ox: 0, eyes: null, mouth: null, decor: null, ryAdd: 0 };
   const perso = petPersonality(bodyKey);
-  if (now < pokeUntil) { // 被戳: 先按性格"诶?"后转情绪, 原地小跳
+  if (now < pokeUntil) { // 被戳: 先按性格t("诶?", "Huh?")后转情绪, 原地小跳
     const el = now - pokeStart;
     const pm0 = el < 450 ? perso.poke[0] : perso.poke[1];
     o.eyes = pm0;
@@ -808,7 +809,7 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   }
   o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
   if (!BIT_DEMO && (pose === 'sleep' || pose === 'doze' || pose === 'zen')) { // 安静的姿态不打扰(bitdemo 演示时例外)
-    o.kamo = pose === 'sleep' ? '(－ω－) zzZ' : pose === 'doze' ? '(－o－)zz' : '(人ー人)';
+    o.kamo = pose === 'sleep' ? '(－ω－) zzZ' : pose === 'doze' ? '(－o－)zz' : tl('(人ー人)', '(人ー人)');
     return o;
   }
   const win = Math.floor((now + seed * 631) / 6200); // 每 6.2 秒换一个动作, 种子决定顺序
@@ -836,10 +837,10 @@ function idleOpts(pose, seed, bodyKey, lvl) {
 
 // 蛋壳: 花色由种子决定(人手一只不重样); 裂缝随天数加深: 第1天完整/第2天小裂/第3天大裂/第4天破壳
 export const EGG_TONES = [
-  { cn: '奶油白', c: '#faf4e6' }, { cn: '麦浪', c: '#f3e6c8' }, { cn: '豆沙粉', c: '#f0dcd2' },
-  { cn: '苔青', c: '#e3ecd4' }, { cn: '雾蓝', c: '#dbe8ef' }, { cn: '丁香紫', c: '#eadff0' },
+  { cn: tl('奶油白', 'Cream White'), c: '#faf4e6' }, { cn: tl('麦浪', 'Wheat Wave'), c: '#f3e6c8' }, { cn: tl('豆沙粉', 'Blush Pink'), c: '#f0dcd2' },
+  { cn: tl('苔青', 'Moss Green'), c: '#e3ecd4' }, { cn: tl('雾蓝', 'Mist Blue'), c: '#dbe8ef' }, { cn: tl('丁香紫', 'Lilac Haze'), c: '#eadff0' },
 ];
-export const EGG_PATTERNS = ['素净', '斑点', '横带', '锯齿', '雀斑', '菱格', '星印', '底晕'];
+export const EGG_PATTERNS = [tl('素净', 'Plain'), tl('斑点', 'Spots'), tl('横带', 'Stripes'), tl('锯齿', 'Zigzag'), tl('雀斑', 'Freckles'), tl('菱格', 'Argyle'), tl('星印', 'Starlight'), tl('底晕', 'Glow')];
 export function eggShell(s = getState(), stage = petStage(s)) {
   const k = s.petSeed | 0;
   const d = stage && stage.key === 'egg' ? (stage.days || 0) : 0;
@@ -1090,7 +1091,7 @@ export function renderPet(canvas) {
     if (ht < 1600) {
       const ax = Math.round(Math.sin(ht / 60) * (1 + ht / 800));
       drawEgg(px, gen.pal, ax, { tone: sh.tone, pattern: sh.pattern, crack: 2 });
-      hkamo = ht < 900 ? '(◎口◎)!!' : '(ノД`)ノ!!';
+      hkamo = ht < 900 ? tl('(◎口◎)!!', '(◎口◎)!!') : '(ノД`)ノ!!';
     } else {
       const k = Math.min(1, (ht - 1600) / 700);
       eggHalf(px, sh, -1, -Math.round(k * 4), Math.round(1 + k * 3));
@@ -1146,12 +1147,12 @@ export function startPetIdle(canvas, kamoEl) {
 
 // 点击气泡词
 const PET_WORDS = [
-  '今天也一起加油呀。', '你完成的每个任务，我都记得。',
-  '休息一下也没关系，我在呢。', '再坚持一下，我想变成更厉害的样子。',
-  '你的习惯，就是我的模样。', '饿了吗？记得喝水。',
-  '我们都在慢慢变好。', '刚刚那下做得漂亮！',
-  '明天想看你会做什么任务～', '别急，成长是慢慢来的。',
-  '你是我养过最努力的主人。', '晚安之前，记得早点睡。',
+  tl('今天也一起加油呀。', 'We got this today, too!'), tl('你完成的每个任务，我都记得。', 'I remember every task you finish.'),
+  tl('休息一下也没关系，我在呢。', 'Rest a bit — I am right here.'), tl('再坚持一下，我想变成更厉害的样子。', 'One more push — I want to evolve!'),
+  tl('你的习惯，就是我的模样。', 'Your habits shape what I become.'), tl('饿了吗？记得喝水。', 'Hungry? Do drink some water.'),
+  tl('我们都在慢慢变好。', 'We are both getting better, slowly.'), tl('刚刚那下做得漂亮！', 'That was beautifully done!'),
+  tl('明天想看你会做什么任务～', 'Wondering what you will do tomorrow~'), tl('别急，成长是慢慢来的。', 'No rush — growth takes its time.'),
+  tl('你是我养过最努力的主人。', 'You are the hardest-working human ever!'), tl('晚安之前，记得早点睡。', 'Sleep early, okay? Good night.'),
 ];
 export function petSay() {
   const perso = petPersonality(petGenome().body.key);

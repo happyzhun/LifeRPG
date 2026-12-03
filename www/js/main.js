@@ -1,6 +1,7 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
+import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
 
@@ -17,7 +18,7 @@ function toast(msg, type = 'info') {
   toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
 function showLevelUp(level) {
-  $('levelUpSub').textContent = `恭喜达到等级 ${level}!`;
+  $('levelUpSub').textContent = tl(`恭喜达到等级 ${level}!`, `Level up — you reached Level ${level}!`);
   const ov = $('levelUpOverlay');
   ov.classList.add('show');
   setTimeout(() => ov.classList.remove('show'), 2500);
@@ -60,7 +61,7 @@ function updateAll() {
     renderPetScene($('petScene'), pr);
     $('petCanvas').style.top = ((25 - pr.bottomRow) * ($('petCanvas').clientWidth / 24)) + 'px';
     if (pr.stage.key === 'egg') {
-      $('petName').textContent = '??? (还有 ' + (pr.stage.next - pr.stage.days) + ' 天破壳)';
+      $('petName').textContent = tl(`??? (还有 ${pr.stage.next - pr.stage.days} 天破壳)`, `??? (hatches in ${pr.stage.next - pr.stage.days} days)`);
       $('petRarLine').hidden = true;
     } else {
       const rar = pr.gen.rarity;
@@ -81,8 +82,8 @@ function updateAll() {
     } else tg.hidden = true;
     if (pr.stage.next) {
       $('petFill').style.width = Math.min(100, pr.stage.days / pr.stage.next * 100) + '%';
-      $('petNextText').textContent = pr.stage.key === 'egg' ? `${pr.stage.days}/${pr.stage.next} 天` : `再活跃 ${pr.stage.next - pr.stage.days} 天进化`;
-    } else { $('petFill').style.width = '100%'; $('petNextText').textContent = '完全体'; }
+      $('petNextText').textContent = pr.stage.key === 'egg' ? tl(`${pr.stage.days}/${pr.stage.next} 天`, `${pr.stage.days}/${pr.stage.next} days`) : tl(`再活跃 ${pr.stage.next - pr.stage.days} 天进化`, `${pr.stage.next - pr.stage.days} more active days to evolve`);
+    } else { $('petFill').style.width = '100%'; $('petNextText').textContent = tl('完全体', 'Fully Grown'); }
   }
   const daily = logic.rollDaily();
   $('todayXP').textContent = `+${daily.xp}`;
@@ -96,7 +97,7 @@ function updateAll() {
   // 目标里程碑
   const goal = s.goalLevel || 50;
   $('goalTarget').textContent = goal;
-  $('goalRemain').textContent = s.level >= goal ? '🎉 已达成 · 可上调目标' : `还差${goal - s.level}级`;
+  $('goalRemain').textContent = s.level >= goal ? tl('🎉 已达成 · 可上调目标', '🎉 Goal reached · you can raise it') : tl(`还差${goal - s.level}级`, `${goal - s.level} levels to go`);
   $('goalFill').style.width = Math.max(2, Math.min(100, s.level / goal * 100)) + '%';
   $('wisdomText').textContent = logic.getDailyWisdom();
   renderStreakDays(); renderLogs(); renderAttributes(); renderBadges(); renderSettings(); renderTasks(); renderShop();
@@ -104,7 +105,7 @@ function updateAll() {
 
 function renderStreakDays() {
   const s = getState();
-  const names = ['一', '二', '三', '四', '五', '六', '日']; // 固定周一~周日
+  const names = [tl('一', 'M'), tl('二', 'T'), tl('三', 'W'), tl('四', 'T'), tl('五', 'F'), tl('六', 'S'), tl('日', 'S')]; // 固定周一~周日
   const today = new Date();
   const dow = (today.getDay() + 6) % 7; // 周一=0
   let html = '';
@@ -121,7 +122,7 @@ function renderStreakDays() {
 function renderLogs() {
   const s = getState();
   const logs = s.logs.slice(0, 10);
-  if (logs.length === 0) { $('recentLogs').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📜</div><div class="empty-state-text">暂无动态记录</div></div>'; return; }
+  if (logs.length === 0) { $('recentLogs').innerHTML = tl('<div class="empty-state"><div class="empty-state-icon">📜</div><div class="empty-state-text">暂无动态记录</div></div>', '<div class="empty-state"><div class="empty-state-icon">📜</div><div class="empty-state-text">No activity yet</div></div>'); return; }
   $('recentLogs').innerHTML = logs.map(log => `
     <div class="log-item">
       <span class="log-time">${esc((log.date || '').slice(5))} ${esc(log.time)}</span>
@@ -137,7 +138,7 @@ function timeConfirm(task) {
   // 防漏洞：非建议时段打卡需要二次确认，不硬拦截（柔性纠正优于惩罚）
   if (!task || !logic.isOutOfWindow(task)) return true;
   const [ic, lb] = TIME_LABEL[task.time];
-  return confirm(`「${task.name}」是 ${ic}${lb}推荐任务，${lb}时段打卡更符合实际完成情况。\n\n仍要现在完成吗？`);
+  return confirm(tl(`「${task.name}」是 ${ic}${lb}推荐任务，${lb}时段打卡更符合实际完成情况。\n\n仍要现在完成吗？`, `"${task.name}" is a ${ic}${lb} recommended quest — checking in during ${lb} matches how it usually goes.\n\nStill complete it right now?`));
 }
 
 function renderTasks() {
@@ -159,7 +160,7 @@ function renderTasks() {
     filtered = [...sysDone, ...cusDone];
   }
   if (filtered.length === 0) {
-    $('taskList').innerHTML = `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">${tab === 'completed' ? '暂无已完成任务' : '暂无任务'}</div></div>`;
+    $('taskList').innerHTML = tl(`<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">${tab === 'completed' ? '暂无已完成任务' : '暂无任务'}</div></div>`, `<div class="empty-state"><div class="empty-state-icon">📭</div><div class="empty-state-text">${tab === 'completed' ? 'No completed quests yet' : 'No quests yet'}</div></div>`);
     return;
   }
   // 当前时段的任务排最前（习惯提示：此刻该做什么一目了然）
@@ -174,25 +175,34 @@ function renderTasks() {
     const give = logic.isTaskGiveUpToday(task.id, today);
     const cnt = task.count ? logic.getCount(task.id) : 0;
     const timeChip = (task.time && task.time !== 'any')
-      ? `<span class="task-time-chip t-${task.time}">${TIME_LABEL[task.time][0]} ${TIME_LABEL[task.time][1]}推荐</span>` : '';
+      ? tl(`<span class="task-time-chip t-${task.time}">${TIME_LABEL[task.time][0]} ${TIME_LABEL[task.time][1]}推荐</span>`, `<span class="task-time-chip t-${task.time}">${TIME_LABEL[task.time][0]} ${TIME_LABEL[task.time][1]} · Recommended</span>`) : '';
     // 推荐不再占筛选行: 直接标在卡片上, 兴趣匹配的任务自动排前
     const reco = (tab === 'system' && !done && (s.profile?.interests?.length) && logic.profileTagHit(task, s.profile))
-      ? '<span class="task-reco" title="与你选过的兴趣相关">✨ 推荐</span>' : '';
+      ? tl('<span class="task-reco" title="与你选过的兴趣相关">✨ 推荐</span>', '<span class="task-reco" title="Matches interests you picked">✨ Recommended</span>') : '';
     const actions = (done || part || give)
-      ? (task.repeatable ? `<button class="btn-delete" data-action="reset-task" data-id="${esc(task.id)}">🔄 重置</button>`
+      ? (task.repeatable ? tl(`<button class="btn-delete" data-action="reset-task" data-id="${esc(task.id)}">🔄 重置</button>`, `<button class="btn-delete" data-action="reset-task" data-id="${esc(task.id)}">🔄 Reset</button>`)
         : `<button class="btn-delete" data-action="delete-task" data-id="${esc(task.id)}">🗑️</button>`)
       : (task.count
-        ? `<div class="count-row">
+        ? tl(`<div class="count-row">
             <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="-1">−</button>
             <div class="count-val"><b>${cnt}</b>/${task.count.target} ${task.count.unit}</div>
             <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="1">＋</button>
             <div class="count-track"><div class="count-fill" style="width:${(cnt / task.count.target * 100).toFixed(0)}%"></div></div>
           </div>
           <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸部分完成</button>
-          <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`
-        : `<button class="btn-complete" data-action="complete" data-id="${esc(task.id)}">⚡完成</button>
+          <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`, `<div class="count-row">
+            <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="-1">−</button>
+            <div class="count-val"><b>${cnt}</b>/${task.count.target} ${task.count.unit}</div>
+            <button class="count-btn" data-action="count-task" data-id="${esc(task.id)}" data-delta="1">＋</button>
+            <div class="count-track"><div class="count-fill" style="width:${(cnt / task.count.target * 100).toFixed(0)}%"></div></div>
+          </div>
+          <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸 Partial</button>
+          <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹 Give up</button>`)
+        : tl(`<button class="btn-complete" data-action="complete" data-id="${esc(task.id)}">⚡完成</button>
            <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸部分完成</button>
-           <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`) +
+           <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹放弃</button>`, `<button class="btn-complete" data-action="complete" data-id="${esc(task.id)}">⚡ Complete</button>
+           <button class="btn-complete btn-part" data-action="part" data-id="${esc(task.id)}">🔸 Partial</button>
+           <button class="btn-delete btn-give" data-action="giveup" data-id="${esc(task.id)}">🔹 Give up</button>`)) +
         (!task.repeatable ? ` <button class="btn-delete" data-action="delete-task" data-id="${esc(task.id)}">🗑️</button>` : '');
     return `
       <div class="task-card difficulty-${task.diff} ${done ? 'completed' : ''}">
@@ -204,9 +214,9 @@ function renderTasks() {
         ${task.desc ? `<div class="task-desc">${esc(task.desc)}</div>` : ''}
         <div class="task-footer">
           <div class="task-reward">💰 ${task.gold}G <span class="xp-val">⚡ ${task.xp}XP</span></div>
-          ${done ? '<span class="task-status status-done">✅ 今日已完成</span>' : ''}
-          ${part ? '<span class="task-status status-part">🔸部分完成</span>' : ''}
-          ${give ? '<span class="task-status status-give">🔹已放弃</span>' : ''}
+          ${done ? tl('<span class="task-status status-done">✅ 今日已完成</span>', '<span class="task-status status-done">✅ Done today</span>') : ''}
+          ${part ? tl('<span class="task-status status-part">🔸部分完成</span>', '<span class="task-status status-part">🔸 Partial</span>') : ''}
+          ${give ? tl('<span class="task-status status-give">🔹已放弃</span>', '<span class="task-status status-give">🔹 Given up</span>') : ''}
         </div>
         <div class="task-actions">${actions}</div>
       </div>`;
@@ -219,8 +229,8 @@ function renderAttributes() {
     const { val, pct } = attrProgress(attr.key, s);
     const lv = skillLevel(attr.key, s);
     const src = attr.skill.source;
-    const hint = src === 'streak' ? '每天坚持打卡提升' : `多做${CAT_LABEL[src]}类任务提升`;
-    return `
+    const hint = src === 'streak' ? tl('每天坚持打卡提升', 'Check in daily to grow it') : tl(`多做${CAT_LABEL[src]}类任务提升`, `Do more ${CAT_LABEL[src]} quests to grow it`);
+    return tl(`
       <div class="attr-card attr-goto" data-action="attr-goto" data-src="${src}">
         <div class="attr-icon" style="background:${attr.color}22;color:${attr.color};">${attr.icon}</div>
         <div class="attr-info">
@@ -236,20 +246,36 @@ function renderAttributes() {
         <div class="attr-actions">
           <div class="attr-value" style="color:${attr.color}">${val}</div>
         </div>
-      </div>`;
+      </div>`, `
+      <div class="attr-card attr-goto" data-action="attr-goto" data-src="${src}">
+        <div class="attr-icon" style="background:${attr.color}22;color:${attr.color};">${attr.icon}</div>
+        <div class="attr-info">
+          <div class="attr-name">${attr.name}</div>
+          <div class="attr-desc">${attr.desc}</div>
+          <div class="attr-bar-track"><div class="attr-bar-fill" style="width:${pct}%;background:${attr.color};"></div></div>
+          <div class="attr-next">${hint} · ${pct}% to next level</div>
+          <div class="attr-skill">
+            <span class="attr-skill-label">${attr.skill.icon} ${attr.skill.name} <span style="color:${attr.color};">Lv.${lv}</span></span>
+            <div class="attr-skill-track"><div class="attr-skill-fill" style="width:${lv * 10}%;"></div></div>
+          </div>
+        </div>
+        <div class="attr-actions">
+          <div class="attr-value" style="color:${attr.color}">${val}</div>
+        </div>
+      </div>`);
   }).join('');
 }
 
 const BADGE_TIERS = [
-  [0, '冒险序章', '这里的每一枚勋章，都会因你的行动而点亮。'],
-  [1, '初拾徽章', '好的开始已经有了，剩下的交给时间。'],
-  [5, '小有收藏', '五枚到手，成长开始有了形状。'],
-  [10, '徽章猎人', '十枚勋章，你的坚持已有轮廓。'],
-  [17, '荣耀收藏家', '过半图鉴，你已经是故事里的主角。'],
-  [25, '传奇图鉴', '离全部点亮只差最后一段路。'],
-  [33, '满冠收藏', '全部点亮。这份图鉴以你为名。'],
+  [0, tl('冒险序章', 'Adventure Prologue'), tl('这里的每一枚勋章，都会因你的行动而点亮。', 'Every medal here lights up because of what you do.')],
+  [1, tl('初拾徽章', 'First Badge'), tl('好的开始已经有了，剩下的交给时间。', 'A good start is in place — leave the rest to time.')],
+  [5, tl('小有收藏', 'Some Collection'), tl('五枚到手，成长开始有了形状。', 'Five in hand — your growth is taking shape.')],
+  [10, tl('徽章猎人', 'Badge Hunter'), tl('十枚勋章，你的坚持已有轮廓。', 'Ten medals — your persistence now has an outline.')],
+  [17, tl('荣耀收藏家', 'Glorious Collector'), tl('过半图鉴，你已经是故事里的主角。', 'Half the collection — you\'re already the hero of this story.')],
+  [25, tl('传奇图鉴', 'Legendary Collection'), tl('离全部点亮只差最后一段路。', 'One last stretch to light them all.')],
+  [33, tl('满冠收藏', 'Crowned Collection'), tl('全部点亮。这份图鉴以你为名。', 'Every one lit. This collection bears your name.')],
 ];
-const fmtBadgeDate = k => k ? `${+k.split('-')[1]}月${+k.split('-')[2]}日` : '';
+const fmtBadgeDate = k => k ? tl(`${+k.split('-')[1]}月${+k.split('-')[2]}日`, `${+k.split('-')[1]}/${+k.split('-')[2]}`) : '';
 
 function renderBadges() {
   const s = getState();
@@ -275,32 +301,32 @@ function renderBadges() {
     <div class="badge-hero-info">
       <div class="badge-hero-title">${tier[1]}</div>
       <div class="badge-hero-line">${tier[2]}</div>
-      ${nearest ? `<div class="badge-hero-nudge">最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${nearest.b.icon} ${nearest.b.name}</div>` : ''}
+      ${nearest ? `<div class="badge-hero-nudge">${tl(`最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${nearest.b.icon} ${nearest.b.name}`, `Only ${nearest.p.target - nearest.p.cur} to go for the nearest: ${nearest.b.icon} ${nearest.b.name}`)}</div>` : ''}
     </div>`;
   $('badgeNearSection').innerHTML = near.length ? `
-    <div class="badge-sec-title">🔥 进行中 <span class="badge-sec-sub">先摘容易够到的${near.length > 8 ? '（最易达成的 8 枚）' : ''}</span></div>
+    <div class="badge-sec-title">${tl('🔥 进行中','🔥 In Progress')} <span class="badge-sec-sub">${tl('先摘容易够到的','start with the closest')}${near.length > 8 ? tl('（最易达成的 8 枚）', ' (the 8 easiest)') : ''}</span></div>
     ${nearShown.map(x => `
       <div class="badge-near-row" data-action="badge-detail" data-id="${x.b.id}">
         <span class="badge-near-icon">${x.b.icon}</span>
         <div class="badge-near-info">
-          <div class="badge-near-name">${x.b.name}<span class="badge-near-left">还差 ${x.p.target - x.p.cur}</span></div>
+          <div class="badge-near-name">${x.b.name}<span class="badge-near-left">${tl('还差 ', 'only ')}${x.p.target - x.p.cur}</span></div>
           <div class="badge-near-track"><div class="badge-near-fill" style="width:${Math.round(x.p.ratio * 100)}%"></div></div>
         </div>
       </div>`).join('')}` : '';
-  $('badgeEarnedTitle').innerHTML = `✨ 已点亮 <span class="badge-sec-sub">${earned.length} 枚</span>`;
+  $('badgeEarnedTitle').innerHTML = tl(`✨ 已点亮 <span class="badge-sec-sub">${earned.length} 枚</span>`, `✨ Earned <span class="badge-sec-sub">${earned.length} medals</span>`);
   $('badgeEarned').innerHTML = earned.map(b => `
     <div class="badge-item earned" data-action="badge-detail" data-id="${b.id}">
       <span class="badge-icon">${b.icon}</span>
       <div class="badge-name">${b.name}</div>
-      <div class="badge-desc">${fmtBadgeDate((s.badgeDates || {})[b.id]) || '已点亮'}</div>
-    </div>`).join('') || '<div class="badge-empty">还没有点亮的勋章——完成一个任务，就会点亮第一枚。</div>';
-  $('badgeLockedTitle').innerHTML = `🧭 未来可点亮 <span class="badge-sec-sub">${far.length} 枚</span>`;
+      <div class="badge-desc">${fmtBadgeDate((s.badgeDates || {})[b.id]) || tl('已点亮', 'Earned')}</div>
+    </div>`).join('') || tl('<div class="badge-empty">还没有点亮的勋章——完成一个任务，就会点亮第一枚。</div>', '<div class="badge-empty">No medals lit yet — finish one quest, and the first will glow.</div>');
+  $('badgeLockedTitle').innerHTML = tl(`🧭 未来可点亮 <span class="badge-sec-sub">${far.length} 枚</span>`, `🧭 Coming Soon <span class="badge-sec-sub">${far.length} medals</span>`);
   $('badgeLocked').innerHTML = far.map(({ b, p }) => `
     <div class="badge-item locked" data-action="badge-detail" data-id="${b.id}">
       <span class="badge-icon">${b.icon}</span>
       <div class="badge-name">${b.name}</div>
       <div class="badge-desc">${b.desc}</div>
-    </div>`).join('') || '<div class="badge-empty">全部进行中，都在路上。</div>';
+    </div>`).join('') || tl('<div class="badge-empty">全部进行中，都在路上。</div>', '<div class="badge-empty">All in progress — every one on its way.</div>');
 }
 
 function renderShop() {
@@ -311,19 +337,19 @@ function renderShop() {
     const used = logic.getChestUsedCount(chest);
     const ok = logic.canOpenChest(chest);
     let limitTip = '';
-    if (chest.limitType === 'daily') limitTip = `<div class="limit-tip">今日剩余:${chest.limitCount - used}/${chest.limitCount}</div>`;
-    else if (chest.limitType === 'once') limitTip = `<div class="limit-tip">终身仅可开启${chest.limitCount}次</div>`;
+    if (chest.limitType === 'daily') limitTip = tl(`<div class="limit-tip">今日剩余:${chest.limitCount - used}/${chest.limitCount}</div>`, `<div class="limit-tip">Left today: ${chest.limitCount - used}/${chest.limitCount}</div>`);
+    else if (chest.limitType === 'once') limitTip = tl(`<div class="limit-tip">终身仅可开启${chest.limitCount}次</div>`, `<div class="limit-tip">Limited to ${chest.limitCount} opens, lifetime</div>`);
     html += `
       <div class="chest-card ${chest.isCustom ? 'is-custom' : ''} ${ok ? '' : 'disabled'}" data-action="open-chest" data-id="${esc(chest.id)}">
         ${chest.isCustom ? `<button class="chest-delete-btn" data-action="delete-chest" data-id="${esc(chest.id)}">✕</button>` : ''}
         <div class="chest-icon">${esc(chest.icon)}</div>
         <div class="chest-name">${esc(chest.name)}</div>
-        <div class="chest-cost">💰${chest.cost}金币</div>
+        <div class="chest-cost">💰${chest.cost}${tl('金币', 'g')}</div>
         <div class="chest-desc">${esc(chest.desc)}</div>
         ${limitTip}
       </div>`;
   }
-  $('shopChestContainer').innerHTML = html || '<div class="empty-state"><div class="empty-state-text">暂无宝箱</div></div>';
+  $('shopChestContainer').innerHTML = html || tl('<div class="empty-state"><div class="empty-state-text">暂无宝箱</div></div>', '<div class="empty-state"><div class="empty-state-text">No chests yet</div></div>');
 }
 
 function renderSettings() {
@@ -333,10 +359,11 @@ function renderSettings() {
   $('settingGoal').value = s.goalLevel || 50;
   $('avatarSelector').innerHTML = AVATARS.map(a =>
     `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
+  document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
 }
 
 function renderCatFilter() {
-  const cats = [['all', '全部'], ['health', '💚 健康'], ['learning', '💙 学习'], ['efficiency', '💛 效率'], ['social', '💗 社交'], ['finance', '💜 财务'], ['mindset', '💠 心态'], ['creation', '❤️ 创造']];
+  const cats = [['all', tl('全部', 'All')], ['health', tl('💚 健康', '💚 Health')], ['learning', tl('💙 学习', '💙 Study')], ['efficiency', tl('💛 效率', '💛 Productivity')], ['social', tl('💗 社交', '💗 Social')], ['finance', tl('💜 财务', '💜 Finance')], ['mindset', tl('💠 心态', '💠 Mindset')], ['creation', tl('❤️ 创造', '❤️ Create')]];
   $('taskCatFilter').innerHTML = cats.map(([c, label], i) =>
     `<div class="cat-chip ${i === 0 ? 'active' : ''}" data-cat="${c}" data-action="filter-cat">${label}</div>`).join('');
 }
@@ -351,7 +378,7 @@ function maybeNudge() {
   if (s.lastNudge === key) return;
   const n = logic.pendingInWindow();
   if (n > 0) {
-    toast(`${TIME_LABEL[w][0]} ${TIME_LABEL[w][1]}还有 ${n} 个任务等你打卡`, 'info');
+    toast(tl(`${TIME_LABEL[w][0]} ${TIME_LABEL[w][1]}还有 ${n} 个任务等你打卡`, `${TIME_LABEL[w][0]} ${TIME_LABEL[w][1]} — ${n} quests are waiting for your check-in`), 'info');
     s.lastNudge = key; saveState();
   }
 }
@@ -359,7 +386,7 @@ function navigateTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   $(`page-${page}`).classList.add('active');
-  // 勋章页列表右缘有"还差N"文字，FAB 会随滚动遮挡，进入时隐藏
+  // 勋章页列表右缘有t("还差N", "N to go")文字，FAB 会随滚动遮挡，进入时隐藏
   $('addTaskFab').style.display = (page === 'badges') ? 'none' : '';
   const items = document.querySelectorAll('.nav-item');
   if (PAGE_NAV[page] !== undefined) items[PAGE_NAV[page]].classList.add('active');
@@ -398,17 +425,17 @@ async function tryOpenChest(chestId) {
 }
 
 function resetProgress() {
-  if (!confirm('确定要重置所有进度吗？此操作不可恢复！')) return;
+  if (!confirm(tl('确定要重置所有进度吗？此操作不可恢复！', 'Reset all progress? This cannot be undone!'))) return;
   replaceState({ name: getState().name, bio: getState().bio, avatar: getState().avatar, goalLevel: getState().goalLevel });
   updateAll(); renderTasks(); renderBadges(); renderAttributes(); renderShop();
-  toast('进度已重置', 'warning');
+  toast(tl('进度已重置', 'Progress reset'), 'warning');
 }
 function exportData() {
   const blob = new Blob([JSON.stringify(getState())], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `life_rpg_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
-  URL.revokeObjectURL(url); toast('数据已导出', 'success');
+  URL.revokeObjectURL(url); toast(tl('数据已导出', 'Data exported'), 'success');
 }
 function importData() {
   const input = document.createElement('input');
@@ -422,9 +449,9 @@ function importData() {
         if (data.level !== undefined) {
           replaceState(data);
           updateAll(); renderTasks(); renderBadges(); renderAttributes(); renderShop();
-          toast('数据导入成功!', 'success');
-        } else toast('导入失败，数据格式不符合', 'warning');
-      } catch { toast('导入失败，文件格式错误', 'warning'); }
+          toast(tl('数据导入成功!', 'Data imported!'), 'success');
+        } else toast(tl('导入失败，数据格式不符合', 'Import failed — data not recognized'), 'warning');
+      } catch { toast(tl('导入失败，文件格式错误', 'Import failed — wrong file format'), 'warning'); }
     };
     reader.readAsText(file);
   };
@@ -462,10 +489,11 @@ function bindEvents() {
         const interests = [...document.querySelectorAll('#obInterests .ob-chip.active')].map(c => c.dataset.tag);
         const gender = (document.querySelector('#obGender .ob-chip.active') || {}).dataset?.gender || '';
         getState().profile = { ageBand: age, interests, gender };
+        if (isEn() && getState().name === '冒险者') getState().name = 'Adventurer';
         saveState();
         $('onboardModal').classList.remove('show');
         renderTasks(); updateAll();
-        toast('欢迎，冒险者！你的伙伴正在蛋里等你。', 'success');
+        toast(tl('欢迎，冒险者！你的伙伴正在蛋里等你。', 'Welcome, Adventurer! Your partner is waiting inside the egg.'), 'success');
         break;
       }
       case 'onboard-skip':
@@ -501,17 +529,23 @@ function bindEvents() {
         const earned = s.earnedBadges.includes(id);
         if (earned) {
           const dt = fmtBadgeDate((s.badgeDates || {})[id]);
-          $('badgeDetailContent').innerHTML = `
+          $('badgeDetailContent').innerHTML = tl(`
             <div class="badge-detail-icon">${badge.icon}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
-            <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>`;
+            <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>`, `
+            <div class="badge-detail-icon">${badge.icon}</div>
+            <div class="badge-detail-name">${badge.name}</div>
+            <div class="badge-detail-story">${badge.story || badge.desc}</div>
+            <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>`);
         } else {
           const p = badgeProgress(badge, s);
-          const progHtml = p ? `
+          const progHtml = p ? tl(`
             <div class="badge-detail-track"><div class="badge-detail-fill" style="width:${Math.round(p.ratio * 100)}%"></div></div>
-            <div class="badge-detail-req">${p.cur} / ${p.target} —— 还差 ${p.target - p.cur}，它已经在等你</div>`
-            : `<div class="badge-detail-req">🔒 达成条件：${badge.req}<br>某个特别的时刻，它会为你点亮</div>`;
+            <div class="badge-detail-req">${p.cur} / ${p.target} —— 还差 ${p.target - p.cur}，它已经在等你</div>`, `
+            <div class="badge-detail-track"><div class="badge-detail-fill" style="width:${Math.round(p.ratio * 100)}%"></div></div>
+            <div class="badge-detail-req">${p.cur} / ${p.target} — ${p.target - p.cur} to go. It's already waiting for you</div>`)
+            : tl(`<div class="badge-detail-req">🔒 达成条件：${badge.req}<br>某个特别的时刻，它会为你点亮</div>`, `<div class="badge-detail-req">🔒 How to earn: ${badge.req}<br>On some special day, it will light up for you</div>`);
           $('badgeDetailContent').innerHTML = `
             <div class="badge-detail-icon dim">${badge.icon}</div>
             <div class="badge-detail-name">${badge.name}</div>
@@ -529,7 +563,7 @@ function bindEvents() {
           cat: $('newTaskCat').value, diff: $('newTaskDiff').value, type: $('newTaskType').value,
           time: $('newTaskTime').value,
         }, ui);
-        if (ok) { closeModal('addTaskModal'); renderTasks(); toast('任务创建成功!', 'success'); }
+        if (ok) { closeModal('addTaskModal'); renderTasks(); toast(tl('任务创建成功!', 'Quest created!'), 'success'); }
         break;
       }
       case 'open-create-chest': openModal('createChestModal'); break;
@@ -540,22 +574,27 @@ function bindEvents() {
           cost: Number($('chestCost').value), rewardText: $('chestRewardText').value.trim(),
           limitType: $('chestLimitType').value, limitCount: Number($('chestLimitCount').value) || 1,
         }, ui);
-        if (ok) { closeModal('createChestModal'); renderShop(); toast('自定义宝箱创建成功！', 'success'); }
+        if (ok) { closeModal('createChestModal'); renderShop(); toast(tl('自定义宝箱创建成功！', 'Custom chest created!'), 'success'); }
         break;
       }
       case 'delete-chest':
-        if (confirm('确定要删除这个自定义宝箱吗？删除后不可恢复！')) { logic.deleteCustomChest(id); renderShop(); toast('宝箱已删除', 'info'); }
+        if (confirm(tl('确定要删除这个自定义宝箱吗？删除后不可恢复！', 'Delete this custom chest? It cannot be recovered!'))) { logic.deleteCustomChest(id); renderShop(); toast(tl('宝箱已删除', 'Chest deleted'), 'info'); }
         break;
       case 'open-chest': tryOpenChest(id); break;
       case 'close-chest-modal': closeModal('chestOpenModal'); break;
       case 'select-avatar': getState().avatar = id; saveState(); renderSettings(); updateAll(); break;
+      case 'set-lang': {
+        const want = el.dataset.lang;
+        if (detectLang() !== want) { getState().language = want; saveState(); location.reload(); }
+        break;
+      }
       case 'save-settings': {
         const s = getState();
-        s.name = $('settingName').value.trim() || '冒险者';
+        s.name = $('settingName').value.trim() || tl('冒险者', 'Adventurer');
         s.bio = $('settingBio').value.trim();
         s.goalLevel = Math.max(5, parseInt($('settingGoal').value) || 50); // 无上限：目标可一直上调
         $('settingGoal').value = s.goalLevel;
-        saveState(); updateAll(); toast('设置已保存!', 'success'); break;
+        saveState(); updateAll(); toast(tl('设置已保存!', 'Settings saved!'), 'success'); break;
       }
       case 'reset-progress': resetProgress(); break;
       case 'export-data': exportData(); break;
@@ -614,6 +653,7 @@ function initPetals() {
 
 // ---------- init ----------
 function init() {
+  applyStaticI18n();
   loadState();
   logic.checkDailyStreak();
   logic.checkBadges(ui);
@@ -626,6 +666,7 @@ function init() {
   setInterval(saveState, 30000);
   watchExternalChanges(() => { updateAll(); renderTasks(); });
   startPetIdle($('petCanvas'), $('petKamo')); // 待机动画循环(页面隐藏时自动暂停)
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  const devServer = location.hostname === '127.0.0.1' && location.port === '8642'; // 开发预览: 跳过SW, 防陈旧缓存
+  if (!devServer && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-try { init(); } catch (e) { console.error('初始化失败:', e); toast('系统初始化异常，请刷新重试', 'warning'); }
+try { init(); } catch (e) { console.error(tl('初始化失败:', 'Init failed: '), e); toast(tl('系统初始化异常，请刷新重试', 'System failed to initialize — please refresh and try again'), 'warning'); }

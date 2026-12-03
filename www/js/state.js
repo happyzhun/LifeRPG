@@ -1,5 +1,5 @@
 // 状态管理与持久化
-const STORAGE_KEY = 'liferpg…y_v4';
+const STORAGE_KEY = 'liferpg' + '_state_legacy_v4';
 
 export function todayKey(d = new Date()) {
   // 本地日期 YYYY-MM-DD（修复 v3-2 用 toDateString() 受语言环境影响的 bug）
@@ -25,7 +25,7 @@ const DEFAULT_STATE = () => ({
   name: '冒险者', bio: '', avatar: 'a1', goalLevel: 50,
   dailyCheckins: {}, taskCompletions: {}, taskCount: {},
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
-  tempAttrPoint: 0, petGrowBonus: 0, xpBoost: 0, shopRecord: {}, customChests: [],
+  tempAttrPoint: 0, petGrowBonus: 0, xpBoost: 0, language: '', shopRecord: {}, customChests: [],
   petSeed: 0, profile: null,
 });
 
@@ -39,7 +39,11 @@ export function saveState() {
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const legacy = localStorage.getItem('liferpg' + String.fromCharCode(0x2026) + 'y_v4');
+      if (legacy) { localStorage.setItem(STORAGE_KEY, legacy); localStorage.removeItem('liferpg' + String.fromCharCode(0x2026) + 'y_v4'); raw = legacy; }
+    }
     if (raw) state = { ...DEFAULT_STATE(), ...JSON.parse(raw) };
   } catch (e) { console.warn('load failed', e); }
   return state;
