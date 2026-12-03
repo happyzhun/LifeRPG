@@ -233,17 +233,18 @@ export const WISE_WORDS = {
 };
 
 // 宝箱奖励改为声明式数据（v3-2 用函数闭包，无法序列化/测试）
-// apply.type: xp | attrPoint | goldRefund | allAttr | fixStreak | levelUp
+// apply.type: xp | petGrow | xpBoost | goldRefund | fixStreak | levelUp
+// (attrPoint/allAttr 已退役: 属性由实践推导, 不可购买——旧存档出现时按无效果处理)
 export const SHOP_CHESTS = [
   {
     id: 'chest_small', icon: '📦', name: '初级宝箱', cost: 50,
-    desc: '小额经验、金币、少量属性点', limitType: 'daily', limitCount: 3, isCustom: false,
+    desc: '小额经验、金币、滋养零食', limitType: 'daily', limitCount: 3, isCustom: false,
     rewards: [
       { title: '经验+100', desc: '获得100点经验值', apply: { type: 'xp', amount: 100 } },
       { title: '经验+20', desc: '获得20点经验值', apply: { type: 'xp', amount: 20 } },
       { title: '经验+10', desc: '获得10点经验值', apply: { type: 'xp', amount: 10 } },
       { title: '经验+5', desc: '获得5点经验值', apply: { type: 'xp', amount: 5 } },
-      { title: '属性点+1', desc: '获得1个可分配属性点', apply: { type: 'attrPoint', amount: 1 } },
+      { title: '滋养零食', desc: '宠物成长进度+1天, 早日破壳长大', apply: { type: 'petGrow', amount: 1 } },
       { title: '金币返还30', desc: '返还30金币', apply: { type: 'goldRefund', amount: 30 } },
       { title: '金币返还20', desc: '返还20金币', apply: { type: 'goldRefund', amount: 20 } },
       { title: '金币返还15', desc: '返还15金币', apply: { type: 'goldRefund', amount: 15 } },
@@ -252,10 +253,10 @@ export const SHOP_CHESTS = [
   },
   {
     id: 'chest_mid', icon: '🎁', name: '中级宝箱', cost: 200,
-    desc: '丰厚经验，属性点，打卡修复', limitType: 'daily', limitCount: 2, isCustom: false,
+    desc: '丰厚经验，双倍经验卡，打卡修复', limitType: 'daily', limitCount: 2, isCustom: false,
     rewards: [
       { title: '经验+400', desc: '获得400点经验值', apply: { type: 'xp', amount: 400 } },
-      { title: '属性点+3', desc: '获得3点可分配属性点', apply: { type: 'attrPoint', amount: 3 } },
+      { title: '双倍经验卡', desc: '下一个完成的任务经验翻倍', apply: { type: 'xpBoost', amount: 1 } },
       { title: '断签修复', desc: '修复一次断签，恢复连续天数', apply: { type: 'fixStreak' } },
       { title: '金币返还100', desc: '返还100金币', apply: { type: 'goldRefund', amount: 100 } },
       { title: '金币返还130', desc: '返还130金币', apply: { type: 'goldRefund', amount: 130 } },
@@ -266,11 +267,11 @@ export const SHOP_CHESTS = [
   },
   {
     id: 'chest_rare', icon: '💎', name: '稀有宝箱', cost: 800,
-    desc: '大量经验，高额属性，随机增益', limitType: 'daily', limitCount: 1, isCustom: false,
+    desc: '大量经验，成长加速，双倍经验', limitType: 'daily', limitCount: 1, isCustom: false,
     rewards: [
       { title: '经验+1000', desc: '获得1000经验值', apply: { type: 'xp', amount: 1000 } },
-      { title: '属性点+6', desc: '获得6点可分配属性点', apply: { type: 'attrPoint', amount: 6 } },
-      { title: '全能加成', desc: '全部属性各+2', apply: { type: 'allAttr', amount: 2 } },
+      { title: '滋养零食×2', desc: '宠物成长进度+2天', apply: { type: 'petGrow', amount: 2 } },
+      { title: '双倍经验卡×2', desc: '接下来两个完成的任务经验翻倍', apply: { type: 'xpBoost', amount: 2 } },
       { title: '金币返还550', desc: '返还550金币', apply: { type: 'goldRefund', amount: 550 } },
       { title: '金币返还750', desc: '返还750金币', apply: { type: 'goldRefund', amount: 750 } },
     ],
@@ -280,7 +281,8 @@ export const SHOP_CHESTS = [
     desc: '顶级奖励，稀有增益', limitType: 'once', limitCount: 1, isCustom: false,
     rewards: [
       { title: '经验+3000', desc: '获得3000点经验', apply: { type: 'xp', amount: 3000 } },
-      { title: '属性点+12', desc: '获得12点可分配属性点', apply: { type: 'attrPoint', amount: 12 } },
+      { title: '滋养零食×3', desc: '宠物成长进度+3天', apply: { type: 'petGrow', amount: 3 } },
+      { title: '双倍经验卡×3', desc: '接下来三个完成的任务经验翻倍', apply: { type: 'xpBoost', amount: 3 } },
       { title: '金币返还2050', desc: '返还2050金币', apply: { type: 'goldRefund', amount: 2050 } },
       { title: '等级直接+1', desc: '角色等级提升1级', apply: { type: 'levelUp' } },
     ],

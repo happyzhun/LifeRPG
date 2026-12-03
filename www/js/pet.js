@@ -69,7 +69,7 @@ export function petStage(s = getState()) {
     const d = m ? Math.min(3, Math.max(1, +m[1])) : 1; // ?eggdemo=1/2/3 看第1/2/3天蛋壳
     return { key: 'egg', label: '蛋', days: d, next: 4 }; // 演示态, 不改存档
   }
-  const days = Object.keys(s.dailyCheckins || {}).length;
+  const days = Object.keys(s.dailyCheckins || {}).length + (s.petGrowBonus || 0); // 滋养零食可加速
   if (days <= 3) return { key: 'egg', label: '蛋', days, next: 4 };
   if (days <= 14) return { key: 'baby', label: '幼年', days, next: 15 };
   if (days <= 49) return { key: 'teen', label: '青年', days, next: 50 };
@@ -100,6 +100,7 @@ export function petPose(s = getState()) {
 }
 
 export function petStatusText(gen, stage, pose, s) {
+  if ((s.xpBoost || 0) > 0 && stage.key !== 'egg') return `⚡ 双倍经验卡×${s.xpBoost} 生效中——去完成任务！`;
   if (stage.key === 'egg') {
     if (gen.rarity.stars >= 2) return '一颗蛋……感觉来头不简单？（稀有度孵化见分晓）';
     return '一颗蛋。你每天的努力，都在让它靠近破壳。';

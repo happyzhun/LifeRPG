@@ -166,7 +166,8 @@ export function completeTask(taskId, ui) {
   let mult = 1;
   const ak = CAT_ATTR[task.cat];
   if (ak) mult += attrValue(ak, s) * 0.02;
-  const finalXP = Math.floor(task.xp * mult);
+  let finalXP = Math.floor(task.xp * mult);
+  if ((s.xpBoost || 0) > 0) { s.xpBoost--; finalXP *= 2; addLog('⚡ 双倍经验卡生效！', finalXP); }
   const finalGold = Math.floor(task.gold * mult);
   if (!s.taskCompletions[taskId]) s.taskCompletions[taskId] = [];
   s.taskCompletions[taskId].push(today);
@@ -297,13 +298,16 @@ function applyReward(reward) {
   const a = reward.apply;
   switch (a.type) {
     case 'xp': addXP(a.amount); return `获得${a.amount}点经验值`;
-    case 'attrPoint': s.tempAttrPoint = (s.tempAttrPoint || 0) + a.amount; saveState(); return `获得${a.amount}点可分配属性点`;
+    case 'petGrow': s.petGrowBonus = (s.petGrowBonus || 0) + a.amount; saveState(); return `🍪 滋养零食: 宠物成长进度+${a.amount}天`;
+    case 'xpBoost': s.xpBoost = (s.xpBoost || 0) + a.amount; saveState(); return `⚡ 双倍经验卡×${a.amount}: 完成任务时经验翻倍`;
     case 'goldRefund': s.gold += a.amount; saveState(); return `返还${a.amount}金币`;
-    case 'allAttr': Object.keys(s.attributes).forEach(k => s.attributes[k] += a.amount); saveState(); return `全部属性+${a.amount}`;
     case 'fixStreak':
       if (s.streakAfterBreak || s.streak === 0) { s.streakAfterBreak = false; s.streak = Math.max(1, s.streak); }
       saveState(); return '已修复断签记录';
     case 'levelUp': s.level += 1; saveState(); ui_ref.showLevelUp(s.level); return '角色等级直接提升1级';
+    // 退役奖励(属性不可购买): 旧存档/旧自定义宝箱折算金币兜底
+    case 'attrPoint': s.gold += a.amount * 20; saveState(); return '宝箱奖励已改版, 折算为金币返还';
+    case 'allAttr': s.gold += a.amount * 50; saveState(); return '宝箱奖励已改版, 折算为金币返还';
     default: return '无效果';
   }
 }

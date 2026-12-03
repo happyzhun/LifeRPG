@@ -25,7 +25,7 @@ const DEFAULT_STATE = () => ({
   name: '冒险者', bio: '', avatar: 'a1', goalLevel: 50,
   dailyCheckins: {}, taskCompletions: {}, taskCount: {},
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
-  tempAttrPoint: 0, shopRecord: {}, customChests: [],
+  tempAttrPoint: 0, petGrowBonus: 0, xpBoost: 0, shopRecord: {}, customChests: [],
   petSeed: 0, profile: null,
 });
 
