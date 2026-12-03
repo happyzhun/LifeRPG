@@ -44,7 +44,8 @@ function updateAll() {
   $('xpBarFill').style.width = progress + '%';
   $('xpProgress').textContent = Math.floor(progress) + '%';
   const av = AVATARS.find(a => a.id === s.avatar) || AVATARS[0];
-  $('avatarImg').src = av.file;
+  $('avatarFace').textContent = av.kamo;
+  $('avatarDisplay').style.background = av.bg;
   $('charNameDisplay').textContent = s.name;
   $('charTitleDisplay').textContent = logic.getCharacterTitle();
   $('levelRing').setAttribute('stroke-dasharray', `${progress.toFixed(1)} 100`);
@@ -57,7 +58,7 @@ function updateAll() {
   {
     const pr = renderPet($('petCanvas'));
     renderPetScene($('petScene'), pr);
-    $('petCanvas').style.top = ((25 - pr.bottomRow) * 3) + 'px';
+    $('petCanvas').style.top = ((25 - pr.bottomRow) * ($('petCanvas').clientWidth / 24)) + 'px';
     if (pr.stage.key === 'egg') {
       $('petName').textContent = '??? (还有 ' + (pr.stage.next - pr.stage.days) + ' 天破壳)';
       $('petRarLine').hidden = true;
@@ -164,7 +165,8 @@ function renderTasks() {
   // 当前时段的任务排最前（习惯提示：此刻该做什么一目了然）
   if (tab !== 'completed') {
     const w = logic.currentWindow();
-    filtered.sort((a, b) => ((a.time || 'any') === w ? 0 : 1) - ((b.time || 'any') === w ? 0 : 1));
+    filtered.sort((a, b) => ((a.time || 'any') === w ? 0 : 1) - ((b.time || 'any') === w ? 0 : 1)
+      || (tab === 'system' ? (logic.profileTagHit(b, s.profile) ? 1 : 0) - (logic.profileTagHit(a, s.profile) ? 1 : 0) : 0));
   }
   $('taskList').innerHTML = filtered.map(task => {
     const done = logic.isTaskDoneToday(task.id, today);
@@ -173,6 +175,9 @@ function renderTasks() {
     const cnt = task.count ? logic.getCount(task.id) : 0;
     const timeChip = (task.time && task.time !== 'any')
       ? `<span class="task-time-chip t-${task.time}">${TIME_LABEL[task.time][0]} ${TIME_LABEL[task.time][1]}推荐</span>` : '';
+    // 推荐不再占筛选行: 直接标在卡片上, 兴趣匹配的任务自动排前
+    const reco = (tab === 'system' && !done && (s.profile?.interests?.length) && logic.profileTagHit(task, s.profile))
+      ? '<span class="task-reco" title="与你选过的兴趣相关">✨ 推荐</span>' : '';
     const actions = (done || part || give)
       ? (task.repeatable ? `<button class="btn-delete" data-action="reset-task" data-id="${esc(task.id)}">🔄 重置</button>`
         : `<button class="btn-delete" data-action="delete-task" data-id="${esc(task.id)}">🗑️</button>`)
@@ -193,7 +198,7 @@ function renderTasks() {
       <div class="task-card difficulty-${task.diff} ${done ? 'completed' : ''}">
         <div class="task-header">
           <span class="task-type-badge badge-${task.cat}">${CAT_ICON[task.cat]} ${CAT_LABEL[task.cat]} · ${TYPE_LABEL[task.type]}</span>
-          <span>${timeChip}${!done ? `<span class="task-difficulty diff-${task.diff}">${DIFF_LABEL[task.diff]}</span>` : ''}</span>
+          <span>${reco}${timeChip}${!done ? `<span class="task-difficulty diff-${task.diff}">${DIFF_LABEL[task.diff]}</span>` : ''}</span>
         </div>
         <div class="task-name">${esc(task.name)}</div>
         ${task.desc ? `<div class="task-desc">${esc(task.desc)}</div>` : ''}
@@ -327,11 +332,11 @@ function renderSettings() {
   $('settingBio').value = s.bio || '';
   $('settingGoal').value = s.goalLevel || 50;
   $('avatarSelector').innerHTML = AVATARS.map(a =>
-    `<div class="avatar-option ${s.avatar === a.id ? 'selected' : ''}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><img src="${a.file}" alt="${a.name}"></div>`).join('');
+    `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
 }
 
 function renderCatFilter() {
-  const cats = [['all', '全部'], ['foryou', '✨ 为你'], ['health', '💚 健康'], ['learning', '💙 学习'], ['efficiency', '💛 效率'], ['social', '💗 社交'], ['finance', '💜 财务'], ['mindset', '💠 心态'], ['creation', '❤️ 创造']];
+  const cats = [['all', '全部'], ['health', '💚 健康'], ['learning', '💙 学习'], ['efficiency', '💛 效率'], ['social', '💗 社交'], ['finance', '💜 财务'], ['mindset', '💠 心态'], ['creation', '❤️ 创造']];
   $('taskCatFilter').innerHTML = cats.map(([c, label], i) =>
     `<div class="cat-chip ${i === 0 ? 'active' : ''}" data-cat="${c}" data-action="filter-cat">${label}</div>`).join('');
 }

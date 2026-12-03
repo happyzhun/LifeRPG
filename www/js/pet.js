@@ -18,6 +18,7 @@ export const BODIES = [
   { key: 'star', cn: '闪闪' }, { key: 'cactus', cn: '刺刺' }, { key: 'robot', cn: '钉钉' },
   { key: 'astronaut', cn: '宇宇' }, { key: 'axolotl', cn: '芽芽' }, { key: 'panda', cn: '竹竹' },
   { key: 'snowman', cn: '彬彬' }, { key: 'fire', cn: '灵灵' }, { key: 'ninja', cn: '影影' },
+  { key: 'capybara', cn: '噜噜' }, { key: 'shiba', cn: '旺旺' },
 ];
 const OUTLINE = '#5b4a42';
 const EYE = '#3f3a38';
@@ -208,6 +209,7 @@ export const BODY_SIZE = {
   mushroom: [6, 7, 4, 5], ghost: [6, 7, 4, 5], puffer: [7, 5, 5, 4],
   star: [7, 6, 5, 4], cactus: [5, 8, 4, 6], robot: [6, 6, 4, 4],
   astronaut: [7, 7, 5, 5], axolotl: [7, 6, 5, 4], panda: [6, 6, 4, 4],
+  capybara: [7, 6, 5, 4], shiba: [6, 6, 4, 4],
   snowman: [6, 7, 4, 5], fire: [7, 6, 5, 4], ninja: [6, 6, 4, 4],
 };
 
@@ -404,6 +406,28 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       for (const s of [-1, 1])
         for (let j = -(ry - 2); j <= -1; j++) px.p(cx + s * (edge(j) + 1), cy + j, g);
       px.p(cx + edge(-(ry - 2)) + 2, cy - (ry - 2), g); // 右外梳齿=quirk
+      break;
+    }
+    case 'capybara': { // 平顶方身(全场唯一方)+头顶橘子=水豚梗, 无耳突起防读成猫狗
+      px.rect(cx - rx, cy - ry + 1, cx + rx, cy + ry - 1, '#c09068'); // 平顶方身
+      px.rect(cx - rx + 1, cy + 1, cx + rx - 1, cy + ry - 1, '#e3cfae'); // 宽口鼻腹带
+      px.p(cx - 1, cy + 1, '#7a5638'); px.p(cx, cy + 1, '#7a5638'); // 深色鼻垫
+      px.rect(cx, cy - ry - 1, cx + 2, cy - ry + 1, '#e8a54b'); // 头顶橘子(底行贴头顶, 偏右=quirk)
+      px.p(cx + 1, cy - ry - 2, '#7fb069'); // 橘叶
+      break;
+    }
+    case 'shiba': { // 橙身+白口鼻+立耳+右侧卷尾圈(标志性柴犬尾)
+      px.ell(cx, cy, rx, ry - 1, '#e8a25a');
+      px.ell(cx, cy + 2, rx - 3, Math.max(1, ry - 3), '#f5ead8'); // 白腹
+      px.rect(cx - 2, cy + 1, cx + 2, cy + 2, '#f5ead8'); // 白口鼻
+      const ex = Math.max(2, rx - 3); // 立耳: 贴在椭圆头顶轮廓上(随体型算, 防悬空)
+      const ej = Math.floor((ry - 1) * Math.sqrt(Math.max(0, 1 - (ex / rx) * (ex / rx))));
+      for (const s of [-1, 1]) { px.p(cx + s * ex, cy - ej, '#c97b3d'); px.p(cx + s * ex, cy - ej - 1, '#c97b3d'); }
+      const tx = cx + rx, ty = cy - 2; // 卷尾: 1px洞圆环(圆心贴身体右缘, 幼年不悬空)
+      px.p(tx, ty - 1, '#e8a25a'); px.p(tx - 1, ty - 1, '#e8a25a'); px.p(tx + 1, ty - 1, '#e8a25a');
+      px.p(tx - 1, ty, '#e8a25a'); px.p(tx + 1, ty, '#e8a25a');
+      px.p(tx, ty + 1, '#f5ead8'); // 白尾尖
+      px.p(cx + rx, cy - 1, '#e8a25a'); // 尾连身
       break;
     }
     case 'panda': { // 固定黑白配色+深色描边(白身不融背景): 黑圆耳+黑眼圈
@@ -654,6 +678,8 @@ const PERSO = {
   snowman: { cn: '冷静', faces: ['closed', 'cool', 'happy', 'open', 'heart'],       bits: ['stand', 'yawn', 'content'],    poke: ['cool', 'happy'],  words: ['外面冷, 里面是甜的。', '我每天融化一点点, 趁现在把事做完。'] },
   fire:   { cn: '热情', faces: ['laugh', 'star', 'open', 'happy', 'surprise'],       bits: ['spin', 'sing', 'hop3'],        poke: ['star', 'laugh'],  words: ['动起来, 我就烧得旺。', '别碰我, 但可以靠近取个暖。'] },
   ninja:  { cn: '沉默', faces: ['cool', 'closed', 'side', 'smug', 'open'],          bits: ['sneaky', 'freeze', 'stare'],   poke: ['smug', 'cool'],   words: ['嘘... 任务已经被悄悄完成。', '影子的速度, 取决于你的执行力。'] },
+  capybara: { cn: '淡定', faces: ['closed', 'content', 'happy', 'open', 'heart'],   bits: ['stand', 'drowsy', 'melt'],     poke: ['content', 'happy'], words: ['橘子顶在头上, 什么都不急。', '大家都喜欢挨着我坐。'] },
+  shiba:    { cn: '热情', faces: ['happy', 'laugh', 'open', 'smug', 'heart'],       bits: ['hop', 'wobble', 'dig'],        poke: ['laugh', 'happy'],  words: ['尾巴圈就是一个笑脸。', '今天也要和你一起冲!'] },
 };
 export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
 

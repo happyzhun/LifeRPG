@@ -1,15 +1,15 @@
 // 静态配置 — 与 v3-2 数据保持一致
 export const AVATARS = [
-  { id: 'a1', file: 'assets/img/avatars/a1.png', name: '绿星客' },
-  { id: 'a2', file: 'assets/img/avatars/a2.png', name: '蓝星客' },
-  { id: 'a3', file: 'assets/img/avatars/a3.png', name: '独眼粉' },
-  { id: 'a4', file: 'assets/img/avatars/a4.png', name: '淡定橙' },
-  { id: 'a5', file: 'assets/img/avatars/a5.png', name: '眨眼米' },
-  { id: 'a6', file: 'assets/img/avatars/a6.png', name: '大笑箱' },
-  { id: 'a7', file: 'assets/img/avatars/a7.png', name: '小旅人' },
-  { id: 'a8', file: 'assets/img/avatars/a8.png', name: '旅人伙伴' },
-  { id: 'a9', file: 'assets/img/avatars/a9.png', name: '憩翼兽' },
-  { id: 'a10', file: 'assets/img/avatars/a10.png', name: '展翼兽' },
+  { id: 'a1', name: '开心绿', bg: '#7fb069', kamo: '(＾▽＾)' },
+  { id: 'a2', name: '元气蓝', bg: '#6f9ec9', kamo: '(＾o＾)' },
+  { id: 'a3', name: '呆粉', bg: '#e8a0b4', kamo: '(＾·＾)' },
+  { id: 'a4', name: '淡定橙', bg: '#e0a05a', kamo: '(－ω－)' },
+  { id: 'a5', name: '眨眼米', bg: '#d9b25f', kamo: '(^_−)b' },
+  { id: 'a6', name: '大笑棕', bg: '#b98a5e', kamo: '(≧▽≦)' },
+  { id: 'a7', name: '悠哉青', bg: '#8fb8c9', kamo: '(￣▽￣)' },
+  { id: 'a8', name: '猫颜紫', bg: '#9b8ec4', kamo: '(･ω･)' },
+  { id: 'a9', name: '安眠松', bg: '#6f9e91', kamo: '(－ᴗ－)' },
+  { id: 'a10', name: '闪光陶', bg: '#c97b63', kamo: '(✧ω✧)' },
 ];
 
 export const SYSTEM_TASKS = [
