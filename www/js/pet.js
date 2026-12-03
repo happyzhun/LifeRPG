@@ -123,13 +123,17 @@ export function petTags(s, gen) {
   if (petStage(s).key === 'egg') return [];
   const lvl = petUnlockLevel(s);
   const moves = (1 + (lvl >= 2) + (lvl >= 4)) + (2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5)) + 3; // 专属动作+表情+3个时段动作
-  return [petPersonality(gen.body.key).cn, `已解锁 ${moves} 种 · 越养越多`];
+  const tags = [petPersonality(gen.body.key).cn, `已解锁 ${moves} 种 · 越养越多`];
+  const tr = petTraits(s); // 签名特性提示, 让用户知道宠物为什么变了样
+  if (tr.length) tags.push(TRAIT_CN[tr[0]]);
+  return tags;
 }
 
 // ---------- 程序化像素绘制（宠物 24×24 / 场景 44×32 两层分离, Nearest 放大） ----------
 export class Px {
-  constructor(ctx, w = 24, h = 24) { this.c = ctx; this.w = w; this.h = h; }
-  p(x, y, col) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.c.fillStyle = col; this.c.fillRect(x, y, 1, 1); }
+  constructor(ctx, w = 24, h = 24) { this.c = ctx; this.w = w; this.h = h; this.m = new Set(); } // m=占用图(供光环等贴边计算)
+  p(x, y, col) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.m.add((y << 6) | x); this.c.fillStyle = col; this.c.fillRect(x, y, 1, 1); }
+  topRow(x) { for (let y = 0; y < this.h; y++) if (this.m.has((y << 6) | x)) return y; return -1; }
   line(x1, y1, x2, y2, col) {
     const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1);
     for (let i = 0; i <= n; i++) this.p(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), col);
@@ -148,7 +152,9 @@ export class Px {
       }
   }
   // 表情库: 符号表情像素化 (^_^ ∧∧ ○_○ >_< T_T ♥_♥ ★_★ @_@ -_-)
-  eyes(cx, cy, mode, mouth) {
+  // 五官分离: 嘴默认在眼下方隔一行负空间(my=cy+3), 幼年小身(ry<5)退为紧邻(cy+2)
+  eyes(cx, cy, mode, mouth, ry) {
+    const tall = (ry == null || ry >= 5);
     const L = cx - 3, R = cx + 3;
     const eye = (ex, m) => {
       if (m === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); }
@@ -169,12 +175,12 @@ export class Px {
     else if (mode === 'angry') { eye(L, 'angry'); eye(R, 'angryL'); }
     else if (mode === 'cool') { this.rect(L - 1, cy, R + 1, cy + 1, OUTLINE); this.p(L, cy, '#3b5a8c'); this.p(R, cy, '#3b5a8c'); } // 墨镜
     else eye(L, mode), eye(R, mode);
-    const my = cy + 2;
+    const my = cy + (tall ? 3 : 2);
     if (mouth === 'o') this.p(cx, my, EYE);
     else if (mouth === 'smile') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); }
     else if (mouth === 'w') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); } // ω
-    else if (mouth === 'fang') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); this.p(cx - 1, my + 2, '#fff'); this.p(cx + 1, my + 2, '#fff'); }
-    else if (mouth === 'tongue') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); this.p(cx, my + 2, '#e2877c'); }
+    else if (mouth === 'fang') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); if (tall) { this.p(cx - 1, my + 2, '#fff'); this.p(cx + 1, my + 2, '#fff'); } }
+    else if (mouth === 'tongue') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); this.p(cx, my + (tall ? 2 : 1), '#e2877c'); }
     else if (mouth === 'whistle') this.p(cx + 1, my, EYE);
   }
   // 情绪点缀: zZ ♪ 汗 怒 # ! 爱心 晕圈
@@ -384,7 +390,7 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.p(cx - rx + 4, cy - ry + 3, '#f4f0e6'); // 面窗反光
       px.rect(cx - rx + 2, cy + ry - 5, cx + rx - 3, cy + ry - 1, '#f4f0e6'); // 白衣
       px.rect(cx - rx + 2, cy + ry - 3, cx + rx - 3, cy + ry - 3, '#8a8a8a'); // 腰带
-      px.rect(cx - 2, cy + 2, cx + 1, cy + 2, '#e2574c'); // 胸前红贴(偏左=quirk)
+      px.rect(cx - 3, cy + 3, cx - 2, cy + 3, '#e2574c'); // 胸前红贴(偏左下, 让开嘴位=quirk)
       px.rect(cx - rx, cy, cx - rx + 1, cy + ry - 3, '#d8d3c4'); px.rect(cx + rx - 2, cy, cx + rx - 1, cy + ry - 3, '#d8d3c4'); // 贴身背包柱(宇航服宽肩)
       px.rect(cx - rx + 2, cy + ry, cx - rx + 4, cy + ry, '#8a8a8a'); px.rect(cx + rx - 5, cy + ry, cx + rx - 3, cy + ry, '#8a8a8a'); // 靴
       break;
@@ -454,7 +460,7 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
   }
   const f = face || {};
   const fm = f.eyes || (pose === 'sleep' ? 'closed' : em === 'down' ? 'side' : em);
-  px.eyes(cx, cy - 1, fm, f.mouth);
+  px.eyes(cx, cy - 1, fm, f.mouth, ry);
   if (f.decor && pose !== 'sleep') px.decor(f.decor, cx + rx - 1, cy - ry - 3);
 }
 
@@ -474,6 +480,60 @@ function drawAcc(px, key, cx, cy, rx, ry, pal) {
     px.rect(cx - rx, cy - ry, cx - rx + 1, cy - ry + 2, dark); px.rect(cx + rx - 1, cy - ry, cx + rx, cy - ry + 2, dark);
   } else if (key === 'CRE') {
     px.rect(cx - rx + 2, cy - ry - 1, cx + rx - 3, cy - ry, dark); px.p(cx + rx - 2, cy - ry - 2, '#e2574c');
+  }
+}
+
+// ---------- 成长特性(2026-12): 主属性≥14且青年+ → 独一无二的签名特征, 不同用户宠物差异化 ----------
+export const TRAIT_CN = { STR: '💪 肌肉臂', INT: '🧠 智慧光环', WIL: '🏅 毅力勋章', CHA: '🌈 魅力彩虹', FOC: '🎯 专注靶心', CRE: '🌱 创意芽' };
+export function petTraits(s = getState()) { // 返回签名特性 key 数组(至多2)
+  const st = petStage(s);
+  if (st.key !== 'teen' && st.key !== 'adult') return [];
+  const tops = topAttrs(s, 2);
+  const out = [];
+  if (tops[0] && tops[0].v >= 14) out.push(tops[0].key);
+  if (tops[1] && tops[1].v >= 14 && tops[1].key !== tops[0].key) out.push(tops[1].key);
+  return out;
+}
+// 画布层特性(贴在宠物身上): STR/INT/WIL; CHA/FOC/CRE 画在场景层
+function drawTrait(px, key, cx, cy, rx, ry, pal) {
+  if (key === 'STR') { // 肌肉臂: 身体两侧深色隆起+拳凸, 右更高=quirk
+    px.rect(cx - rx, cy - 1, cx - rx + 1, cy + 1, pal.dark);
+    px.rect(cx + rx - 2, cy - 2, cx + rx - 1, cy + 1, pal.dark);
+    px.p(cx - rx - 1, cy, pal.dark); px.p(cx + rx, cy - 2, pal.dark);
+  } else if (key === 'INT') { // 智慧光环: 沿实际头顶缘的浅蓝光环带(topRow贴边不悬空)+顶心金点
+    const HC = '#a8c8e8';
+    for (let dx = -(rx - 2); dx <= rx - 2; dx++) {
+      const t = px.topRow(cx + dx);
+      if (t > 0) px.p(cx + dx, t - 1, HC);
+    }
+    const t0 = px.topRow(cx);
+    if (t0 > 1) px.p(cx, t0 - 2, '#d9a441');
+  } else if (key === 'WIL') { // 毅力勋章: 左胸金章+红挂带(让开嘴位)
+    px.p(cx - rx + 2, cy + 1, '#e2574c');
+    px.rect(cx - rx + 1, cy + 2, cx - rx + 2, cy + 3, '#d9a441');
+    px.p(cx - rx + 2, cy + 3, '#f2cc8f');
+  }
+}
+// 场景层特性: 彩虹(左天)/靶心(左地)/创意芽(左地), 全在宠物带 x17-31 之外
+function drawSceneTrait(px, key, P, WOOD) {
+  if (key === 'CHA') { // 彩虹拱(左天空, 三段弧相连)
+    for (let x = 3; x <= 15; x++) {
+      const dx = x - 9;
+      for (const [r, col] of [[6.6, '#e2574c'], [5.6, '#e8a54b'], [4.6, '#7fb069']]) {
+        const y = 11 - Math.sqrt(Math.max(0, r * r - dx * dx));
+        if (y >= 2 && y <= 10) px.p(x, Math.round(y), col);
+      }
+    }
+  } else if (key === 'FOC') { // 靶心圆盘(左地面, 站在地线上)
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > 3.2) continue;
+      px.p(6 + dx, 21 + dy, d > 2.2 ? '#8a8a8a' : d > 1.1 ? '#f4f0e6' : '#e2574c');
+    }
+  } else if (key === 'CRE') { // 创意芽: 绿茎连地+五色叶点
+    px.line(13, 24, 13, 20, '#7fb069');
+    px.p(12, 20, '#e2574c'); px.p(14, 20, '#8fb8c9');
+    px.p(13, 19, '#f2cc8f'); px.p(12, 18, '#9b8ec4'); px.p(14, 18, '#e8a598');
   }
 }
 
@@ -507,6 +567,8 @@ export function renderPetScene(canvas, info) {
     return;
   }
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
+  // 成长特性场景件(彩虹/靶心/创意芽): 画在宠物带之外, 先画让道具压前
+  for (const k of (info.trait || [])) if (['CHA', 'FOC', 'CRE'].includes(k)) drawSceneTrait(px, k, P, WOOD);
   if (info.bit && drawProp(px, info.bit, info.bitPh || 0)) pose = null; // 正在玩的动作道具优先, 有道具就不再画姿态道具
   if (pose === 'read') { // 摊开的书(书页+文字行+书脊)
     px.p(36, 17, OUTLINE); px.p(45, 17, OUTLINE);
@@ -1012,16 +1074,20 @@ export function renderPet(canvas) {
   const cy = baseCy + o.dy;
   drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
   const tops = topAttrs(s);
-  // 稀有度提升配件展现: 珍稀+ 幼年也带配件
+  const trs = petTraits(s); // 签名特性(主属性≥14): 有特性的属性不再叠小配件, 避免糊脸
+  const bodyTr = ['STR', 'INT', 'WIL'];
   const accAny = gen.rarity.stars >= 2;
-  if ((stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12, cy, rx, ry, gen.pal);
-  if (stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
+  const acc1 = !trs.includes(tops[0] && tops[0].key);
+  const acc2 = !trs.includes(tops[1] && tops[1].key);
+  if (acc1 && (stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12, cy, rx, ry, gen.pal);
+  if (acc2 && stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
     drawAcc(px, tops[1].key, 12, cy, rx, ry, gen.pal);
+  for (const k of trs) if (bodyTr.includes(k)) drawTrait(px, k, 12, cy, rx, ry, gen.pal);
   if (baby && ht >= HATCH_DUR) { // 孵化后残留壳片, 摆在窝两侧
     for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
   }
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0 };
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs };
   applyKamo(r.kamo, pose, gen.body.key);
   const sc = document.getElementById('petScene');
   if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)
