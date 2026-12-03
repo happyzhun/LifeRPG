@@ -14,6 +14,8 @@ export const BODIES = [
   { key: 'slime', cn: '波波' }, { key: 'chick', cn: '咕咕' }, { key: 'cat', cn: '团团' },
   { key: 'hamster', cn: '球球' }, { key: 'rabbit', cn: '月月' }, { key: 'fox', cn: '火火' },
   { key: 'penguin', cn: '豆豆' }, { key: 'dino', cn: '龙龙' }, { key: 'octo', cn: '章章' },
+  { key: 'mushroom', cn: '朵朵' }, { key: 'ghost', cn: '幽幽' }, { key: 'puffer', cn: '虫虫' },
+  { key: 'star', cn: '闪闪' }, { key: 'cactus', cn: '刺刺' }, { key: 'robot', cn: '钉钉' },
 ];
 const OUTLINE = '#5b4a42';
 const EYE = '#3f3a38';
@@ -194,6 +196,8 @@ export const BODY_SIZE = {
   slime: [7, 6, 5, 4], chick: [6, 6, 4, 4], cat: [6, 6, 4, 4], fox: [7, 7, 5, 5],
   hamster: [8, 6, 5, 4], rabbit: [6, 7, 4, 5], penguin: [6, 7, 4, 5],
   dino: [7, 6, 5, 4], octo: [8, 6, 5, 4],
+  mushroom: [6, 7, 4, 5], ghost: [6, 7, 4, 5], puffer: [7, 5, 5, 4],
+  star: [7, 6, 5, 4], cactus: [5, 8, 4, 6], robot: [6, 6, 4, 4],
 };
 
 // ---- 体型造型(2026-12 重绘): 每只一个主特征+一个辅特征, 轮廓优先, 特征间留负空间 ----
@@ -310,6 +314,75 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       });
       px.p(cx - rx + 3, cy - ry, D); px.p(cx + rx - 3, cy - ry + 1, D); // 斑点
       px.p(cx - 1, cy + 1, D); px.p(cx + 1, cy + 1, D); // 小嘴两侧点
+      break;
+    }
+    case 'mushroom': { // 主: 宽伞盖盖住菌柄 辅: 盖底投影线+大小不一斑点(人气研究定案)
+      const capC = cy - ry + 2, sh2 = Math.max(2, rx - 3);
+      px.ell(cx, capC, rx, 3, B);                       // 伞盖
+      px.p(cx - rx, capC + 2, D); px.p(cx + rx, capC + 2, D); // 盖缘深色两端
+      px.rect(cx - rx + 1, capC + 3, cx + rx - 1, capC + 3, D); // 盖底投影线
+      px.rect(cx - sh2, capC + 4, cx + sh2, cy + ry, B); // 菌柄(脸在盖下)
+      px.rect(cx - sh2 - 1, cy + ry - 2, cx + sh2 + 1, cy + ry, B); // 菌柄底部外扩=蘑菇座
+      px.rect(cx - 3, capC - 1, cx - 2, capC, L); px.p(cx + 3, capC, L); px.p(cx + 1, capC - 2, L); // 不规则斑点
+      break;
+    }
+    case 'ghost': { // 主: 深色钟形(全体唯一深色身体=幽灵线索) 辅: 脸旁腮红+漂浮
+      px.ell(cx, cy - 1, rx, ry - 2, D);
+      px.rect(cx - rx + 1, cy + ry - 6, cx + rx - 1, cy + ry - 4, D);
+      px.p(cx - rx + 1, cy + ry - 3, D);
+      px.p(cx - rx + 2, cy, '#e8a598'); px.p(cx + rx - 2, cy, '#e8a598');
+      px.p(cx - rx + 2, cy - 3, L); px.p(cx + rx - 2, cy - 3, L); // 眼中上方两点=幽灵高光
+      break;
+    }
+    case 'puffer': { // 主: 圆球+8根放射短刺 辅: 浅色肚皮
+      px.ell(cx, cy, rx - 1, ry - 1, B);
+      px.rect(cx - rx + 2, cy - ry + 2, cx + rx - 2, cy + ry - 2, B); // 填角=更圆的球身, 让斜刺不悬空
+      const SP = [[1, 0, [0.85, 1]], [-1, 0, [0.85, 1]], [0, -1, [0.85, 1]], [0, 1, [0.85, 1]],
+                  [1, 1, [0.55, 0.7, 0.85, 1]], [-1, 1, [0.55, 0.7, 0.85, 1]],
+                  [1, -1, [0.55, 0.7, 0.85, 1]], [-1, -1, [0.55, 0.7, 0.85, 1]]];
+      for (const [sx, sy, ts] of SP) for (const t of ts) {
+        px.p(cx + Math.round(sx * rx * t), cy + Math.round(sy * ry * t), B); // 放射刺
+      }
+      px.ell(cx, cy + 1, rx - 3, ry - 2, L);
+      break;
+    }
+    case 'star': { // 主: 五角星(多边形逐像素填充, 剪影独一无二) 辅: 中央垫块保住脸
+      const pts = [];
+      for (let k = 0; k < 10; k++) {
+        const ang = -Math.PI / 2 + k * Math.PI / 5;
+        const r = k % 2 ? ry * 0.45 : ry + 0.25;
+        pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
+      }
+      for (let dx = -rx; dx <= rx; dx++) for (let dy = -ry; dy <= ry; dy++) {
+        const x = cx + dx + 0.5, y = cy + dy + 0.5;
+        let inside = false;
+        for (let i = 0, j = 9; i < 10; j = i++) {
+          const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        if (inside) px.p(cx + dx, cy + dy, B);
+      }
+      px.rect(cx - 2, cy - 2, cx + 2, cy + 1, B); // 脸部垫块
+      break;
+    }
+    case 'cactus': { // 主: 高窄柱体+两臂不等高=quirk 辅: 顶部双瓣粉花+中线棱
+      px.rect(cx - 2, cy - ry + 1, cx + 2, cy + ry, B);
+      px.p(cx - 2, cy - ry, B); px.p(cx - 1, cy - ry, B); px.p(cx + 1, cy - ry, B);
+      px.rect(cx - rx, cy - 2, cx - rx + 1, cy, B); px.rect(cx - rx + 1, cy, cx - 3, cy + 1, B); // 左臂低
+      px.rect(cx + rx - 1, cy - 4, cx + rx, cy - 2, B); px.rect(cx + 2, cy - 3, cx + rx - 1, cy - 3, B); // 右臂高
+      px.p(cx, cy + 1, D); px.p(cx, cy + 3, D); px.p(cx, cy - 4, D);
+      px.p(cx - 1, cy - ry - 1, '#e8a598'); px.p(cx + 1, cy - ry - 1, '#e8a598');
+      break;
+    }
+    case 'robot': { // 主: 方块机身+深色面罩屏 辅: 胸前红灯+错位耳块=quirk
+      px.rect(cx - rx + 1, cy - ry + 2, cx + rx - 1, cy + ry - 2, B);
+      px.rect(cx - 4, cy - 2, cx + 3, cy, D); // 面罩屏
+      px.p(cx - 4, cy - 2, L); px.p(cx + 3, cy - 2, L); // 屏幕反光
+      px.rect(cx - rx + 1, cy + 2, cx + rx - 1, cy + 2, D);
+      px.rect(cx - rx + 1, cy + ry - 1, cx - 2, cy + ry, D); px.rect(cx + 1, cy + ry - 1, cx + rx - 2, cy + ry, D);
+      px.p(cx, cy + 3, '#e2574c'); // 腰带下红钮(远离嘴, 避免读成舌头)
+      px.p(cx - rx, cy - 2, D); px.p(cx - rx, cy - 1, D); // 两侧耳块(错位=quirk)
+      px.p(cx + rx, cy - 1, D); px.p(cx + rx, cy, D);
       break;
     }
   }
@@ -437,7 +510,13 @@ const PERSO = {
   fox:    { cn: '机灵', faces: ['wink', 'smug', 'happy', 'side', 'star'],           bits: ['sneaky', 'stare', 'tailpounce'], poke: ['smug', 'wink'],  words: ['嘿嘿, 我猜你今天要完成任务。', '我的小脑袋转得比你快哦。'] },
   penguin: { cn: '沉稳', faces: ['closed', 'smug', 'cool', 'open', 'star'],         bits: ['waddle', 'slide', 'stand'],   poke: ['cool', 'smug'],    words: ['一步一步, 企鹅从不着急。', '滑倒了也没关系, 站起来继续走。'] },
   dino:   { cn: '热血', faces: ['open', 'laugh', 'angry', 'wavy', 'star'],          bits: ['stomp', 'charge', 'flex'],    poke: ['angry', 'laugh'],  words: ['嗷!! 今天也要全力冲刺!!', '摔倒是战斗的一部分, 爬起来!'] },
-  octo:   { cn: '文艺', faces: ['star', 'wavy', 'happy', 'heart', 'dizzy'],         bits: ['juggle', 'paintwave', 'spin'], poke: ['heart', 'star'],  words: ['我在用触手同时做三件事, 你信吗。', '今天的颜色, 是你努力的颜色。'] },
+  octo:   { cn: '文艺', faces: ['star', 'wavy', 'happy', 'heart', 'dizzy'],       bits: ['juggle', 'paintwave', 'spin'], poke: ['heart', 'star'],   words: ['我在用触手同时做三件事, 你信吗。', '今天的颜色, 是你努力的颜色。'] },
+  mushroom: { cn: '慵懒', faces: ['closed', 'wavy', 'happy', 'open', 'heart'],              bits: ['yawn', 'drowsy', 'wobble'],  poke: ['wavy', 'happy'],  words: ['戴上帽子, 今天也是慢慢长的一天。', '伞盖下面很凉快, 进来坐会儿?'] },
+  ghost:  { cn: '神秘', faces: ['wavy', 'star', 'surprise', 'happy', 'closed'],     bits: ['sneaky', 'freeze', 'spin'],    poke: ['surprise', 'wavy'], words: ['呼呼~ 我从你身后飘过来了。', '穿模不疼, 你的任务也不疼, 去吧。'] },
+  puffer: { cn: '慢性子', faces: ['open', 'happy', 'wavy', 'closed', 'heart'],      bits: ['sniff', 'yawn', 'content'],    poke: ['surprise', 'closed'], words: ['气鼓鼓, 是我保护自己的方式。', '慢一点没关系, 谁也别催我。'] },
+  star:   { cn: '元气', faces: ['star', 'happy', 'laugh', 'wink', 'heart'],         bits: ['sing', 'spin', 'hop3'],        poke: ['laugh', 'star'],  words: ['今天也要闪闪发光呀!', '我离天空很近, 离你的任务也不远。'] },
+  cactus: { cn: '坚韧', faces: ['smug', 'cool', 'closed', 'open', 'star'],          bits: ['stand', 'flex', 'stare'],      poke: ['smug', 'cool'],   words: ['很久没浇水也很精神, 这就是韧性。', '抱我可以, 轻一点, 扎。'] },
+  robot:  { cn: '可靠', faces: ['cool', 'open', 'happy', 'star', 'closed'],         bits: ['juggle', 'flex', 'stand'],     poke: ['cool', 'happy'],  words: ['任务输入完成, 执行率由你决定。', '我的电量 = 你今天完成的进度。'] },
 };
 export function petPersonality(key) { return PERSO[key] || PERSO.slime; }
 

@@ -1,5 +1,5 @@
 // 打印每种体型成年/幼年的 ASCII 剪影, 便于人工核对轮廓
-import { Px, drawBody, PALETTES } from './js/pet.js';
+import { Px, drawBody, PALETTES, BODY_SIZE } from './js/pet.js';
 
 const pal = PALETTES[0];
 
@@ -12,7 +12,7 @@ function dump(kind, rx, ry, label) {
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) grid.set((y + j) * 24 + (x + i), cur);
   };
   const px = new Px(ctx, 24, 24);
-  drawBody(px, kind, pal, 12, 14, rx, ry, 'open', {});
+  drawBody(px, kind, pal, 12, 21 - ry, rx, ry, 'open', {});
   let out = `--- ${kind} ${label} ---\n`;
   for (let y = 0; y < 24; y++) {
     let row = '';
@@ -34,7 +34,8 @@ function dump(kind, rx, ry, label) {
   return out;
 }
 
-for (const k of ['slime', 'chick', 'cat', 'fox', 'hamster', 'rabbit', 'penguin', 'dino', 'octo']) {
-  console.log(dump(k, 7, 7, 'adult'));
-  console.log(dump(k, 5, 5, 'baby'));
+for (const k of (process.argv.length > 2 ? process.argv.slice(2) : Object.keys(BODY_SIZE))) {
+  const s = BODY_SIZE[k] || [7, 7, 5, 5];
+  console.log(dump(k, s[0], s[1], 'adult'));
+  console.log(dump(k, s[2], s[3], 'baby'));
 }
