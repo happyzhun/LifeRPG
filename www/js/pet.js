@@ -13,7 +13,7 @@ export const PALETTES = [
 export const BODIES = [
   { key: 'slime', cn: '波波' }, { key: 'chick', cn: '咕咕' }, { key: 'cat', cn: '团团' },
   { key: 'hamster', cn: '球球' }, { key: 'rabbit', cn: '月月' }, { key: 'fox', cn: '火火' },
-  { key: 'penguin', cn: '豆豆' }, { key: 'dino', cn: '龙龙' }, { key: 'octo', cn: '章章' },
+  { key: 'penguin', cn: '豆豆' }, { key: 'dino', cn: '龙龙' }, { key: 'frog', cn: '呱呱' },
   { key: 'mushroom', cn: '朵朵' }, { key: 'ghost', cn: '幽幽' }, { key: 'puffer', cn: '虫虫' },
   { key: 'star', cn: '闪闪' }, { key: 'cactus', cn: '刺刺' }, { key: 'robot', cn: '钉钉' },
   { key: 'astronaut', cn: '宇宇' }, { key: 'axolotl', cn: '芽芽' }, { key: 'panda', cn: '竹竹' },
@@ -159,7 +159,7 @@ export class Px {
     const off = (rx != null && rx <= 5) ? 2 : 3; // 窄身眼距收窄, 脸不顶到身体边缘
     const L = cx - off, R = cx + off;
     const eye = (ex, m) => {
-      if (m === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); }
+      if (m === 'open') { this.p(ex, cy, EYE); this.p(ex, cy + 1, EYE); this.p(ex + 1, cy + 1, EYE); this.p(ex + 1, cy, '#fff'); this.p(ex, cy - 1, EYE); this.p(ex + 1, cy - 1, tall ? EYE : '#fff'); } // 大眼2x3+白高光(用户: 五官做大, 核心是有眼睛)
       else if (m === 'happy' || m === 'laugh') { this.line(ex - 1, cy + 1, ex, cy, EYE); this.line(ex, cy, ex + 1, cy + 1, EYE); }
       else if (m === 'closed' || m === 'smug') this.line(ex - 1, cy, ex + 1, cy, EYE);
       else if (m === 'side' || m === 'down') { this.p(ex + 1, cy, EYE); this.p(ex + 1, cy + 1, EYE); }
@@ -177,7 +177,8 @@ export class Px {
     else if (mode === 'angry') { eye(L, 'angry'); eye(R, 'angryL'); }
     else if (mode === 'cool') { this.rect(L - 1, cy, R + 1, cy + 1, OUTLINE); this.p(L, cy, '#3b5a8c'); this.p(R, cy, '#3b5a8c'); } // 墨镜
     else eye(L, mode), eye(R, mode);
-    const my = cy + (tall ? 4 : 3); // 成年眼在cy-2..cy-1、嘴在cy+2(2px负空间); 幼年眼cy-1..cy、嘴cy+2(1px)
+    if (!tall) return; // 幼年不画嘴: 只留大眼睛(用户定规)
+    const my = cy + 4; // 成年: 眼cy-2..cy-1、嘴cy+4(2px负空间)
     if (mouth === 'o') this.p(cx, my, EYE);
     else if (mouth === 'smile') { this.p(cx - 1, my, EYE); this.p(cx + 1, my, EYE); this.p(cx, my + 1, EYE); }
     else if (mouth === 'w') { this.p(cx - 2, my, EYE); this.p(cx - 1, my + 1, EYE); this.p(cx, my, EYE); this.p(cx + 1, my + 1, EYE); this.p(cx + 2, my, EYE); } // ω
@@ -205,7 +206,7 @@ const EMO = { sleep: 'closed', happy: 'happy', eat: 'happy', stretch: 'happy', s
 export const BODY_SIZE = {
   slime: [7, 6, 5, 4], chick: [6, 6, 4, 4], cat: [6, 6, 4, 4], fox: [7, 7, 5, 5],
   hamster: [8, 6, 5, 4], rabbit: [6, 7, 4, 5], penguin: [6, 7, 4, 5],
-  dino: [7, 6, 5, 4], octo: [8, 6, 5, 4],
+  dino: [7, 6, 5, 4], frog: [8, 5, 5, 4],
   mushroom: [6, 7, 4, 5], ghost: [6, 7, 4, 5], puffer: [7, 5, 5, 4],
   star: [7, 6, 5, 4], cactus: [5, 8, 4, 6], robot: [6, 6, 4, 4],
   astronaut: [7, 7, 5, 5], axolotl: [7, 6, 5, 4], panda: [6, 6, 4, 4],
@@ -216,7 +217,7 @@ export const BODY_SIZE = {
 // ---- 体型造型(2026-12 重绘): 每只一个主特征+一个辅特征, 轮廓优先, 特征间留负空间 ----
 // slime=平顶扁底果冻+卷呆毛 | chick=橙三角喙+橙大脚 | cat=高尖耳+竖细尾(带缝)
 // fox=蓬松大尾白尖+浅口鼻 | hamster=圆短耳+腮帮梨形 | rabbit=长耳+棉球尾
-// penguin=梨形身+白肚+鳍+橙喙脚 | dino=背棘+粗尾+短腿 | octo=大圆头+分叉触手
+// penguin=梨形身+白肚+鳍+橙喙脚 | dino=背棘+锥尾+短腿 | frog=草绿宽身+头顶眼包
 export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
   const em = EMO[pose] || 'open';
   const B = pal.body, D = pal.dark, L = pal.light;
@@ -227,6 +228,7 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
         if (dx * dx + dy * dy <= 1) px.p(x, y, L);
       }
   };
+  const before = new Set(px.m); // 描边快照: switch 新增像素将在身后描深色轮廓
   switch (kind) {
     case 'slime': { // 主: 水滴形(顶尖偏右=quirk) 辅: 高光
       px.ell(cx, cy, rx, ry - 1, B);
@@ -264,8 +266,9 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.ell(cx, cy, rx, ry, B);
       px.rect(cx - 2, cy + 2, cx + 2, cy + 3, L); // 浅口鼻
       px.p(cx, cy + 2, D); // 鼻头
-      px.rect(cx + rx - 1, cy + 2, cx + rx + 3, cy + ry - 1, B); // 蓬松大尾
-      px.rect(cx + rx + 1, cy + 2, cx + rx + 3, cy + ry - 3, L); // 大白尾尖
+      px.rect(cx + rx, cy - 3, cx + rx + 1, cy + 3, B); // 高蓬尾: 2列宽7行, 狐的最大识别特征
+      px.rect(cx + rx, cy - 4, cx + rx + 1, cy - 4, L); // 大白尾尖在顶
+      for (let j = -2; j <= 2; j++) px.p(cx + rx - 1, cy + j, D); // 尾与身之间的深色接缝(轮廓分明)
       px.rect(cx - rx + 1, cy + ry - 2, cx - rx + 2, cy + ry - 1, D); // 黑袜(左)
       px.rect(cx + rx - 4, cy + ry - 2, cx + rx - 3, cy + ry - 1, D); // 黑袜(右)
       break;
@@ -310,23 +313,22 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
         if (sx !== cx) px.p(sx, cy - ry - 2, D);
         else px.p(sx + 1, cy - ry - 1, D);
       }
-      px.rect(cx + rx, cy + 1, cx + rx + 3, cy + ry - 2, B); // 粗尾
-      px.rect(cx + rx + 2, cy + 1, cx + rx + 3, cy + ry - 2, D); // 尾深色后缘
+      px.rect(cx + rx, cy - 2, cx + rx, cy + 1, B); px.rect(cx + rx + 1, cy - 1, cx + rx + 1, cy + 1, B); px.p(cx + rx + 2, cy - 1, B); px.p(cx + rx + 2, cy, D); px.p(cx + rx + 3, cy, D); // 中位上翘锥尾: 4-3-2-1收窄
       px.rect(cx - 4, cy + ry - 1, cx - 2, cy + ry, B); px.rect(cx + 2, cy + ry - 1, cx + 4, cy + ry, B); // 短腿
       px.p(cx - 4, cy + ry, D); px.p(cx + 4, cy + ry, D); // 脚趾
       belly(1);
       break;
     }
-    case 'octo': { // 主: 大圆顶+外弯弧形触手(最右一条更长=quirk) 辅: 深色斑点
-      px.ell(cx, cy - 1, rx, ry - 1, B);
-      [[cx - rx + 1, -1], [cx - 2, -1], [cx + 1, 1], [cx + rx - 2, 1]].forEach(([tx, dir], i) => {
-        px.rect(tx, cy + ry - 5, tx + 1, cy + ry - 3, B); // 触手根
-        px.p(tx + dir, cy + ry - 2, B); // 向外弯
-        px.p(tx + dir, cy + ry - 1, B);
-        if (i === 3) px.p(tx + dir, cy + ry, B); // 一条更长
-      });
-      px.p(cx - rx + 3, cy - ry, D); px.p(cx + rx - 3, cy - ry + 1, D); // 斑点
-      px.p(cx - 1, cy + 1, D); px.p(cx + 1, cy + 1, D); // 小嘴两侧点
+    case 'frog': { // 固定草绿宽身+头顶两只大眼包(3x2, 瞳孔居中=Keroppi式, 核心是有眼睛)
+      px.ell(cx, cy + 1, rx, ry - 1, '#8fb06a');
+      px.ell(cx, cy + 3, rx - 3, Math.max(1, ry - 3), '#c8dfb0'); // 浅肚皮
+      for (const s of [-1, 1]) {
+        const exx = cx + s * (rx >= 7 ? rx - 4 : rx - 3);
+        const t = px.topRow(exx); if (t < 0) continue;
+        px.rect(exx - 1, t - 2, exx + 1, t - 1, '#c8dfb0'); // 眼包3x2坐头顶
+        px.p(exx, t - 2, EYE); // 瞳孔居中
+      }
+      if (ry >= 5) { const m = px.topRow(cx) + ry + 1; px.line(cx - 3, m, cx + 3, m, EYE); } // 成年宽笑嘴(蛙=大嘴)
       break;
     }
     case 'mushroom': { // 主: 宽伞盖盖住菌柄 辅: 盖底投影线+大小不一斑点(人气研究定案)
@@ -452,13 +454,16 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       px.p(cx - rx, cy + 1, '#a98467'); px.p(cx - rx - 1, cy, '#a98467'); px.p(cx - rx - 1, cy + 2, '#a98467'); // 树枝臂
       break;
     }
-    case 'fire': { // 固定暖橙火焰身(图鉴唯一暖色身体), 三簇火苗右高=quirk
+    case 'fire': { // 固定暖橙火焰身, 头顶=右倾大焰(底宽无细柄, 根部红芯)
       const F1 = '#f2a65a'; const F2 = '#e2574c';
       px.ell(cx, cy + 1, rx, ry - 2, F1);
-      px.rect(cx - 1, cy - ry - 1, cx + 1, cy - ry + 3, F1); px.p(cx, cy - ry - 2, F1); // 中火苗
-      px.rect(cx - 5, cy - ry + 3, cx - 3, cy - ry + 5, F1); px.p(cx - 4, cy - ry + 2, F1); // 左火苗
-      px.rect(cx + 3, cy - ry + 2, cx + 5, cy - ry + 4, F1); px.p(cx + 4, cy - ry + 1, F1); // 右火苗(高)
-      px.ell(cx, cy + 2, rx - 3, Math.max(1, ry - 4), F2); // 内焰芯
+      for (let ox = -(rx - 1); ox <= rx - 1; ox++) { // 沿顶缘的宽焰缘: 偶数列高2(齿尖)奇数列高1(齿谷)
+        const t = px.topRow(cx + ox); if (t < 0) continue;
+        const h = (Math.abs(ox) % 2 === 0) ? 2 : 1;
+        for (let j = 1; j <= h; j++) px.p(cx + ox, t - j, F1);
+      }
+      for (const tx of [cx - 2, cx, cx + 2]) { const t = px.topRow(tx); if (t >= 0) px.p(tx, t, F2); } // 齿尖红芯
+      if (ry >= 5) px.ell(cx, cy + 3, rx - 3, Math.max(1, ry - 5), F2); // 内焰芯(仅成年, 幼年留净脸)
       break;
     }
     case 'ninja': { // 主: 深色身+红眉带+白双眼块+露下巴 辅: 右侧结带
@@ -483,9 +488,17 @@ export function drawBody(px, kind, pal, cx, cy, rx, ry, pose, face) {
       break;
     }
   }
+  // 全局描边(用户定规: 轮廓必须清晰、部件分明): 本形新增像素的外露边描深色
+  for (const k of [...px.m]) {
+    if (before.has(k)) continue;
+    const x = k & 63, y = k >> 6;
+    const nbs = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+    for (const [nx, ny] of nbs)
+      if (ny >= 0 && ny < px.h && nx >= 0 && nx < px.w && !px.m.has((ny << 6) | nx)) px.p(nx, ny, OUTLINE);
+  }
   const f = face || {};
   const fm = f.eyes || (pose === 'sleep' ? 'closed' : em === 'down' ? 'side' : em);
-  px.eyes(cx, cy - 1 - (ry >= 5 ? 1 : 0), fm, f.mouth, ry, rx); // 成年眼再上移一行, 与嘴拉开
+  if (kind !== 'frog') px.eyes(cx, cy - 1 - (ry >= 5 ? 1 : 0), fm, f.mouth, ry, rx); // 成年眼再上移一行, 与嘴拉开; 蛙=头顶眼包即眼睛, 不再画中央眼
   if (f.decor && pose !== 'sleep') px.decor(f.decor, cx + rx - 1, cy - ry - 3);
 }
 
@@ -665,7 +678,7 @@ const PERSO = {
   fox:    { cn: '机灵', faces: ['wink', 'smug', 'happy', 'side', 'star'],           bits: ['sneaky', 'stare', 'tailpounce'], poke: ['smug', 'wink'],  words: ['嘿嘿, 我猜你今天要完成任务。', '我的小脑袋转得比你快哦。'] },
   penguin: { cn: '沉稳', faces: ['closed', 'smug', 'cool', 'open', 'star'],         bits: ['waddle', 'slide', 'stand'],   poke: ['cool', 'smug'],    words: ['一步一步, 企鹅从不着急。', '滑倒了也没关系, 站起来继续走。'] },
   dino:   { cn: '热血', faces: ['open', 'laugh', 'angry', 'wavy', 'star'],          bits: ['stomp', 'charge', 'flex'],    poke: ['angry', 'laugh'],  words: ['嗷!! 今天也要全力冲刺!!', '摔倒是战斗的一部分, 爬起来!'] },
-  octo:   { cn: '文艺', faces: ['star', 'wavy', 'happy', 'heart', 'dizzy'],       bits: ['juggle', 'paintwave', 'spin'], poke: ['heart', 'star'],   words: ['我在用触手同时做三件事, 你信吗。', '今天的颜色, 是你努力的颜色。'] },
+  frog:   { cn: '活泼', faces: ['open', 'happy', 'laugh', 'surprise', 'heart'],    bits: ['hop', 'sing', 'freeze'],      poke: ['laugh', 'heart'],  words: ['呱呱叫, 是开心的声音。', '雨后的世界适合做新事。'] },
   mushroom: { cn: '慵懒', faces: ['closed', 'wavy', 'happy', 'open', 'heart'],              bits: ['yawn', 'drowsy', 'wobble'],  poke: ['wavy', 'happy'],  words: ['戴上帽子, 今天也是慢慢长的一天。', '伞盖下面很凉快, 进来坐会儿?'] },
   ghost:  { cn: '神秘', faces: ['wavy', 'star', 'surprise', 'happy', 'closed'],     bits: ['sneaky', 'freeze', 'spin'],    poke: ['surprise', 'wavy'], words: ['呼呼~ 我从你身后飘过来了。', '穿模不疼, 你的任务也不疼, 去吧。'] },
   puffer: { cn: '慢性子', faces: ['open', 'happy', 'wavy', 'closed', 'heart'],      bits: ['sniff', 'yawn', 'content'],    poke: ['surprise', 'closed'], words: ['气鼓鼓, 是我保护自己的方式。', '慢一点没关系, 谁也别催我。'] },
