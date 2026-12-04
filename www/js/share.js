@@ -2,6 +2,9 @@
 import { t as tl } from './i18n.js';
 import { getState } from './state.js';
 import { renderPet, renderPetScene, petGenome } from './pet.js';
+import { petStage, petSay } from './pet.js';
+import { todayDoneCount } from './logic.js';
+import { todayKey } from './state.js';
 
 const CW = 720, CH = 980, GW = 48, GH = 28;
 
@@ -68,9 +71,10 @@ export function buildShareCard(opts) {
   ctx.fillText(opts.sub, CW / 2, 200);
   // 宠物
   let y = drawPetBlock(ctx, opts.stage);
-  // 数据行
+  // 数据行(行数多时上移起点, 避免与页脚重叠)
   ctx.fillStyle = '#3f4a3a';
   ctx.font = 'bold 44px system-ui, sans-serif';
+  y = Math.min(y, CH - 130 - 70 * (opts.stats.length + 1));
   for (const line of opts.stats) { ctx.fillText(line, CW / 2, y + 70); y += 70; }
   // 页脚
   ctx.fillStyle = '#9aa294';
@@ -123,6 +127,27 @@ export function shareBadge(badge) {
     stats: [
       tl(`已点亮 ${s.earnedBadges.length} 枚勋章`, `${s.earnedBadges.length} badges earned`),
       `Lv.${s.level}`,
+    ],
+  });
+}
+
+// 每日日志卡: 只在今天有完成时从"最近动态"入口进入, 不做计数器不做催促
+export function shareDaily() {
+  const s = getState();
+  const d = s.daily && s.daily.date === todayKey() ? s.daily : { xp: 0 };
+  const done = todayDoneCount();
+  const dt = new Date();
+  let say = '';
+  try { say = petSay().split(' ')[0]; } catch (e) {}
+  openShareModal({
+    emoji: '🌙',
+    title: tl(`${dt.getMonth() + 1}月${dt.getDate()}日 · 今日日志`, `${dt.getMonth() + 1}/${dt.getDate()} · Today's log`),
+    sub: say || tl('今天的样子，宠物记得', 'Your pet remembers today'),
+    stage: petStage(s),
+    stats: [
+      tl(`完成 ${done} 个任务`, `${done} quests done`),
+      tl(`获得 ${d.xp} XP`, `+${d.xp} XP`),
+      tl(`连续 ${s.streak || 0} 天`, `${s.streak || 0}-day streak`),
     ],
   });
 }

@@ -4,7 +4,7 @@ import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, ba
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
-import { shareHatch, shareLevelUp, shareBadge } from './share.js';
+import { shareHatch, shareLevelUp, shareBadge, shareDaily } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
@@ -129,6 +129,7 @@ function renderStreakDays() {
 
 function renderLogs() {
   const s = getState();
+  { const b = $('dailyLogBtn'); if (b) b.style.display = logic.todayDoneCount() > 0 ? '' : 'none'; }
   const logs = s.logs.slice(0, 10);
   if (logs.length === 0) { $('recentLogs').innerHTML = tl('<div class="empty-state"><div class="empty-state-icon">📜</div><div class="empty-state-text">暂无动态记录</div></div>', '<div class="empty-state"><div class="empty-state-icon">📜</div><div class="empty-state-text">No activity yet</div></div>'); return; }
   $('recentLogs').innerHTML = logs.map(log => `
@@ -675,6 +676,7 @@ function bindEvents() {
         if (detectLang() !== want) { getState().language = want; saveState(); location.reload(); }
         break;
       }
+      case 'share-daily': shareDaily(); break;
       case 'notify-toggle': {
         const s = getState();
         if (s.notifyTime) {
