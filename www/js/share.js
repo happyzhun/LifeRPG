@@ -18,11 +18,11 @@ function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawPetBlock(ctx, stageOverride) {
+function drawPetBlock(ctx, stageOverride, pw = CW - 140, py = 250) {
   // 复刻页面双层结构: pet 24格画布叠在 scene 48格画布上, CSS 对齐公式 top=(GROUND-bottomRow)*2 场景行
   const scale = 14;
-  const pw = CW - 140, ph = pw * GH / GW;
-  const px = (CW - pw) / 2, py = 250;
+  const ph = pw * GH / GW;
+  const px = (CW - pw) / 2;
   // 卡片上给宠物一块圆角舞台(白底, 与页面宠物卡一致, 奶油色宠物身体才有对比)
   ctx.fillStyle = '#ffffff';
   rr(ctx, px - 20, py - 16, pw + 40, ph + 32, 28);
@@ -131,23 +131,100 @@ export function shareBadge(badge) {
   });
 }
 
-// 每日日志卡: 只在今天有完成时从"最近动态"入口进入, 不做计数器不做催促
+// ---------- 今日日志卡（冒险者日记）----------
+function dateHash(str) { let a = 0; for (const c of String(str)) a = (a * 31 + c.charCodeAt(0)) >>> 0; return a; }
+const DQ_ZH = ['你认真的样子最好看', '今天的事，我都替你记着呢', '谢谢你没有放弃今天', '和你在一起，我在慢慢变强', '你的习惯，就是我的模样'];
+const DQ_EN = ['You look your best when you try', 'I kept note of everything today', 'Thank you for not giving up today', 'Growing stronger beside you', 'Your habits shape me'];
+
+function todayYouTag(s, key) {
+  const cats = (s.daily && s.daily.date === todayKey() && s.daily.cats) || {};
+  let top = null, mx = 0;
+  for (const [c, n] of Object.entries(cats)) if (n > mx) { mx = n; top = c; }
+  const M = { health: tl('行动派', 'Doer'), learning: tl('吸收日', 'Sponge'), creation: tl('造物者', 'Maker'), mindset: tl('定海神针', 'Anchor'), social: tl('发光体', 'Shine'), efficiency: tl('掌控者', 'Commander') };
+  if (M[top]) return M[top];
+  const pool = [tl('悄悄变强的人', 'Quietly growing'), tl('小步前进者', 'Small steps'), tl('慢增长者', 'Slow bloomer')];
+  return pool[dateHash(key) % pool.length];
+}
+function todayHighlight(s) {
+  const tk = todayKey();
+  const done = (s.logs || []).filter(l => (l.date || '').slice(-5) === tk.slice(-5) && l.xp > 0 && /^[\u2705\ud83d\udd38]/.test(l.text));
+  if (!done.length) return '';
+  done.sort((a, b) => b.xp - a.xp);
+  const m = done[0].text.split(/[:\uff1a]\s/)[1];
+  return (m || done[0].text).trim();
+}
+function trunc1(ctx, text, maxW) {
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '\u2026').width > maxW) t = t.slice(0, -1);
+  return t + '\u2026';
+}
 export function shareDaily() {
   const s = getState();
   const d = s.daily && s.daily.date === todayKey() ? s.daily : { xp: 0 };
   const done = todayDoneCount();
   const dt = new Date();
-  let say = '';
-  try { say = petSay().split(' ')[0]; } catch (e) {}
-  openShareModal({
-    emoji: '🌙',
-    title: tl(`${dt.getMonth() + 1}月${dt.getDate()}日 · 今日日志`, `${dt.getMonth() + 1}/${dt.getDate()} · Today's log`),
-    sub: say || tl('今天的样子，宠物记得', 'Your pet remembers today'),
-    stage: petStage(s),
-    stats: [
-      tl(`完成 ${done} 个任务`, `${done} quests done`),
-      tl(`获得 ${d.xp} XP`, `+${d.xp} XP`),
-      tl(`连续 ${s.streak || 0} 天`, `${s.streak || 0}-day streak`),
-    ],
+  const key = todayKey();
+  const canvas = document.createElement('canvas');
+  canvas.width = CW; canvas.height = CH;
+  const ctx = canvas.getContext('2d');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#faf7f0'; ctx.fillRect(0, 0, CW, CH);
+  ctx.strokeStyle = '#7fb069'; ctx.lineWidth = 5;
+  rr(ctx, 26, 26, CW - 52, CH - 52, 36); ctx.stroke();
+
+  ctx.fillStyle = '#9aa294'; ctx.font = '24px system-ui, sans-serif';
+  ctx.fillText('\ud83c\udf19 ' + tl('冒险者日记', "Adventurer's Diary"), CW / 2, 100);
+  ctx.fillStyle = '#3f4a3a'; ctx.font = 'bold 58px system-ui, sans-serif';
+  ctx.fillText(`${dt.getMonth() + 1}月${dt.getDate()}日`, CW / 2, 172);
+  const N = Math.max(1, Object.keys(s.dailyCheckins || {}).length);
+  ctx.fillStyle = '#6b7263'; ctx.font = '28px system-ui, sans-serif';
+  ctx.fillText(tl(`旅程第 ${N} 天 · 今天也在好好生活`, `Day ${N} of the journey · living well today`), CW / 2, 222);
+
+  drawPetBlock(ctx, petStage(s), CW - 240, 254);
+
+  const qi = dateHash(key + ':' + (s.petSeed || 0)) % DQ_ZH.length;
+  ctx.fillStyle = '#4e7a4a'; ctx.font = 'italic 28px system-ui, sans-serif';
+  ctx.fillText('「' + tl(DQ_ZH[qi], DQ_EN[qi]) + '」', CW / 2, 576);
+
+  const hi = todayHighlight(s);
+  if (hi) {
+    ctx.fillStyle = '#7fb069'; ctx.font = 'bold 25px system-ui, sans-serif';
+    ctx.fillText('✦ ' + tl('今日高光', "Today's highlight") + ' ✦', CW / 2, 636);
+    ctx.fillStyle = '#3f4a3a'; ctx.font = 'bold 36px system-ui, sans-serif';
+    ctx.fillText('「' + trunc1(ctx, hi, CW - 220) + '」', CW / 2, 684);
+  }
+
+  const cols = [
+    [String(done), tl('完成任务', 'Quests')],
+    [String(d.xp || 0), tl('今日XP', 'XP today')],
+    [String(s.streak || 0), tl('连续天数', 'Streak')],
+  ];
+  cols.forEach((c, i) => {
+    const x = 180 + i * 180;
+    ctx.fillStyle = '#ffffff';
+    rr(ctx, x - 84, 716, 168, 104, 20); ctx.fill();
+    ctx.strokeStyle = '#eee5d3'; ctx.lineWidth = 1.5;
+    rr(ctx, x - 84, 716, 168, 104, 20); ctx.stroke();
+    ctx.fillStyle = '#4e7a4a'; ctx.font = 'bold 46px system-ui, sans-serif';
+    ctx.fillText(c[0], x, 770);
+    ctx.fillStyle = '#6b7263'; ctx.font = '22px system-ui, sans-serif';
+    ctx.fillText(c[1], x, 806);
   });
+
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  const label = tl('今天的你 · ', 'Today you: ') + todayYouTag(s, key);
+  const tw = ctx.measureText(label).width;
+  ctx.fillStyle = '#e8f0dd';
+  rr(ctx, (CW - tw - 44) / 2, 852, tw + 44, 46, 23); ctx.fill();
+  ctx.fillStyle = '#4e7a4a';
+  ctx.fillText(label, CW / 2, 882);
+
+  ctx.fillStyle = '#8a9284'; ctx.font = '22px system-ui, sans-serif';
+  ctx.fillText('Life RPG · ' + tl('每天进步一点点', 'grow a little every day'), CW / 2, 942);
+
+  const img = document.getElementById('shareImg');
+  img.src = canvas.toDataURL('image/png');
+  document.getElementById('shareHint').textContent = tl('长按图片保存，分享给重要的人', 'Long-press the image to save it, then share');
+  document.getElementById('shareModal').classList.add('show');
 }

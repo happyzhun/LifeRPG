@@ -175,6 +175,18 @@
   </div>
 </div>
 
+<!-- 通用确认弹窗（替代原生 confirm，与 App 视觉统一） -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-title" id="confirmTitle"></div>
+    <div class="confirm-body" id="confirmBody"></div>
+    <div class="confirm-actions">
+      <button class="btn-ghost" data-action="confirm-no">取消</button>
+      <button class="btn-save" id="confirmOk" data-action="confirm-yes"></button>
+    </div>
+  </div>
+</div>
+
 <!-- 首次进入档案设置 -->
 <div class="modal-overlay" id="onboardModal">
   <div class="modal">

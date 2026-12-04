@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.6.1'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.6.2'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -144,11 +144,35 @@ function renderLogs() {
 function currentTab() { return document.querySelector('.task-tab.active')?.dataset.tab || 'system'; }
 function currentCat() { return document.querySelector('.cat-chip.active')?.dataset.cat || 'all'; }
 const findTaskLocal = id => [...SYSTEM_TASKS, ...getState().tasks].find(t => t.id === id);
+// ---------- 通用确认弹窗（替代原生 confirm）+ 触感 ----------
+let confirmResolve = null;
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function askConfirm({ title, body, okText, danger = false }) {
+  return new Promise(res => {
+    confirmResolve = res;
+    $('confirmTitle').textContent = title;
+    $('confirmBody').textContent = body;
+    const ok = $('confirmOk');
+    ok.textContent = okText || tl('确定', 'OK');
+    ok.classList.toggle('btn-solid-danger', danger);
+    $('confirmModal').classList.add('show');
+  });
+}
+function endConfirm(v) {
+  $('confirmModal').classList.remove('show');
+  const r = confirmResolve; confirmResolve = null;
+  if (r) r(v);
+}
+
 function timeConfirm(task) {
   // 防漏洞：非建议时段打卡需要二次确认，不硬拦截（柔性纠正优于惩罚）
-  if (!task || !logic.isOutOfWindow(task)) return true;
+  if (!task || !logic.isOutOfWindow(task)) return Promise.resolve(true);
   const [ic, lb] = TIME_LABEL[task.time];
-  return confirm(tl(`「${task.name}」是 ${ic}${lb}推荐任务，${lb}时段打卡更符合实际完成情况。\n\n仍要现在完成吗？`, `"${task.name}" is a ${ic}${lb} recommended quest — checking in during ${lb} matches how it usually goes.\n\nStill complete it right now?`));
+  return askConfirm({
+    title: `${ic} ${lb}${tl('时段提醒', 'Timing check')}`,
+    body: tl(`「${task.name}」是 ${lb}推荐任务，${lb}时段打卡更符合实际完成情况。\n\n仍要现在完成吗？`, `"${task.name}" is a ${lb} recommended quest — completing it now steps outside its usual window.\n\nStill complete it right now?`),
+    okText: tl('仍要完成', 'Complete anyway'),
+  });
 }
 
 function renderTasks() {
@@ -390,6 +414,16 @@ function renderCatFilter() {
 const PAGE_NAV = { overview: 0, tasks: 1, attributes: 2, badges: 3, shop: 4, settings: 5 };
 // ---------- 完成时刻: XP 飘字 ----------
 function celebrate(el, gain) {
+  try {
+    const r = el.getBoundingClientRect();
+    const chk = document.createElement('div');
+    chk.className = 'xp-check';
+    chk.textContent = '✓';
+    chk.style.left = Math.round(r.left + r.width / 2) + 'px';
+    chk.style.top = Math.round(r.top + r.height / 2) + 'px';
+    document.body.appendChild(chk);
+    setTimeout(() => chk.remove(), 600);
+  } catch (e) {}
   if (!(gain > 0)) return;
   try {
     const r = el.getBoundingClientRect();
@@ -458,10 +492,13 @@ async function tryOpenChest(chestId) {
 }
 
 function resetProgress() {
-  if (!confirm(tl('确定要重置所有进度吗？此操作不可恢复！', 'Reset all progress? This cannot be undone!'))) return;
-  replaceState({ name: getState().name, bio: getState().bio, avatar: getState().avatar, goalLevel: getState().goalLevel });
-  updateAll(); renderTasks(); renderBadges(); renderAttributes(); renderShop();
-  toast(tl('进度已重置', 'Progress reset'), 'warning');
+  askConfirm({ title: tl('⚠️ 重置进度', '⚠️ Reset progress'), body: tl('确定要重置所有进度吗？\n此操作不可恢复！', 'Reset all progress?\nThis cannot be undone!'), okText: tl('重置', 'Reset'), danger: true })
+    .then(ok => {
+      if (!ok) return;
+      replaceState({ name: getState().name, bio: getState().bio, avatar: getState().avatar, goalLevel: getState().goalLevel });
+      updateAll(); renderTasks(); renderBadges(); renderAttributes(); renderShop();
+      toast(tl('进度已重置', 'Progress reset'), 'warning');
+    });
 }
 function exportData() {
   const json = JSON.stringify(getState());
@@ -578,23 +615,28 @@ function bindEvents() {
         break;
       case 'complete': {
         const t = findTaskLocal(id);
-        if (timeConfirm(t)) {
+        timeConfirm(t).then(ok => {
+          if (!ok) return;
+          buzz(30);
           const x0 = getState().totalXP;
           logic.completeTask(id, ui);
           celebrate(el, getState().totalXP - x0);
-        }
+        });
         break;
       }
       case 'part': {
         const t = findTaskLocal(id);
-        if (timeConfirm(t)) {
+        timeConfirm(t).then(ok => {
+          if (!ok) return;
+          buzz(20);
           const x0 = getState().totalXP;
           logic.partCompleteTask(id, ui);
           celebrate(el, getState().totalXP - x0);
-        }
+        });
         break;
       }
       case 'count-task': {
+        buzz(12);
         const x0 = getState().totalXP;
         logic.bumpCount(id, Number(el.dataset.delta), ui);
         celebrate(el, getState().totalXP - x0);
@@ -668,7 +710,8 @@ function bindEvents() {
         break;
       }
       case 'delete-chest':
-        if (confirm(tl('确定要删除这个自定义宝箱吗？删除后不可恢复！', 'Delete this custom chest? It cannot be recovered!'))) { logic.deleteCustomChest(id); renderShop(); toast(tl('宝箱已删除', 'Chest deleted'), 'info'); }
+        askConfirm({ title: tl('🗑️ 删除宝箱', '🗑️ Delete chest'), body: tl('确定要删除这个自定义宝箱吗？\n删除后不可恢复！', 'Delete this custom chest?\nIt cannot be recovered!'), okText: tl('删除', 'Delete'), danger: true })
+          .then(ok => { if (!ok) return; logic.deleteCustomChest(id); renderShop(); toast(tl('宝箱已删除', 'Chest deleted'), 'info'); });
         break;
       case 'open-chest': tryOpenChest(id); break;
       case 'close-chest-modal': closeModal('chestOpenModal'); break;
@@ -679,6 +722,8 @@ function bindEvents() {
         break;
       }
       case 'share-daily': shareDaily(); break;
+      case 'confirm-yes': endConfirm(true); break;
+      case 'confirm-no': endConfirm(false); break;
       case 'notify-toggle': {
         const s = getState();
         if (s.notifyTime) {
@@ -717,7 +762,7 @@ function bindEvents() {
   });
   // 点击遮罩关闭
   document.querySelectorAll('.modal-overlay').forEach(m =>
-    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
+    m.addEventListener('click', e => { if (e.target === m) { if (m.id === 'confirmModal') endConfirm(false); else m.classList.remove('show'); } }));
 }
 
 // ---------- 飘叶背景（治愈风） ----------
