@@ -10,6 +10,12 @@
 
 后来我们把这份心意放进了开源，如果你也想认真生活，它就是为你做的。
 
+**给谁用 · Who is this for**
+
+- **给孩子**：早睡、刷牙、阅读、收拾书包，都是一个个小任务。完成就有 XP 和金币，还有一只蛋在慢慢孵化——习惯养成不需要催促，需要盼头。没有惩罚机制，断了一天随时可以重新开始，孩子不会因为"失败"而关掉它。
+- **给家人**：给爸妈装一个，喝水、散步、按时吃饭也能被认真记录。可以开每日提醒，到点轻轻一句，像家人随口的一句关心。数据全在本地，长辈用着也安心。
+- **给朋友**：把 APK 发过去，就是一句"好好生活"。朋友之间不用比谁打卡多，只需要偶尔互晒一张今日日志，看见彼此在变好。
+
 **How · 怎么玩**
 
 - 完成一个习惯任务 → 得 XP（经验）和金币
@@ -40,10 +46,21 @@
 | | | |
 |---|---|---|
 | ![home zh](preview/readme_home_zh.png) | ![home en](preview/readme_home_en.png) | ![tasks](preview/readme_tasks_en.png) |
+| ![daily card](preview/readme_daily_card.png) | | |
+
+**晒出你的成长 · Share your day**
+
+完成当日任务后，总览页会出现「🌙 今日日志」——一键生成一张当天的成长卡片：日期、完成了什么、今日 XP、连续天数，还有你自己的宠物和你的"今日标签"。长按保存，发到朋友圈、家人群都行。
+
+宠物破壳、升级、勋章点亮同样会生成纪念卡。
+
+欢迎你到 [Issues](../../issues) 晒出你的每日成长和宠物——尤其是孩子和爸妈的第一张日志卡，我们真的很想看。也期待你的宠物秀：23 种宠物，每人的都不一样。
 
 **Install · 安装**
 
-Android：到 [Releases](../../releases) 下载最新 `LifeRPG_release.apk` 安装即可（无广告、无权限索取之外的东西）。
+Android：到 [Releases](../../releases) 下载最新 release APK 安装即可（无广告、无权限索取之外的东西）。发给家人时，直接把下载好的 APK 文件传过去就行，不需要应用商店。
+
+> 小问题自查：升级后界面没变化？到 系统设置 → 应用 → 存储 → 清除缓存 即可（数据不会丢；新版本已不会再出现这种情况）。
 
 从源码运行：
 
@@ -72,6 +89,10 @@ MIT
 **How it works.** Complete real-life habits → earn XP and gold → level up six life attributes → open chests for streak-protecting items → hatch one of 23 pixel pets that live with you. No punishment, ever: a broken streak never zeroes you out — shields and second chances are the point.
 
 **Principles.** No shame mechanics. No red-dot spam. Emotional features (pets) stay one card small — this app is for every age and gender. All data stays on your device; no account, no cloud. Fully bilingual (zh/en), and the English is written, not machine-translated.
+
+**Who it's for.** Kids — brushing teeth, bedtime, reading become quests with XP and a pet egg to hatch; no punishment, so a missed day never means "I failed." Family — a gentle daily nudge for parents and partners, recording the small things like water and walks. Friends — sending someone the APK is just another way of saying "take care of yourself."
+
+**Share your day.** Finished something today? The overview generates a daily growth card — your quests, XP, streak, your pet, and a tag for the day. Long-press to save, share it anywhere. Pet hatches and badges get cards too. Bring yours to the Issues — we especially want to see your kid's and your parents' first daily card, and every pet show. All 23 pets roll differently, so no two collections look alike.
 
 Built with vanilla JS, Canvas-drawn pets, Service Worker offline support, and Capacitor 7. MIT licensed.
 
