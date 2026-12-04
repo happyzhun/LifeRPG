@@ -39,7 +39,7 @@ const DEFAULT_STATE = () => ({
   dailyCheckins: {}, taskCompletions: {}, taskCount: {},
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
   tempAttrPoint: 0, petGrowBonus: 0, xpBoost: 0, language: '', shopRecord: {}, customChests: [],
-  petSeed: 0, profile: null,
+  petSeed: 0, profile: null, notifyTime: null,
   schemaVersion: SCHEMA_VERSION,
 });
 
@@ -47,8 +47,12 @@ let state = DEFAULT_STATE();
 
 export function getState() { return state; }
 
+let onSavedCb = null;
+export function setOnSaved(f) { onSavedCb = f; }
+
 export function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('save failed', e); }
+  if (onSavedCb) { try { onSavedCb(); } catch (e) {} }
 }
 
 export function loadState() {

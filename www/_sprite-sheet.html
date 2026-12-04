@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+body { background: #faf7f0; font-family: sans-serif; padding: 16px; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.cell { text-align: center; font-size: 10px; color: #777; background: #fff; border-radius: 10px; padding: 8px 4px; }
+.pair { display: flex; gap: 8px; justify-content: center; align-items: center; }
+img { image-rendering: pixelated; width: 48px; height: 48px; }
+.em { font-size: 40px; line-height: 48px; }
+h2 { width: 100%; color: #3f4a3a; font-size: 13px; margin: 8px 0 0; }
+</style></head>
+<body>
+<div class="grid" id="g"></div>
+<script type="module">
+import { pixDataURL, badgeDataURL } from '/js/pixel-icons.js';
+const pairs = [
+  ['home','🏠'],['quests','📋'],['growth','⚔️'],['medal','🏅'],['gear','⚙️'],['gift','🎁'],
+  ['box','📦'],['heart','💚'],['book','💙'],['clock','💛'],['chat','💗'],['coin','💜'],
+  ['zen','💠'],['brush','❤️'],['target','🎯'],['palette','🎨'],['flame','🔥'],['bolt','⚡'],
+  ['star','🌟'],['sparkle','✨'],['crown','👑'],['trophy','🏆'],['sword','🗡️'],['shield','🛡️'],
+  ['moon','🌙'],['sun','☀️'],['sprout','🌱'],['leaf','🍃'],['tree','🌳'],['mountain','⛰️'],
+  ['owl','🦉'],['bird','🐦'],['refresh','🔄'],['bamboo','🎋'],['muscle','💪'],['brain','🧠'],
+  ['run','🏃'],['check','✅'],['plus','➕'],['trash','🗑️'],['lock','🔒'],['user','👤'],
+  ['bulb','💡'],['chart','📊'],['export','📤'],['import','📥'],['save','💾'],['egg','🥚'],
+  ['chick','🐣'],['arrowup','⬆️'],['party','🎉'],['close','✖️'],['edit','✏️'],['world','🌐'],
+];
+const g = document.getElementById('g');
+for (const [k, em] of pairs) {
+  const d = document.createElement('div'); d.className = 'cell';
+  d.innerHTML = `<div class="pair"><img src="${pixDataURL(k)}"><span class="em">${em}</span></div>${k}`;
+  g.appendChild(d);
+}
+const b = document.createElement('h2'); b.textContent = 'badges vs emoji'; g.appendChild(b);
+const bp = [['first_task','🌟'],['streak_7','🔥'],['hundred_tasks','👑'],['gold_10000','💫'],['night_owl','🌙'],['early_bird','☀️'],['daily_streak_365','🎋'],['level_50','⛰️'],['attr_100','🛡️'],['all_cats','🌈'],['creation_master','🎨'],['xp_10000','✨']];
+for (const [id, em] of bp) {
+  const d = document.createElement('div'); d.className = 'cell';
+  d.innerHTML = `<div class="pair"><img src="${badgeDataURL({id})}"><span class="em">${em}</span></div>${id}`;
+  g.appendChild(d);
+}
+const dim = document.createElement('div'); dim.className = 'cell';
+dim.innerHTML = `<div class="pair"><img src="${badgeDataURL({id:'hundred_tasks'}, true)}"><span class="em">🔒</span></div>dim-locked`;
+g.appendChild(dim);
+</script></body></html>

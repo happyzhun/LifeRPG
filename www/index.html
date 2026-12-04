@@ -156,6 +156,10 @@
         <textarea class="setting-input" id="settingBio" placeholder="写下你的座右铭或简介..." maxlength="200"></textarea>
       </div>
       <div class="setting-row">
+        <span class="setting-label">每日提醒</span>
+        <span style="display:flex;gap:8px;align-items:center;"><input class="setting-input" id="settingNotify" type="time" value="20:30" style="width:130px;"><button class="btn-ghost" id="notifyBtn" data-action="notify-toggle">开启</button></span>
+      </div>
+      <div class="setting-row">
         <span class="setting-label">目标等级</span>
         <input class="setting-input" id="settingGoal" type="number" min="5" step="5" value="50" style="width:110px;" placeholder="无上限">
       </div>

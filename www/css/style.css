@@ -493,3 +493,8 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
   background: #c0553f; color: #fff; font-size: 14px; text-align: center;
   box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer;
 }
+
+/* XP 飘字 */
+.xp-float { position: fixed; z-index: 9999; transform: translate(-50%, 0); color: #4e7a4a; font-weight: 700; font-size: 16px; pointer-events: none; text-shadow: 0 1px 0 rgba(255,255,255,.8); animation: xpUp 1.4s ease-out forwards; }
+@keyframes xpUp { 0% { opacity: 0; transform: translate(-50%, 4px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, -4px) scale(1.05); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .xp-float { animation: none; opacity: 1; } }

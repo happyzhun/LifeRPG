@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+body { background: #faf7f0; font-family: sans-serif; padding: 20px; }
+.grid { display: grid; grid-template-columns: repeat(8, 110px); gap: 14px; }
+.cell { text-align: center; font-size: 11px; color: #666; }
+img { image-rendering: pixelated; width: 60px; height: 60px; display: block; margin: 0 auto 4px; background: #fff; border-radius: 6px; }
+h2 { width: 100%; color: #3f4a3a; font-size: 14px; margin: 10px 0 0; }
+</style></head>
+<body>
+<div class="grid" id="g"></div>
+<script type="module">
+import { pixDataURL, badgeDataURL } from '/js/pixel-icons.js';
+const keys = ['home','quests','growth','medal','gear','gift','box','heart','book','clock','chat','coin','zen','brush','target','palette','flame','bolt','star','sparkle','crown','trophy','sword','shield','moon','sun','sprout','leaf','tree','mountain','owl','bird','refresh','rainbow','bamboo','muscle','brain','run','check','plus','trash','lock','user','bulb','chart','export','import','save','egg','chick','arrowup','party','close','edit','world'];
+const g = document.getElementById('g');
+for (const k of keys) {
+  const d = document.createElement('div'); d.className = 'cell';
+  d.innerHTML = `<img src="${pixDataURL(k, {a:'#7fb069'})}">${k}`;
+  g.appendChild(d);
+}
+const b = document.createElement('h2'); b.textContent='badges'; g.appendChild(b);
+for (const id of ['first_task','ten_tasks','fifty_tasks','hundred_tasks','five_hundred','streak_7','streak_30','level_25','health_master','learning_master','finance_master','gold_10000','attr_100','night_owl','early_bird','rainbow']) {
+  const d = document.createElement('div'); d.className = 'cell';
+  d.innerHTML = `<img src="${badgeDataURL({id})}">${id}`;
+  g.appendChild(d);
+}
+const c = document.createElement('h2'); c.textContent='dim'; g.appendChild(c);
+for (const id of ['five_hundred','daily_streak_365']) {
+  const d = document.createElement('div'); d.className = 'cell';
+  d.innerHTML = `<img src="${badgeDataURL({id}, true)}">${id} dim`;
+  g.appendChild(d);
+}
+</script></body></html>

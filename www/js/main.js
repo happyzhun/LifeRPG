@@ -1,5 +1,5 @@
 // UI 渲染 + 事件绑定
-import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey, SCHEMA_VERSION } from './state.js';
+import { getState, saveState, loadState, replaceState, setOnSaved, watchExternalChanges, todayKey, dayOffsetKey, SCHEMA_VERSION } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
@@ -7,6 +7,8 @@ import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, sta
 import { shareHatch, shareLevelUp, shareBadge } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
+import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
+import { ensurePermission, syncDailyNotification } from './notify.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -366,6 +368,13 @@ function renderSettings() {
   $('avatarSelector').innerHTML = AVATARS.map(a =>
     `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
+  const nBtn = $('notifyBtn'), nInput = $('settingNotify');
+  if (nBtn && nInput) {
+    nInput.value = s.notifyTime || '20:30';
+    nBtn.textContent = s.notifyTime ? tl('关闭', 'Off') : tl('开启', 'On');
+    nInput.disabled = !s.notifyTime;
+    nInput.onchange = () => { const st = getState(); if (st.notifyTime) { st.notifyTime = nInput.value || st.notifyTime; saveState(); syncDailyNotification(); } };
+  }
 }
 
 function renderCatFilter() {
@@ -376,6 +385,21 @@ function renderCatFilter() {
 
 // ---------- 导航 ----------
 const PAGE_NAV = { overview: 0, tasks: 1, attributes: 2, badges: 3, shop: 4, settings: 5 };
+// ---------- 完成时刻: XP 飘字 ----------
+function celebrate(el, gain) {
+  if (!(gain > 0)) return;
+  try {
+    const r = el.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'xp-float';
+    d.style.left = Math.round(r.left + r.width / 2) + 'px';
+    d.style.top = Math.round(r.top) + 'px';
+    d.textContent = '+' + gain + ' XP';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1500);
+  } catch (e) {}
+}
+
 // ---------- 时段提醒（每个时段每天一次） ----------
 function maybeNudge() {
   const s = getState();
@@ -551,15 +575,28 @@ function bindEvents() {
         break;
       case 'complete': {
         const t = findTaskLocal(id);
-        if (timeConfirm(t)) logic.completeTask(id, ui);
+        if (timeConfirm(t)) {
+          const x0 = getState().totalXP;
+          logic.completeTask(id, ui);
+          celebrate(el, getState().totalXP - x0);
+        }
         break;
       }
       case 'part': {
         const t = findTaskLocal(id);
-        if (timeConfirm(t)) logic.partCompleteTask(id, ui);
+        if (timeConfirm(t)) {
+          const x0 = getState().totalXP;
+          logic.partCompleteTask(id, ui);
+          celebrate(el, getState().totalXP - x0);
+        }
         break;
       }
-      case 'count-task': logic.bumpCount(id, Number(el.dataset.delta), ui); break;
+      case 'count-task': {
+        const x0 = getState().totalXP;
+        logic.bumpCount(id, Number(el.dataset.delta), ui);
+        celebrate(el, getState().totalXP - x0);
+        break;
+      }
       case 'giveup': logic.giveUpTask(id, ui); break;
       case 'reset-task': logic.resetTaskCompletion(id, ui); break;
       case 'delete-task': logic.deleteTask(id, ui); break;
@@ -636,6 +673,21 @@ function bindEvents() {
       case 'set-lang': {
         const want = el.dataset.lang;
         if (detectLang() !== want) { getState().language = want; saveState(); location.reload(); }
+        break;
+      }
+      case 'notify-toggle': {
+        const s = getState();
+        if (s.notifyTime) {
+          s.notifyTime = null; saveState(); renderSettings(); syncDailyNotification();
+          toast(tl('每日提醒已关闭', 'Daily reminder turned off'), 'info');
+          break;
+        }
+        ensurePermission().then(ok => {
+          if (!ok) { toast(tl('通知权限未开启，请到系统设置里允许', 'Notifications are blocked — allow them in system settings'), 'warning'); return; }
+          s.notifyTime = ($('settingNotify').value || '20:30');
+          saveState(); renderSettings(); syncDailyNotification();
+          toast(tl('每日提醒已开启，到点会轻轻提醒你一句', 'Daily reminder on — one gentle nudge at your chosen time'), 'success');
+        });
         break;
       }
       case 'save-settings': {
@@ -717,6 +769,8 @@ function init() {
   bindEvents();
   initPetals();
   updateAll();
+  setOnSaved(scheduleSnapshot);
+  if (window.Capacitor) { autoRestoreIfEmpty(replaceState).then(ok => { if (ok) toast(tl('已从自动备份找回你的进度', 'Your progress was restored from an automatic backup'), 'success'); updateAll(); }); syncDailyNotification(); }
   navigateTo('overview');
   if (!getState().profile) $('onboardModal').classList.add('show');
   setInterval(saveState, 30000);
