@@ -242,18 +242,18 @@ export async function shareCardFile() {
     const cachePath = 'cards/' + name + '.png';
     let uri = '';
     try {
-      await FS.writeFile({ path: cachePath, data: b64, encoding: 'base64', directory: FS.Directory.CACHE, recursive: true });
-      uri = (await FS.getUri({ path: cachePath, directory: FS.Directory.CACHE })).uri;
+      await FS.writeFile({ path: cachePath, data: b64, encoding: 'base64', directory: 'CACHE', recursive: true });
+      uri = (await FS.getUri({ path: cachePath, directory: 'CACHE' })).uri;
     } catch (e) { throw new Error('写缓存失败: ' + (e.message || e)); }
     if (!uri) throw new Error('拿不到图片地址');
     try {
-      await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', url: uri }], dialogTitle: '分享今日成长' });
+      await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [uri], dialogTitle: '分享今日成长' });
       return;
     } catch (e) {
       // 兜底: 存到公共文档目录, 用户在文件管理器可找到并分享
       try {
         const docPath = 'LifeRPG/share_' + name + '.png';
-        await FS.writeFile({ path: docPath, data: b64, encoding: 'base64', directory: FS.Directory.DOCUMENTS, recursive: true });
+        await FS.writeFile({ path: docPath, data: b64, encoding: 'base64', directory: 'DOCUMENTS', recursive: true });
         throw new Error('面板打不开, 图片已存到 文档/LifeRPG/share_' + name + '.png');
       } catch (e2) {
         if (String(e2.message).indexOf('文档') >= 0) throw e2;
