@@ -320,6 +320,30 @@
   <div class="nav-item" data-nav="settings"><div class="nav-icon">⚙️</div><div class="nav-label">设置</div></div>
 </div>
 
+<script>
+// 全局错误兜底: JS 异常时给可点击刷新的横幅, 避免白屏静默失败
+(function () {
+  var shown = false;
+  function show() {
+    if (shown) return; shown = true;
+    var en = false;
+    try {
+      var raw = localStorage.getItem('liferpg' + '_state_legacy_v4');
+      if (raw) en = JSON.parse(raw).language === 'en';
+    } catch (e) { /* ignore */ }
+    var add = function () {
+      var b = document.createElement('div');
+      b.className = 'err-banner';
+      b.textContent = en ? 'Something went wrong — tap here to refresh' : '应用出现异常，点按此处刷新重试';
+      b.addEventListener('click', function () { location.reload(); });
+      document.body.appendChild(b);
+    };
+    if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  }
+  window.addEventListener('error', function (e) { if (e.error) { console.error(e.error); show(); } });
+  window.addEventListener('unhandledrejection', function (e) { console.error(e.reason); show(); });
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

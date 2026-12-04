@@ -1,5 +1,18 @@
 // 状态管理与持久化
 const STORAGE_KEY = 'liferpg' + '_state_legacy_v4';
+// 存档 schema 版本: 结构变更时递增并在 migrate() 里补一段迁移, 老存档永不被静默损坏
+export const SCHEMA_VERSION = 2;
+
+function migrate(raw) {
+  let v = raw.schemaVersion || 1; // 无版本字段的历史存档视为 v1
+  if (v < 2) {
+    // v1 -> v2: 字段无变化, 仅打上版本号, 建立迁移机制
+    raw.schemaVersion = 2;
+    v = 2;
+  }
+  // 未来: if (v < 3) { ...字段改名/删除...; raw.schemaVersion = 3; v = 3; }
+  return raw;
+}
 
 export function todayKey(d = new Date()) {
   // 本地日期 YYYY-MM-DD（修复 v3-2 用 toDateString() 受语言环境影响的 bug）
@@ -27,6 +40,7 @@ const DEFAULT_STATE = () => ({
   daily: { date: '', xp: 0, gold: 0 }, lastNudge: '',
   tempAttrPoint: 0, petGrowBonus: 0, xpBoost: 0, language: '', shopRecord: {}, customChests: [],
   petSeed: 0, profile: null,
+  schemaVersion: SCHEMA_VERSION,
 });
 
 let state = DEFAULT_STATE();
@@ -44,13 +58,13 @@ export function loadState() {
       const legacy = localStorage.getItem('liferpg' + String.fromCharCode(0x2026) + 'y_v4');
       if (legacy) { localStorage.setItem(STORAGE_KEY, legacy); localStorage.removeItem('liferpg' + String.fromCharCode(0x2026) + 'y_v4'); raw = legacy; }
     }
-    if (raw) state = { ...DEFAULT_STATE(), ...JSON.parse(raw) };
+    if (raw) state = { ...DEFAULT_STATE(), ...migrate(JSON.parse(raw)) };
   } catch (e) { console.warn('load failed', e); }
   return state;
 }
 
 export function replaceState(next) {
-  state = { ...DEFAULT_STATE(), ...next };
+  state = { ...DEFAULT_STATE(), ...migrate({ ...next }) };
   saveState();
   return state;
 }
@@ -60,7 +74,7 @@ export function watchExternalChanges(onChange) {
   window.addEventListener('storage', e => {
     if (e.key !== STORAGE_KEY || !e.newValue) return;
     try {
-      const next = JSON.parse(e.newValue);
+      const next = migrate(JSON.parse(e.newValue));
       if (JSON.stringify(next) === JSON.stringify(state)) return;
       state = { ...DEFAULT_STATE(), ...next };
       if (onChange) onChange();

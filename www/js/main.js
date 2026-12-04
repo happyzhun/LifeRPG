@@ -1,5 +1,5 @@
 // UI 渲染 + 事件绑定
-import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey } from './state.js';
+import { getState, saveState, loadState, replaceState, watchExternalChanges, todayKey, dayOffsetKey, SCHEMA_VERSION } from './state.js';
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
@@ -497,6 +497,7 @@ function doBackupImport() {
   try {
     const data = JSON.parse($('backupArea').value.trim());
     if (!data || typeof data !== 'object' || data.level === undefined) throw new Error('unrecognized');
+    if (data.schemaVersion > SCHEMA_VERSION) { toast(tl('存档来自更新版本的应用，请先升级 App', 'Save is from a newer app version — please update the app first'), 'warning'); return; }
     replaceState(data);
     toast(tl('数据导入成功!', 'Data imported!'), 'success');
     setTimeout(() => location.reload(), 600);
