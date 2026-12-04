@@ -473,3 +473,9 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 
 .backup-area { width: 100%; font-family: monospace; font-size: 11px; line-height: 1.4; word-break: break-all; resize: vertical; }
 .backup-actions { display: flex; gap: 8px; }
+
+.level-up-share { margin-top: 20px; background: #fff; color: #4a7c3f; border: none; border-radius: 14px; padding: 12px 22px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.share-modal { max-width: 400px; }
+.share-img { width: 100%; border-radius: 16px; display: block; }
+.share-hint { font-size: 13px; color: var(--muted-foreground, #8a8a7a); margin: 10px 0 4px; text-align: center; }
+.badge-share-btn { margin-top: 14px; width: 100%; }

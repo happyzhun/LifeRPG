@@ -25,6 +25,9 @@ export function t(zh, en) {
 
 // 静态 HTML 文案（index.html 固定文本）：整节点文本/属性 中文 → EN（本地化，非直译）
 const EN_HTML = {
+  '📤 分享这一刻': '📤 Share this moment',
+  '完成': 'Done',
+  '长按图片保存，分享给重要的人': 'Long-press the image to save it, then share',
   '冒险者': 'Adventurer', '新手旅程': 'New Journey',
   '🎯 目标 Lv.': '🎯 Goal Lv.', '还差49级': '49 levels to go',
   '今日完成': 'Done today', '⚡ 今日经验': "Today's XP", '🔥 连续': '🔥 Streak',

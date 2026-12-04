@@ -1050,11 +1050,11 @@ function playHatchSound() {
   } catch (e) { /* 音频不可用静默 */ }
 }
 
-export function renderPet(canvas) {
+export function renderPet(canvas, poseOverride) {
   const s = getState();
   const gen = petGenome();
   const stage = petStage(s);
-  const pose = petPose(s);
+  const pose = poseOverride || petPose(s);
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 24, 24);
@@ -1062,7 +1062,7 @@ export function renderPet(canvas) {
   // 破壳触发: 幼年且未播过 -> 当场播一次; 直接跳到青年/成年 -> 静默跳过
   if (HATCH_DEMO && !demoHatchDone) { demoHatchDone = true; hatchT0 = performance.now(); playHatchSound(); }
   if (!HATCH_DEMO && !s.petHatched) {
-    if (stage.key === 'baby') { s.petHatched = true; saveState(); hatchT0 = performance.now(); playHatchSound(); }
+    if (stage.key === 'baby') { s.petHatched = true; saveState(); hatchT0 = performance.now(); playHatchSound(); window.dispatchEvent(new CustomEvent('liferpg:hatched')); }
     else if (stage.key === 'teen' || stage.key === 'adult') { s.petHatched = true; saveState(); }
   }
   let ht = -1;

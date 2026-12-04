@@ -207,6 +207,16 @@
 <button class="add-task-fab" data-action="open-add-task" id="addTaskFab">+</button>
 
 <!-- 创建任务弹窗 -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal share-modal">
+    <img id="shareImg" class="share-img" alt="share card">
+    <div class="share-hint" id="shareHint">长按图片保存，分享给重要的人</div>
+    <div class="modal-actions">
+      <button class="btn-confirm" data-action="share-close">完成</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="backupModal">
   <div class="modal">
     <div class="modal-title" id="backupTitle">📦 存档</div>
@@ -296,6 +306,7 @@
 <div class="level-up-overlay" id="levelUpOverlay">
   <div class="level-up-text">⬆️ LEVEL UP!</div>
   <div class="level-up-sub" id="levelUpSub">等级提升!</div>
+  <button class="level-up-share" data-action="share-levelup">📤 分享这一刻</button>
 </div>
 <div class="completion-flash" id="completionFlash"></div>
 <div class="toast" id="toast"></div>

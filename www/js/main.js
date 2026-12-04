@@ -4,6 +4,7 @@ import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, ba
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
+import { shareHatch, shareLevelUp, shareBadge } from './share.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,11 +18,14 @@ function toast(msg, type = 'info') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
+let lastLevelShown = 0;
 function showLevelUp(level) {
+  lastLevelShown = level;
   $('levelUpSub').textContent = tl(`恭喜达到等级 ${level}!`, `Level up — you reached Level ${level}!`);
   const ov = $('levelUpOverlay');
   ov.classList.add('show');
-  setTimeout(() => ov.classList.remove('show'), 2500);
+  clearTimeout(showLevelUp._t);
+  showLevelUp._t = setTimeout(() => ov.classList.remove('show'), 4000);
 }
 function showCompletionEffect() {
   const f = $('completionFlash');
@@ -574,11 +578,13 @@ function bindEvents() {
             <div class="badge-detail-icon">${badge.icon}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
-            <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>`, `
+            <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>
+            <button class="btn-secondary badge-share-btn" data-action="share-badge" data-id="${badge.id}">📤 分享这枚勋章</button>`, `
             <div class="badge-detail-icon">${badge.icon}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
-            <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>`);
+            <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>
+            <button class="btn-secondary badge-share-btn" data-action="share-badge" data-id="${badge.id}">📤 Share this badge</button>`);
         } else {
           const p = badgeProgress(badge, s);
           const progHtml = p ? tl(`
@@ -642,6 +648,9 @@ function bindEvents() {
       case 'import-data': importData(); break;
       case 'backup-primary': ($('backupModal').dataset.mode === 'import') ? doBackupImport() : doBackupCopy(); break;
       case 'backup-close': $('backupModal').classList.remove('show'); break;
+      case 'share-levelup': $('levelUpOverlay').classList.remove('show'); shareLevelUp(lastLevelShown); break;
+      case 'share-badge': shareBadge(BADGES.find(b => b.id === id)); break;
+      case 'share-close': $('shareModal').classList.remove('show'); break;
     }
   });
   $('chestLimitType').addEventListener('change', e => {
@@ -697,6 +706,7 @@ function initPetals() {
 // ---------- init ----------
 function init() {
   applyStaticI18n();
+  window.addEventListener('liferpg:hatched', () => setTimeout(shareHatch, 5000)); // 破壳动画4.4s播完再出卡片
   loadState();
   logic.checkDailyStreak();
   logic.checkBadges(ui);
