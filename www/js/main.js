@@ -8,6 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
+const APP_VERSION = '1.6.1'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -369,6 +370,7 @@ function renderSettings() {
   $('avatarSelector').innerHTML = AVATARS.map(a =>
     `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
+  { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION; }
   const nBtn = $('notifyBtn'), nInput = $('settingNotify');
   if (nBtn && nInput) {
     nInput.value = s.notifyTime || '20:30';
@@ -778,7 +780,13 @@ function init() {
   setInterval(saveState, 30000);
   watchExternalChanges(() => { updateAll(); renderTasks(); });
   startPetIdle($('petCanvas'), $('petKamo')); // 待机动画循环(页面隐藏时自动暂停)
-  const devServer = location.hostname === '127.0.0.1' && location.port === '8642'; // 开发预览: 跳过SW, 防陈旧缓存
-  if (!devServer && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 原生端禁用 Service Worker: assets 已在 APK 内, SW 缓存只会造成"升级后仍见旧界面"
+  if (window.Capacitor && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
+    if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k)));
+  } else {
+    const devServer = location.hostname === '127.0.0.1' && location.port === '8642'; // 开发预览: 跳过SW, 防陈旧缓存
+    if (!devServer && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 try { init(); startPixify(); } catch (e) { console.error(tl('初始化失败:', 'Init failed: '), e); toast(tl('系统初始化异常，请刷新重试', 'System failed to initialize — please refresh and try again'), 'warning'); }
