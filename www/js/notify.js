@@ -36,13 +36,25 @@ function pullMessage(s) {
 
 const CHANNEL = 'liferpg-daily';
 
+// 安卓真实方法面(dex 实证): createChannel / schedule / checkExactNotificationSetting / changeExactNotificationSetting
+// registerChannel 与 local 不存在 —— 用错会被 catch 静默吞掉, 通知永远不响
 async function ensureChannel(N) {
   try {
-    await N.registerChannel({ channels: [{
+    await N.createChannel({
       id: CHANNEL, name: '每日提醒', description: '每天到点轻轻提醒你一句',
       importance: 4, visibility: 1, vibration: true
-    }] });
+    });
   } catch (e) {}
+}
+
+async function ensureExact(N) {
+  // Android 12+: 每日重复闹钟需要"闹钟和提醒"权限; 未授予时打开系统设置页引导
+  try {
+    if (!N.checkExactNotificationSetting) return true;
+    const r = await N.checkExactNotificationSetting();
+    if (r && r.value === false) { await N.changeExactNotificationSetting(); return false; }
+  } catch (e) { /* 老系统无此概念 */ }
+  return true;
 }
 
 export async function syncDailyNotification() {
@@ -55,6 +67,7 @@ export async function syncDailyNotification() {
     const perm = await N.checkPermissions();
     if (!perm || perm.display !== 'granted') return;
     await ensureChannel(N);
+    if (!(await ensureExact(N))) return;
     const [hh, mm] = String(t).split(':').map(Number);
     const next = new Date();
     next.setHours(hh || 20, mm || 30, 0, 0);
@@ -76,9 +89,10 @@ export async function testNotify() {
   if (!ok) return 'no_perm';
   try {
     await ensureChannel(N);
-    await N.local({ notifications: [{
-      id: 1720, title: 'Life RPG', body: '系统通知测试——能在这条看到就说明通知通道正常',
-      channelId: CHANNEL
+    if (!(await ensureExact(N))) return 'no_exact';
+    await N.schedule({ notifications: [{
+      id: 1720, title: 'Life RPG', body: '能在这条看到, 通知通道就通了',
+      channelId: CHANNEL, schedule: { at: new Date(Date.now() + 2000), allowsWhileIdle: true }
     }] });
     return 'ok';
   } catch (e) { return 'fail: ' + (e && e.message ? e.message : e); }
