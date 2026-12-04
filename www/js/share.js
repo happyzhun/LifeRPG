@@ -237,6 +237,14 @@ export async function shareCardFile() {
   const name = 'LifeRPG_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   const FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
   const SH = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  const G = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Gallery;
+  if (G && G.saveAndShare) {
+    // 首选: 图片进系统相册(Pictures/LifeRPG)再分享 MediaStore URI——微信等所有接收方可读, 且用户相册里永久留存
+    try {
+      await G.saveAndShare({ data: dataUrl.split(',')[1], name: name + '.png', dialogTitle: tl('分享今日成长', 'Share today\'s growth') });
+      return;
+    } catch (e) { throw new Error('存相册失败: ' + (e.message || e)); }
+  }
   if (FS && SH) {
     const b64 = dataUrl.split(',')[1];
     const cachePath = 'cards/' + name + '.png';
