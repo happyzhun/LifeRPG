@@ -414,9 +414,9 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 @media (max-width: 380px) { .char-stats-grid { grid-template-columns: repeat(2, 1fr); } .badge-grid { grid-template-columns: repeat(2, 1fr); } .shop-grid { grid-template-columns: 1fr; } }
 /* 推荐标记(替代"为你"筛选) + 头像颜文字 */
 .task-reco { display: inline-block; font-size: 10px; font-weight: 700; color: #8a6d1a; background: rgba(242, 204, 143, 0.55); border-radius: 999px; padding: 2px 8px; margin-right: 6px; }
-.avatar-face { font-size: 24px; font-weight: 700; color: #fff; text-shadow: 0 1.5px 0 rgba(0,0,0,0.18); letter-spacing: -1px; user-select: none; }
+.avatar-face { white-space: nowrap; transform-origin: center; font-size: 24px; font-weight: 700; color: #fff; text-shadow: 0 1.5px 0 rgba(0,0,0,0.18); letter-spacing: -1px; user-select: none; }
 .avatar-option.kamo-opt { border-radius: 50%; }
-.avatar-face-sm { font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,0.2); letter-spacing: -0.5px; user-select: none; white-space: nowrap; }
+.avatar-face-sm { transform-origin: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,0.2); letter-spacing: -0.5px; user-select: none; white-space: nowrap; }
 
 /* ---------- 宠物伙伴卡 ---------- */
 .pet-card { position: relative; display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, var(--card) 55%, rgba(127,176,105,0.10)); border: 1px solid rgba(127,176,105,0.22); border-radius: 20px; padding: 12px 16px; box-shadow: 0 4px 16px rgba(120, 100, 70, 0.08); margin-bottom: 14px; cursor: pointer; }

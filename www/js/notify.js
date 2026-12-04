@@ -76,10 +76,10 @@ export async function testNotify() {
   if (!ok) return 'no_perm';
   try {
     await ensureChannel(N);
-    await N.schedule({ notifications: [{
-      id: 1720, title: 'Life RPG', body: '测试成功——到点就会这样提醒你',
-      channelId: CHANNEL, schedule: { at: new Date(Date.now() + 5000), allowsWhileIdle: true }
+    await N.local({ notifications: [{
+      id: 1720, title: 'Life RPG', body: '系统通知测试——能在这条看到就说明通知通道正常',
+      channelId: CHANNEL
     }] });
     return 'ok';
-  } catch (e) { return 'fail'; }
+  } catch (e) { return 'fail: ' + (e && e.message ? e.message : e); }
 }

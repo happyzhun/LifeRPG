@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.6.7'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.6.8'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -55,6 +55,7 @@ function updateAll() {
   $('xpProgress').textContent = Math.floor(progress) + '%';
   const av = AVATARS.find(a => a.id === s.avatar) || AVATARS[0];
   $('avatarFace').textContent = av.kamo;
+  fitKamo($('avatarFace'), Math.max(0, $('avatarDisplay').clientWidth - 10));
   $('avatarDisplay').style.background = av.bg;
   $('charNameDisplay').textContent = s.name;
   $('charTitleDisplay').textContent = logic.getCharacterTitle();
@@ -387,6 +388,15 @@ function renderShop() {
   $('shopChestContainer').innerHTML = html || tl('<div class="empty-state"><div class="empty-state-text">暂无宝箱</div></div>', '<div class="empty-state"><div class="empty-state-text">No chests yet</div></div>');
 }
 
+// 颜文字自适应: 实测宽度超过容器就等比缩放, 防小屏折行/溢出
+function fitKamo(el, maxW) {
+  if (!el) return;
+  el.style.transform = '';
+  if (maxW <= 0) return;
+  const w = el.scrollWidth;
+  if (w > maxW) el.style.transform = 'scale(' + (maxW / w).toFixed(3) + ')';
+}
+
 function renderSettings() {
   const s = getState();
   $('settingName').value = s.name || '';
@@ -394,6 +404,7 @@ function renderSettings() {
   $('settingGoal').value = s.goalLevel || 50;
   $('avatarSelector').innerHTML = AVATARS.map(a =>
     `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
+  document.querySelectorAll('#avatarSelector .avatar-face-sm').forEach(el => fitKamo(el, 40));
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
   { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION;
   { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor ? '' : 'none';
@@ -754,7 +765,8 @@ function bindEvents() {
       case 'confirm-no': endConfirm(false); break;
       case 'notify-test': {
         testNotify().then(r => {
-          if (r === 'ok') toast(tl('✅ 测试通知 5 秒后到达', '✅ Test notification in 5s'), 'success');
+          if (r === 'ok') toast(tl('✅ 已立即发出, 请下拉系统通知栏查看', '✅ Sent — pull down your notification shade'), 'success');
+          else if (String(r).indexOf('fail:') === 0) toast(String(r), 'warning', 6000);
           else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications are blocked — allow them in system settings'), 'warning');
           else toast(tl('测试失败', 'Test failed'), 'warning');
         });
