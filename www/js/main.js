@@ -5,6 +5,7 @@ import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
 import { shareHatch, shareLevelUp, shareBadge } from './share.js';
+import { startPixify } from './pixify.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -723,4 +724,4 @@ function init() {
   const devServer = location.hostname === '127.0.0.1' && location.port === '8642'; // 开发预览: 跳过SW, 防陈旧缓存
   if (!devServer && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-try { init(); } catch (e) { console.error(tl('初始化失败:', 'Init failed: '), e); toast(tl('系统初始化异常，请刷新重试', 'System failed to initialize — please refresh and try again'), 'warning'); }
+try { init(); startPixify(); } catch (e) { console.error(tl('初始化失败:', 'Init failed: '), e); toast(tl('系统初始化异常，请刷新重试', 'System failed to initialize — please refresh and try again'), 'warning'); }
