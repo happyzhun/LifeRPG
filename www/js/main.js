@@ -8,8 +8,8 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.6.3'; // 与 android build.gradle versionName 同步
-import { ensurePermission, syncDailyNotification } from './notify.js';
+const APP_VERSION = '1.6.5'; // 与 android build.gradle versionName 同步
+import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -395,7 +395,16 @@ function renderSettings() {
   $('avatarSelector').innerHTML = AVATARS.map(a =>
     `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
-  { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION; }
+  { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION;
+  { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor ? '' : 'none';
+    const ns = $('notifyStatus');
+    if (ns && window.Capacitor) {
+      const N = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+      if (N) N.checkPermissions().then(p => {
+        ns.textContent = (p && p.display === 'granted') ? tl('通知权限: 已授予', 'Notify: granted') : tl('⚠️ 通知权限: 未授予', '⚠️ Notify: denied');
+        ns.style.display = '';
+      }).catch(() => {});
+    } } }
   const nBtn = $('notifyBtn'), nInput = $('settingNotify');
   if (nBtn && nInput) {
     nInput.value = s.notifyTime || '20:30';
@@ -743,6 +752,14 @@ function bindEvents() {
       case 'share-daily': shareDaily(); break;
       case 'confirm-yes': endConfirm(true); break;
       case 'confirm-no': endConfirm(false); break;
+      case 'notify-test': {
+        testNotify().then(r => {
+          if (r === 'ok') toast(tl('✅ 测试通知 5 秒后到达', '✅ Test notification in 5s'), 'success');
+          else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications are blocked — allow them in system settings'), 'warning');
+          else toast(tl('测试失败', 'Test failed'), 'warning');
+        });
+        break;
+      }
       case 'notify-toggle': {
         const s = getState();
         if (s.notifyTime) {
@@ -774,7 +791,7 @@ function bindEvents() {
       case 'share-levelup': $('levelUpOverlay').classList.remove('show'); shareLevelUp(lastLevelShown); break;
       case 'share-badge': shareBadge(BADGES.find(b => b.id === id)); break;
       case 'share-close': $('shareModal').classList.remove('show'); break;
-      case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('分享失败', 'Share failed'), 'warning'); }); break;
+      case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('⚠️ ' + String(e.message || e), '⚠️ ' + String(e.message || e)), 'warning', 6000); }); break;
     }
   });
   $('chestLimitType').addEventListener('change', e => {

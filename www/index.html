@@ -157,7 +157,8 @@
       </div>
       <div class="setting-row">
         <span class="setting-label">每日提醒</span>
-        <span style="display:flex;gap:8px;align-items:center;"><input class="setting-input" id="settingNotify" type="time" value="20:30" style="width:130px;"><button class="btn-ghost" id="notifyBtn" data-action="notify-toggle">开启</button></span>
+        <div class="setting-notify-status" id="notifyStatus" style="display:none;font-size:11px;color:#8a9284;margin-top:2px;"></div>
+        <span style="display:flex;gap:8px;align-items:center;"><input class="setting-input" id="settingNotify" type="time" value="20:30" style="width:130px;"><button class="btn-ghost" id="notifyBtn" data-action="notify-toggle">开启</button><button class="btn-ghost" id="notifyTest" data-action="notify-test" style="display:none;">测试</button></span>
       </div>
       <div class="setting-row">
         <span class="setting-label">目标等级</span>

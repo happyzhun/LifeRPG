@@ -34,6 +34,17 @@ function pullMessage(s) {
   return tl('新的一天。随手完成一个，就算数。', 'A new day. One quest counts.');
 }
 
+const CHANNEL = 'liferpg-daily';
+
+async function ensureChannel(N) {
+  try {
+    await N.registerChannel({ channels: [{
+      id: CHANNEL, name: '每日提醒', description: '每天到点轻轻提醒你一句',
+      importance: 4, visibility: 1, vibration: true
+    }] });
+  } catch (e) {}
+}
+
 export async function syncDailyNotification() {
   const N = LN(); if (!N) return;
   try { await N.cancel({ notifications: [{ id: NOTIFY_ID }] }); } catch (e) {}
@@ -43,15 +54,32 @@ export async function syncDailyNotification() {
   try {
     const perm = await N.checkPermissions();
     if (!perm || perm.display !== 'granted') return;
+    await ensureChannel(N);
     const [hh, mm] = String(t).split(':').map(Number);
     const next = new Date();
     next.setHours(hh || 20, mm || 30, 0, 0);
     if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
     await N.schedule({
       notifications: [{
-        id: NOTIFY_ID, title: 'Life RPG', body: pullMessage(s), smallIcon: 'ic_stat_icon_config_sample',
-        schedule: { at: next, repeats: true, every: { count: 1, type: 'day' } }
+        id: NOTIFY_ID, title: 'Life RPG', body: pullMessage(s),
+        channelId: CHANNEL,
+        schedule: { at: next, repeats: true, every: { count: 1, type: 'day' }, allowsWhileIdle: true }
       }]
     });
   } catch (e) { console.warn('notify schedule failed', e); }
+}
+
+// 自检: 5 秒后发一条测试通知。返回状态供 UI 提示
+export async function testNotify() {
+  const N = LN(); if (!N) return 'unsupported';
+  const ok = await ensurePermission();
+  if (!ok) return 'no_perm';
+  try {
+    await ensureChannel(N);
+    await N.schedule({ notifications: [{
+      id: 1720, title: 'Life RPG', body: '测试成功——到点就会这样提醒你',
+      channelId: CHANNEL, schedule: { at: new Date(Date.now() + 5000), allowsWhileIdle: true }
+    }] });
+    return 'ok';
+  } catch (e) { return 'fail'; }
 }

@@ -238,11 +238,28 @@ export async function shareCardFile() {
   const FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
   const SH = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
   if (FS && SH) {
-    const path = 'cards/' + name + '.png';
-    await FS.writeFile({ path, data: dataUrl.split(',')[1], encoding: 'base64', directory: FS.Directory.CACHE, recursive: true });
-    const { uri } = await FS.getUri({ path, directory: FS.Directory.CACHE });
-    await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', uri }], dialogTitle: '分享今日成长' });
-    return;
+    const b64 = dataUrl.split(',')[1];
+    const cachePath = 'cards/' + name + '.png';
+    let uri = '';
+    try {
+      await FS.writeFile({ path: cachePath, data: b64, encoding: 'base64', directory: FS.Directory.CACHE, recursive: true });
+      uri = (await FS.getUri({ path: cachePath, directory: FS.Directory.CACHE })).uri;
+    } catch (e) { throw new Error('写缓存失败: ' + (e.message || e)); }
+    if (!uri) throw new Error('拿不到图片地址');
+    try {
+      await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', url: uri }], dialogTitle: '分享今日成长' });
+      return;
+    } catch (e) {
+      // 兜底: 存到公共文档目录, 用户在文件管理器可找到并分享
+      try {
+        const docPath = 'LifeRPG/share_' + name + '.png';
+        await FS.writeFile({ path: docPath, data: b64, encoding: 'base64', directory: FS.Directory.DOCUMENTS, recursive: true });
+        throw new Error('面板打不开, 图片已存到 文档/LifeRPG/share_' + name + '.png');
+      } catch (e2) {
+        if (String(e2.message).indexOf('文档') >= 0) throw e2;
+        throw new Error('分享失败(' + (e.message || e) + '), 且保存兜底也失败: ' + (e2.message || e2));
+      }
+    }
   }
   const blob = await (await fetch(dataUrl)).blob();
   const file = new File([blob], name + '.png', { type: 'image/png' });
