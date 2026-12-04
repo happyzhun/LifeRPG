@@ -6,6 +6,7 @@ import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
 import { shareHatch, shareLevelUp, shareBadge } from './share.js';
 import { startPixify } from './pixify.js';
+import { pixImg } from './pixel-icons.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -306,13 +307,13 @@ function renderBadges() {
     <div class="badge-hero-info">
       <div class="badge-hero-title">${tier[1]}</div>
       <div class="badge-hero-line">${tier[2]}</div>
-      ${nearest ? `<div class="badge-hero-nudge">${tl(`最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${nearest.b.icon} ${nearest.b.name}`, `Only ${nearest.p.target - nearest.p.cur} to go for the nearest: ${nearest.b.icon} ${nearest.b.name}`)}</div>` : ''}
+      ${nearest ? `<div class="badge-hero-nudge">${tl(`最近的一枚只差 <b>${nearest.p.target - nearest.p.cur}</b>：${pixImg(nearest.b.id,{size:18})} ${nearest.b.name}`, `Only ${nearest.p.target - nearest.p.cur} to go for the nearest: ${pixImg(nearest.b.id,{size:18})} ${nearest.b.name}`)}</div>` : ''}
     </div>`;
   $('badgeNearSection').innerHTML = near.length ? `
     <div class="badge-sec-title">${tl('🔥 进行中','🔥 In Progress')} <span class="badge-sec-sub">${tl('先摘容易够到的','start with the closest')}${near.length > 8 ? tl('（最易达成的 8 枚）', ' (the 8 easiest)') : ''}</span></div>
     ${nearShown.map(x => `
       <div class="badge-near-row" data-action="badge-detail" data-id="${x.b.id}">
-        <span class="badge-near-icon">${x.b.icon}</span>
+        <span class="badge-near-icon">${pixImg(x.b.id,{size:26})}</span>
         <div class="badge-near-info">
           <div class="badge-near-name">${x.b.name}<span class="badge-near-left">${tl('还差 ', 'only ')}${x.p.target - x.p.cur}</span></div>
           <div class="badge-near-track"><div class="badge-near-fill" style="width:${Math.round(x.p.ratio * 100)}%"></div></div>
@@ -321,14 +322,14 @@ function renderBadges() {
   $('badgeEarnedTitle').innerHTML = tl(`✨ 已点亮 <span class="badge-sec-sub">${earned.length} 枚</span>`, `✨ Earned <span class="badge-sec-sub">${earned.length} medals</span>`);
   $('badgeEarned').innerHTML = earned.map(b => `
     <div class="badge-item earned" data-action="badge-detail" data-id="${b.id}">
-      <span class="badge-icon">${b.icon}</span>
+      <span class="badge-icon">${pixImg(b.id,{size:40})}</span>
       <div class="badge-name">${b.name}</div>
       <div class="badge-desc">${fmtBadgeDate((s.badgeDates || {})[b.id]) || tl('已点亮', 'Earned')}</div>
     </div>`).join('') || tl('<div class="badge-empty">还没有点亮的勋章——完成一个任务，就会点亮第一枚。</div>', '<div class="badge-empty">No medals lit yet — finish one quest, and the first will glow.</div>');
   $('badgeLockedTitle').innerHTML = tl(`🧭 未来可点亮 <span class="badge-sec-sub">${far.length} 枚</span>`, `🧭 Coming Soon <span class="badge-sec-sub">${far.length} medals</span>`);
   $('badgeLocked').innerHTML = far.map(({ b, p }) => `
     <div class="badge-item locked" data-action="badge-detail" data-id="${b.id}">
-      <span class="badge-icon">${b.icon}</span>
+      <span class="badge-icon">${pixImg(b.id,{size:40})}</span>
       <div class="badge-name">${b.name}</div>
       <div class="badge-desc">${b.desc}</div>
     </div>`).join('') || tl('<div class="badge-empty">全部进行中，都在路上。</div>', '<div class="badge-empty">All in progress — every one on its way.</div>');
@@ -577,12 +578,12 @@ function bindEvents() {
         if (earned) {
           const dt = fmtBadgeDate((s.badgeDates || {})[id]);
           $('badgeDetailContent').innerHTML = tl(`
-            <div class="badge-detail-icon">${badge.icon}</div>
+            <div class="badge-detail-icon">${pixImg(badge.id,{size:64})}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>
             <button class="btn-secondary badge-share-btn" data-action="share-badge" data-id="${badge.id}">📤 分享这枚勋章</button>`, `
-            <div class="badge-detail-icon">${badge.icon}</div>
+            <div class="badge-detail-icon">${pixImg(badge.id,{size:64})}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>

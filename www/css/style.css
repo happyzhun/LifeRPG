@@ -465,6 +465,7 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 @media (min-width: 760px) { /* 平板/桌面: 更宽容器, 主角+宠物并排, 宠物更凸出 */
   .app-container { max-width: 780px; }
   #page-overview { display: grid; grid-template-columns: 1.05fr 1fr; gap: 0 16px; align-items: start; }
+  #page-overview:not(.active) { display: none; }
   .hero-card { grid-column: 1; grid-row: 1; }
   .pet-card { grid-column: 2; grid-row: 1; align-self: stretch; }
   .today-card { grid-column: 1 / -1; }

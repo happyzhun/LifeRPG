@@ -4,6 +4,8 @@ import { PIX_URL } from './pixel-icons.js';
 
 // emoji → 像素图 key(只映射"实物即含义"级,歧义项保留 emoji)
 const EMOJI2PIX = {
+  '📜':'bell','📚':'openbook','💬':'chat2','⏰':'alarm','🌅':'sunrise','🧘':'dart',
+
   '🏠': 'home', '📋': 'quests', '⚔️': 'sword', '⚙️': 'gear', '🏅': 'medal', '🎁': 'gift',
   '📊': 'chart', '📜': 'book', '📦': 'box', '💭': null, '💰': 'coin', '💎': 'gem',
   '⚡': 'bolt', '✅': 'check', '✕': 'close', '➕': 'plus', '⬆️': 'arrowup', '🔥': 'flame',
