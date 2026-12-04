@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.6.8'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.6.9'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -411,10 +411,16 @@ function renderSettings() {
     const ns = $('notifyStatus');
     if (ns && window.Capacitor) {
       const N = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-      if (N) N.checkPermissions().then(p => {
-        ns.textContent = (p && p.display === 'granted') ? tl('通知权限: 已授予', 'Notify: granted') : tl('⚠️ 通知权限: 未授予', '⚠️ Notify: denied');
-        ns.style.display = '';
-      }).catch(() => {});
+      if (N) {
+        const perm = N.checkPermissions().then(p => !!(p && p.display === 'granted')).catch(() => null);
+        const exact = N.checkExactNotificationSetting ? N.checkExactNotificationSetting().then(r => !!(r && r.value)).catch(() => null) : Promise.resolve(null);
+        Promise.all([perm, exact]).then(([g, ex]) => {
+          let txt = g ? tl('通知权限: 已授予', 'Notify: granted') : tl('⚠️ 通知权限: 未授予', '⚠️ Notify: denied');
+          if (ex === false) txt += ' · ' + tl('⚠️ 闹钟权限未授予(点测试去开启)', '⚠️ Alarms off (test opens settings)');
+          else if (ex === true) txt += ' · ' + tl('闹钟权限: 已授予', 'Alarms: granted');
+          ns.textContent = txt; ns.style.display = '';
+        });
+      }
     } } }
   const nBtn = $('notifyBtn'), nInput = $('settingNotify');
   if (nBtn && nInput) {
@@ -765,7 +771,8 @@ function bindEvents() {
       case 'confirm-no': endConfirm(false); break;
       case 'notify-test': {
         testNotify().then(r => {
-          if (r === 'ok') toast(tl('✅ 已立即发出, 请下拉系统通知栏查看', '✅ Sent — pull down your notification shade'), 'success');
+          if (r === 'ok') toast(tl('✅ 已预约, 2 秒后看通知栏', '✅ Scheduled — check your notification bar in 2s'), 'success');
+          else if (r === 'no_exact') toast(tl('已打开「闹钟和提醒」设置页, 允许后再点一次测试', 'Alarm permission page opened — allow it, then test again'), 'info', 6000);
           else if (String(r).indexOf('fail:') === 0) toast(String(r), 'warning', 6000);
           else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications are blocked — allow them in system settings'), 'warning');
           else toast(tl('测试失败', 'Test failed'), 'warning');
@@ -801,7 +808,7 @@ function bindEvents() {
       case 'backup-primary': ($('backupModal').dataset.mode === 'import') ? doBackupImport() : doBackupCopy(); break;
       case 'backup-close': $('backupModal').classList.remove('show'); break;
       case 'share-levelup': $('levelUpOverlay').classList.remove('show'); shareLevelUp(lastLevelShown); break;
-      case 'share-badge': shareBadge(BADGES.find(b => b.id === id)); break;
+      case 'share-badge': closeModal('badgeDetailModal'); shareBadge(BADGES.find(b => b.id === id)); break;
       case 'share-close': $('shareModal').classList.remove('show'); break;
       case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('⚠️ ' + String(e.message || e), '⚠️ ' + String(e.message || e)), 'warning', 6000); }); break;
     }

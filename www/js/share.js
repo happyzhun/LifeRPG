@@ -5,6 +5,7 @@ import { renderPet, renderPetScene, petGenome } from './pet.js';
 import { petStage, petSay } from './pet.js';
 import { todayDoneCount } from './logic.js';
 import { todayKey } from './state.js';
+import { PIX_URL } from './pixel-icons.js';
 
 const CW = 720, CH = 980, GW = 48, GH = 28;
 
@@ -118,17 +119,60 @@ export function shareLevelUp(level) {
     ],
   });
 }
+// 勋章专属分享卡: 大号像素徽章 + 名字 + 故事 + 三格数据, 与每日日志同一审美体系
+function splitLines(text, maxW) {
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = '30px system-ui,sans-serif';
+  const out = []; let cur = '';
+  for (const ch of String(text)) {
+    if (cur && m.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; if (out.length === 2) break; }
+    else cur += ch;
+  }
+  if (cur && out.length < 3) out.push(cur);
+  return out;
+}
 export function shareBadge(badge) {
   const s = getState();
-  openShareModal({
-    emoji: badge.icon,
-    title: tl('解锁勋章', 'Badge unlocked'),
-    sub: badge.name,
-    stats: [
-      tl(`已点亮 ${s.earnedBadges.length} 枚勋章`, `${s.earnedBadges.length} badges earned`),
-      `Lv.${s.level}`,
-    ],
-  });
+  const draw = (iconImg) => {
+    const canvas = document.createElement('canvas'); canvas.width = CW; canvas.height = CH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, CW, CH);
+    ctx.strokeStyle = '#7fb069'; ctx.lineWidth = 5; rr(ctx, 22, 22, CW - 44, CH - 44, 36); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#4a4035'; ctx.font = 'bold 38px system-ui,sans-serif';
+    ctx.fillText(tl('🏅 勋章时刻', '🏅 Badge Moment'), 70, 112);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#a39a89'; ctx.font = '28px system-ui,sans-serif';
+    const raw = (s.badgeDates && s.badgeDates[badge.id]) || '';
+    const dt = raw ? new Date(raw) : new Date();
+    ctx.fillText(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`, CW - 70, 108);
+    ctx.textAlign = 'center';
+    if (iconImg) { ctx.imageSmoothingEnabled = false; const S = 300; ctx.drawImage(iconImg, (CW - S) / 2, 160, S, S); }
+    else { ctx.font = '170px "Segoe UI Emoji","Segoe UI",system-ui,sans-serif'; ctx.fillText(badge.icon || '🏅', CW / 2, 355); }
+    ctx.fillStyle = '#4a4035'; ctx.font = 'bold 54px system-ui,sans-serif';
+    ctx.fillText(badge.name, CW / 2, 555);
+    ctx.fillStyle = '#7d7466'; ctx.font = '30px system-ui,sans-serif';
+    splitLines(badge.story || badge.desc || '', CW - 180).forEach((line, i) => ctx.fillText(line, CW / 2, 610 + i * 42));
+    const stats = [
+      [String(s.earnedBadges.length), tl('枚勋章点亮', 'badges lit')],
+      ['Lv.' + s.level, tl('当前等级', 'level')],
+      [String(s.streak || 0), tl('连续天数', 'day streak')],
+    ];
+    const bx = 60, bw = (CW - 120 - 40) / 3;
+    stats.forEach((st, i) => {
+      const x = bx + i * (bw + 20);
+      rr(ctx, x, 745, bw, 132, 20); ctx.fillStyle = '#f1ece2'; ctx.fill();
+      ctx.fillStyle = '#4a4035'; ctx.font = 'bold 42px system-ui,sans-serif'; ctx.fillText(st[0], x + bw / 2, 806);
+      ctx.fillStyle = '#a39a89'; ctx.font = '25px system-ui,sans-serif'; ctx.fillText(st[1], x + bw / 2, 848);
+    });
+    ctx.fillStyle = '#a39a89'; ctx.font = '26px system-ui,sans-serif';
+    ctx.fillText(tl('Life RPG · 每天进步一点点', 'Life RPG · A little better every day'), CW / 2, 948);
+    const img = document.getElementById('shareImg');
+    img.src = canvas.toDataURL('image/png');
+    document.getElementById('shareHint').textContent = tl('点「分享」直接发微信或存进相册', 'Tap Share to send via WeChat or save to your gallery');
+    document.getElementById('shareModal').classList.add('show');
+  };
+  const url = PIX_URL[badge.id];
+  if (url) { const im = new Image(); im.onload = () => draw(im); im.onerror = () => draw(null); im.src = url; }
+  else draw(null);
 }
 
 // ---------- 今日日志卡（冒险者日记）----------
