@@ -515,3 +515,14 @@ textarea.setting-input { width: 100%; min-height: 80px; resize: vertical; line-h
 /* 按压反馈统一 */
 .btn-ghost, .btn-delete, .btn-danger, .btn-add-chest { transition: transform .12s ease; }
 .btn-ghost:active, .btn-delete:active, .btn-danger:active, .btn-add-chest:active { transform: scale(.96); }
+
+/* v1.6.3 分享弹层: 近不透明, 防"点穿"错觉 */
+.modal-overlay.opaque { background: rgba(56, 48, 36, 0.66); }
+.share-img { user-select: none; -webkit-user-select: none; }
+/* 完成胜利时刻 */
+.task-card.win { border-color: var(--green); background: linear-gradient(135deg, #f2f8ec, #eaf3e0); transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+.task-card.win::after { content: '✓'; position: absolute; right: 16px; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: #6da05a; color: #fff; font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(109, 160, 90, 0.45); animation: stampIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.task-card.win-out { opacity: 0; transform: scale(0.96); transition: opacity 0.3s, transform 0.3s; }
+@keyframes stampIn { 0% { transform: scale(2.4) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.task-card button:disabled { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .task-card.win::after { animation: none; } }

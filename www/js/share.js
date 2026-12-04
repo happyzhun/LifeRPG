@@ -88,7 +88,7 @@ export function buildShareCard(opts) {
 export function openShareModal(opts) {
   const img = document.getElementById('shareImg');
   img.src = buildShareCard(opts);
-  document.getElementById('shareHint').textContent = tl('长按图片保存，分享给重要的人', 'Long-press the image to save it, then share');
+  document.getElementById('shareHint').textContent = tl('点「分享」直接发微信或存进相册', 'Tap Share to send via WeChat or save to your gallery');
   document.getElementById('shareModal').classList.add('show');
 }
 
@@ -225,6 +225,27 @@ export function shareDaily() {
 
   const img = document.getElementById('shareImg');
   img.src = canvas.toDataURL('image/png');
-  document.getElementById('shareHint').textContent = tl('长按图片保存，分享给重要的人', 'Long-press the image to save it, then share');
+  document.getElementById('shareHint').textContent = tl('点「分享」直接发微信或存进相册', 'Tap Share to send via WeChat or save to your gallery');
   document.getElementById('shareModal').classList.add('show');
+}
+
+export async function shareCardFile() {
+  const img = document.getElementById('shareImg');
+  const dataUrl = img && img.src;
+  if (!dataUrl || !dataUrl.startsWith('data:')) return;
+  const d = new Date();
+  const name = 'LifeRPG_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+  const SH = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  if (FS && SH) {
+    const path = 'cards/' + name + '.png';
+    await FS.writeFile({ path, data: dataUrl.split(',')[1], encoding: 'base64', directory: FS.Directory.CACHE, recursive: true });
+    const { uri } = await FS.getUri({ path, directory: FS.Directory.CACHE });
+    await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', uri }], dialogTitle: '分享今日成长' });
+    return;
+  }
+  const blob = await (await fetch(dataUrl)).blob();
+  const file = new File([blob], name + '.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Life RPG' }); return; }
+  const a = document.createElement('a'); a.href = dataUrl; a.download = name + '.png'; a.click();
 }

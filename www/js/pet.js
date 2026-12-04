@@ -1142,7 +1142,7 @@ let petIdleTimer = 0;
 export function startPetIdle(canvas, kamoEl) {
   if (kamoEl) petKamoEl = kamoEl;
   if (petIdleTimer) return;
-  petIdleTimer = setInterval(() => { if (!document.hidden) renderPet(canvas); }, 130);
+  petIdleTimer = setInterval(() => { if (!document.hidden && canvas.offsetParent) renderPet(canvas); }, 140);
 }
 
 // 点击气泡词

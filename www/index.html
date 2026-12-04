@@ -224,12 +224,13 @@
 <button class="add-task-fab" data-action="open-add-task" id="addTaskFab">+</button>
 
 <!-- 创建任务弹窗 -->
-<div class="modal-overlay" id="shareModal">
+<div class="modal-overlay opaque" id="shareModal">
   <div class="modal share-modal">
     <img id="shareImg" class="share-img" alt="share card">
-    <div class="share-hint" id="shareHint">长按图片保存，分享给重要的人</div>
+    <div class="share-hint" id="shareHint">点「分享」直接发微信或存进相册</div>
     <div class="modal-actions">
-      <button class="btn-confirm" data-action="share-close">完成</button>
+      <button class="btn-confirm" data-action="share-send">📤 分享</button>
+      <button class="btn-ghost" data-action="share-close">完成</button>
     </div>
   </div>
 </div>
