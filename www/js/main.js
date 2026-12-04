@@ -783,7 +783,7 @@ function bindEvents() {
       case 'share-levelup': $('levelUpOverlay').classList.remove('show'); shareLevelUp(lastLevelShown); break;
       case 'share-badge': shareBadge(BADGES.find(b => b.id === id)); break;
       case 'share-close': $('shareModal').classList.remove('show'); break;
-      case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('分享失败', 'Share failed'), 'warning'); }); break;
+      case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('分享失败: ' + String(e.message || e).slice(0, 40), 'Share failed: ' + String(e.message || e).slice(0, 40)), 'warning'); }); break;
     }
   });
   $('chestLimitType').addEventListener('change', e => {

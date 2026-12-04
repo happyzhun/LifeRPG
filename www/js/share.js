@@ -241,7 +241,7 @@ export async function shareCardFile() {
     const path = 'cards/' + name + '.png';
     await FS.writeFile({ path, data: dataUrl.split(',')[1], encoding: 'base64', directory: FS.Directory.CACHE, recursive: true });
     const { uri } = await FS.getUri({ path, directory: FS.Directory.CACHE });
-    await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', uri }], dialogTitle: '分享今日成长' });
+    await SH.share({ title: 'Life RPG', text: 'Life RPG · ' + name, files: [{ name: name + '.png', url: uri }], dialogTitle: '分享今日成长' });
     return;
   }
   const blob = await (await fetch(dataUrl)).blob();
