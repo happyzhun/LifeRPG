@@ -75,6 +75,10 @@ export function bumpCount(taskId, delta, ui) {
   if (next === task.count.target && !isTaskDoneToday(taskId, todayKey())) { saveState(); completeTask(taskId, ui); }
   else { saveState(); ui.renderTasks(); ui.updateAll(); }
 }
+export function pendingToday() {
+  const s = getState();
+  return [...SYSTEM_TASKS, ...s.tasks].filter(t => !isTaskDoneToday(t.id, todayKey()) && !isTaskGiveUpToday(t.id, todayKey())).length;
+}
 export function pendingInWindow() {
   const s = getState(); const w = currentWindow();
   return [...SYSTEM_TASKS, ...s.tasks].filter(t => (t.time || 'any') === w
@@ -180,7 +184,7 @@ export function completeTask(taskId, ui) {
   ui.showCompletionEffect();
   recordDailyCheckin();
   checkBadges(ui);
-  saveState(); ui.renderTasks(); ui.updateAll();
+  saveState(); (ui.renderTasksSoon || ui.renderTasks)(); ui.updateAll();
 }
 
 export function partCompleteTask(taskId, ui) {
@@ -197,7 +201,7 @@ export function partCompleteTask(taskId, ui) {
   addXP(halfXp); addGold(halfGold);
   addLog(t(`🔸部分完成：${task.name}`, `🔸 Partial: ${task.name}`), halfXp);
   ui.toast(t('认可你的部分努力，获得一半奖励✨', 'Your partial effort counts — half the reward is yours ✨'), 'success');
-  saveState(); ui.renderTasks(); ui.updateAll();
+  saveState(); (ui.renderTasksSoon || ui.renderTasks)(); ui.updateAll();
 }
 
 export function giveUpTask(taskId, ui) {

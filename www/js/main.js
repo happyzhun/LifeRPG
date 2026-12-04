@@ -4,11 +4,11 @@ import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, ba
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
-import { shareHatch, shareLevelUp, shareBadge, shareDaily } from './share.js';
+import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.6.2'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.6.3'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -38,7 +38,7 @@ function showCompletionEffect() {
   setTimeout(() => f.classList.remove('active'), 500);
 }
 
-const ui = { toast, showLevelUp, showCompletionEffect, renderTasks, updateAll };
+const ui = { toast, showLevelUp, showCompletionEffect, renderTasks, renderTasksSoon, updateAll };
 logic.bindUI(ui);
 
 // ---------- 渲染 ----------
@@ -176,6 +176,7 @@ function timeConfirm(task) {
 }
 
 function renderTasks() {
+  if (_rtHoldUntil > Date.now()) return; // 完成动画进行中: 保住胜利态卡片
   const s = getState();
   const tab = currentTab(), cat = currentCat();
   const today = todayKey();
@@ -413,6 +414,20 @@ function renderCatFilter() {
 // ---------- 导航 ----------
 const PAGE_NAV = { overview: 0, tasks: 1, attributes: 2, badges: 3, shop: 4, settings: 5 };
 // ---------- 完成时刻: XP 飘字 ----------
+let _rtTimer = 0, _rtHoldUntil = 0;
+function renderTasksSoon() {
+  _rtHoldUntil = Date.now() + 950;
+  clearTimeout(_rtTimer);
+  _rtTimer = setTimeout(() => { _rtTimer = 0; _rtHoldUntil = 0; renderTasks(); }, 950);
+}
+function markWin(el) {
+  try {
+    const card = el.closest('.task-card'); if (!card) return;
+    card.classList.add('win');
+    const btns = card.querySelectorAll('button'); btns.forEach(b => { b.disabled = true; });
+    setTimeout(() => card.classList.add('win-out'), 620);
+  } catch (e) {}
+}
 function celebrate(el, gain) {
   try {
     const r = el.getBoundingClientRect();
@@ -618,9 +633,13 @@ function bindEvents() {
         timeConfirm(t).then(ok => {
           if (!ok) return;
           buzz(30);
+          markWin(el);
+          const firstWin = logic.todayDoneCount() === 0;
           const x0 = getState().totalXP;
           logic.completeTask(id, ui);
           celebrate(el, getState().totalXP - x0);
+          if (firstWin) toast(tl('🌟 今日首胜！小事也是经验值', '🌟 First win today! Small wins count'), 'success');
+          else if (logic.pendingToday() === 0) toast(tl('🎉 今日任务全部完成！去晒一张日志吧', '🎉 All today\u0027s quests done — share your daily card!'), 'success');
         });
         break;
       }
@@ -755,6 +774,7 @@ function bindEvents() {
       case 'share-levelup': $('levelUpOverlay').classList.remove('show'); shareLevelUp(lastLevelShown); break;
       case 'share-badge': shareBadge(BADGES.find(b => b.id === id)); break;
       case 'share-close': $('shareModal').classList.remove('show'); break;
+      case 'share-send': shareCardFile().catch(e => { if (e && e.name !== 'AbortError' && String(e).indexOf('cancel') < 0) toast(tl('分享失败', 'Share failed'), 'warning'); }); break;
     }
   });
   $('chestLimitType').addEventListener('change', e => {
@@ -762,7 +782,7 @@ function bindEvents() {
   });
   // 点击遮罩关闭
   document.querySelectorAll('.modal-overlay').forEach(m =>
-    m.addEventListener('click', e => { if (e.target === m) { if (m.id === 'confirmModal') endConfirm(false); else m.classList.remove('show'); } }));
+    m.addEventListener('click', e => { if (e.target === m) { if (m.id === 'shareModal') return; if (m.id === 'confirmModal') endConfirm(false); else m.classList.remove('show'); } }));
 }
 
 // ---------- 飘叶背景（治愈风） ----------
@@ -800,11 +820,16 @@ function initPetals() {
     }
   }
   for (let i = 0; i < count; i++) petals.push(new Petal());
-  (function animate() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    petals.forEach(p => { p.update(); p.draw(); });
+  function drawAll() { ctx.clearRect(0, 0, canvas.width, canvas.height); petals.forEach(p => p.draw()); }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { petals.forEach(p => p.update()); drawAll(); return; }
+  const FRAME = 1000 / 18; let last = 0;
+  (function animate(ts) {
     requestAnimationFrame(animate);
-  })();
+    if (document.hidden || ts - last < FRAME) return;
+    last = ts;
+    petals.forEach(p => p.update());
+    drawAll();
+  })(0);
 }
 
 // ---------- init ----------
