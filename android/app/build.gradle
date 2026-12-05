@@ -6,6 +6,7 @@ if (ksPropsFile.exists()) {
     ksProps.load(new FileInputStream(ksPropsFile))
 }
 
+if (project.hasProperty('altout')) { buildDir = new File(rootDir, 'altbuild_app') }
 android {
     namespace "com.happy.liferpg"
     compileSdk rootProject.ext.compileSdkVersion
