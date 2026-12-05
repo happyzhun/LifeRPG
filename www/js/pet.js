@@ -2,7 +2,14 @@ import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
 import { attrValue, ATTRIBUTES } from './data.js';
-import { PET_SPR } from './pet-sprites.js';
+// 精灵按物种按需加载: 首屏只下载/解析当前物种与蛋, 其余物种不占首屏
+const PET_SPR = {};
+const _sprWant = new Set();
+function ensureSpr(name) { // name = 物种key 或 '_egg'
+  if (_sprWant.has(name)) return;
+  _sprWant.add(name);
+  import('./sprites/' + name + '.js').then(m => Object.assign(PET_SPR, m.S)).catch(() => {}); // 加载失败走程序化像素兜底
+}
 
 export const PALETTES = [
   { cn: tl('薄荷', 'Mint'), body: '#7fb069', dark: '#5d8a4b', light: '#a8d08d' },
@@ -1056,8 +1063,9 @@ const _sprCache = {};
 function sprImg(key) {
   if (!(key in _sprCache)) {
     const url = PET_SPR[key];
-    const im = url ? new Image() : null;
-    if (im) im.src = url;
+    if (!url) return null; // 物种模块还没到: 本帧走程序化像素兜底(不缓存空, 到了自动换精灵)
+    const im = new Image();
+    im.src = url;
     _sprCache[key] = im;
   }
   const im = _sprCache[key];
@@ -1069,6 +1077,75 @@ function drawSpr(ctx, key, cx, bottomRow, w, ox, dy) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(im, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
   return true;
+}
+// ---------- 人手一只的精灵变体: 蛋=色调+花纹烘焙进图(剪影裁剪); 宠物=调色板色相轻染 ----------
+const _varCache = {};
+function _hexRGB(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function _mix(a, b, t) { const A = _hexRGB(a), B = _hexRGB(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+function _drawVar(ctx, src, cx, bottomRow, w, ox, dy) { // 与 drawSpr 同几何, 画已烘焙的变体表
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
+}
+export function tintSprite(key, pal) { // 名带调色板的宠物, 精灵也要看得出色调: 'color'混合把色相拉向调色板, 保留明暗与剪影
+  const im = sprImg(key);
+  const pi = PALETTES.indexOf(pal);
+  if (!im || pi < 0) return null;
+  const ck = 'tint|' + key + '|' + pi;
+  if (ck in _varCache) return _varCache[ck];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'color';
+  g.globalAlpha = 0.36;
+  g.fillStyle = pal.body;
+  g.fillRect(0, 0, 128, 128);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'destination-in'; // 保留原剪影透明区
+  g.drawImage(im, 0, 0);
+  _varCache[ck] = c;
+  return c;
+}
+export function eggVariant(sh) { // 蛋色调(6色)+花纹(8种)按种子烘焙; 花纹被蛋剪影裁剪, 不会飘在蛋外
+  const im = sprImg('egg_pet');
+  if (!im) return null;
+  const ck = 'egg|' + sh.tone + '|' + sh.pattern;
+  if (ck in _varCache) return _varCache[ck];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0);
+  // 1) 色调: 逐像素把底奶油色按通道比例映射到目标蛋色
+  const tb = _hexRGB('#faf4e6'), tt = _hexRGB(sh.tone);
+  const idat = g.getImageData(0, 0, 128, 128), d8 = idat.data;
+  for (let i = 0; i < d8.length; i += 4) {
+    if (!d8[i + 3]) continue;
+    d8[i] = Math.min(255, Math.round(d8[i] * tt[0] / tb[0]));
+    d8[i + 1] = Math.min(255, Math.round(d8[i + 1] * tt[1] / tb[1]));
+    d8[i + 2] = Math.min(255, Math.round(d8[i + 2] * tt[2] / tb[2]));
+  }
+  g.putImageData(idat, 0, 0);
+  // 2) 花纹: 网格坐标盖章(蛋体椭圆 中心(12,13) rx6.2 ry7.5), 再 destination-in 裁进剪影
+  const pts = [];
+  const inE = (x, y) => { const dx = (x - 12) / 6.2, dy = (y - 13) / 7.5; return dx * dx + dy * dy <= 1; };
+  const addL = (x1, y1, x2, y2) => { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1), 1); for (let i = 0; i <= n; i++) pts.push([Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n)]); };
+  if (sh.pattern === 1) for (const [x, y] of [[8, 10], [14, 8], [16, 13], [9, 16], [13, 17], [7, 13], [15, 10], [11, 7]]) pts.push([x, y]);
+  else if (sh.pattern === 2) for (const y of [10, 13, 16]) for (let x = 6; x <= 18; x++) if (inE(x, y)) pts.push([x, y]);
+  else if (sh.pattern === 3) { const zz = [[7, 12], [9, 10], [11, 12], [13, 10], [15, 12], [17, 14]]; for (let i = 0; i < zz.length - 1; i++) addL(zz[i][0], zz[i][1], zz[i + 1][0], zz[i + 1][1]); }
+  else if (sh.pattern === 4) for (const [x, y] of [[9, 9], [13, 8], [16, 11], [8, 14], [11, 12], [15, 15], [10, 17], [13, 18], [7, 11], [17, 12]]) pts.push([x, y]);
+  else if (sh.pattern === 5) for (let y = 6; y <= 20; y++) for (let x = 6; x <= 18; x++) if (inE(x, y) && (Math.abs(x - 12) + Math.abs(y - 13)) % 3 === 0) pts.push([x, y]);
+  else if (sh.pattern === 6) for (const [x, y] of [[9, 9], [15, 12], [11, 17]]) pts.push([x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+  else if (sh.pattern === 7) for (let y = 16; y <= 20; y++) for (let x = 6; x <= 18; x++) if (inE(x, y)) pts.push([x, y]);
+  let out = c;
+  if (pts.length) {
+    const pc = document.createElement('canvas'); pc.width = 128; pc.height = 128;
+    const pg = pc.getContext('2d');
+    pg.fillStyle = sh.pattern === 7 ? _mix(sh.tone, '#ffffff', 0.55) : _mix(sh.tone, '#6f5540', 0.35);
+    for (const [x, y] of pts) pg.fillRect((x - 2) * 6.4, (y - 3) * 6.4, 6.4, 6.4); // 网格(2,3)起=精灵绘制原点
+    pg.globalCompositeOperation = 'destination-in';
+    pg.drawImage(im, 0, 0); // 花纹只留在蛋体剪影内
+    g.drawImage(pc, 0, 0);
+  }
+  _varCache[ck] = out;
+  return out;
 }
 function overlayCrack(px, crack, ox) { // 蛋壳精灵上的裂缝: 8向连续折线, 与蛋同步晃动(ox)
   if (!crack) return;
@@ -1085,6 +1162,7 @@ export function renderPet(canvas, poseOverride) {
   const s = getState();
   const gen = petGenome();
   const stage = petStage(s);
+  ensureSpr(gen.body.key); ensureSpr('_egg'); // 只拉当前物种+蛋(约7KB), 其余物种不占首屏
   const pose = poseOverride || petPose(s);
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
@@ -1108,8 +1186,11 @@ export function renderPet(canvas, poseOverride) {
       const ep = (nowP + s.petSeed) % 5200;
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
-    if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, eggShell(s, stage));
-    else overlayCrack(px, eggShell(s, stage).crack, ox);
+    const sh0 = eggShell(s, stage);
+    const ev = eggVariant(sh0); // 蛋的色调+花纹按种子烘焙, 人手一只不重样
+    if (ev) { _drawVar(ctx, ev, 12, 22, 20, ox, 0); overlayCrack(px, sh0.crack, ox); }
+    else if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, sh0);
+    else overlayCrack(px, sh0.crack, ox);
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };
@@ -1149,7 +1230,10 @@ export function renderPet(canvas, poseOverride) {
   const baseCy = (baby ? 20 : 21) - ry; // 脚永远锚在底行(成年21/幼年20), 体型变化不穿地
   const cy = baseCy + o.dy;
   const sprKey = (baby ? gen.body.key + '_baby' : gen.body.key + '_adult');
-  if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, baby ? 20 : 22, o.ox, o.dy)) {
+  const wSpr = baby ? 20 : (stage.key === 'teen' ? 20 : 22); // 成长三段可见: 幼年Q版小只/青年成年身形缩一号/成年标准(青年比成年小2格,肉眼可辨)
+  const tv = tintSprite(sprKey, gen.pal); // 调色板染色: 名字里的"薄荷/晴空"在毛色上看得见
+  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox, o.dy);
+  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox, o.dy)) {
     drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
   }
   const tops = topAttrs(s);
