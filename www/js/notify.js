@@ -57,12 +57,24 @@ async function ensureExact(N) {
   return true;
 }
 
+const RM = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
+
 export async function syncDailyNotification() {
-  const N = LN(); if (!N) return;
-  try { await N.cancel({ notifications: [{ id: NOTIFY_ID }] }); } catch (e) {}
+  const N = LN(); const R = RM();
+  try { if (N) await N.cancel({ notifications: [{ id: NOTIFY_ID }] }); } catch (e) {}
   const s = getState();
   const t = s.notifyTime;
-  if (!t) return;
+  if (!t) { try { if (R) await R.cancelDaily(); } catch (e) {} return; }
+  // 首选原生 AlarmManager 精确闹钟(v1.7.0+, 用户真机实证插件 repeats 定时不响而即时 schedule 正常)
+  if (R) {
+    try {
+      const [hh, mm] = String(t).split(':').map(Number);
+      const res = await R.syncDaily({ hour: hh || 20, minute: mm || 30, title: 'Life RPG', body: pullMessage(s) });
+      if (res && res.exact === false && N) ensureExact(N); // 无闹钟权限: 已退化为非精确, 同时引导去开启
+      return;
+    } catch (e) { console.warn('native reminder failed, fallback to plugin', e); }
+  }
+  if (!N) return;
   try {
     const perm = await N.checkPermissions();
     if (!perm || perm.display !== 'granted') return;
