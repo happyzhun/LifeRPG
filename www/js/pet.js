@@ -1070,12 +1070,16 @@ function drawSpr(ctx, key, cx, bottomRow, w, ox, dy) {
   ctx.drawImage(im, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
   return true;
 }
-function overlayCrack(px, crack) { // 蛋壳精灵上的裂缝(程序化保留成长叙事)
+function overlayCrack(px, crack, ox) { // 蛋壳精灵上的裂缝: 8向连续折线, 与蛋同步晃动(ox)
   if (!crack) return;
   const col = '#5b4436';
-  const seg = [[12, 9], [11, 10], [12, 11], [13, 12]];
-  for (const [x, y] of seg.slice(0, crack >= 2 ? 4 : 2)) px.p(x, y, col);
-  if (crack >= 2) { px.p(10, 12, col); px.p(14, 10, col); }
+  // 主裂纹: 锯齿轮连续折线, 每像素都与上一个相邻(不断口)
+  const main = [[11, 9], [12, 10], [11, 11], [12, 12], [11, 13]];
+  for (const [x, y] of main.slice(0, crack >= 2 ? 5 : 3)) px.p(x + (ox || 0), y, col);
+  if (crack >= 2) { // 支叉: 从主裂纹节点接出, 同样保持连续
+    px.p(13 + (ox || 0), 9, col); px.p(14 + (ox || 0), 9, col);   // 右上支(与12,10斜接)
+    px.p(10 + (ox || 0), 12, col); px.p(10 + (ox || 0), 13, col); // 左下支(与11,11斜接)
+  }
 }
 export function renderPet(canvas, poseOverride) {
   const s = getState();
@@ -1105,7 +1109,7 @@ export function renderPet(canvas, poseOverride) {
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
     if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, eggShell(s, stage));
-    else overlayCrack(px, eggShell(s, stage).crack);
+    else overlayCrack(px, eggShell(s, stage).crack, ox);
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };

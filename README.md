@@ -13,7 +13,7 @@
 **给谁用 · Who is this for**
 
 - **给孩子**：早睡、刷牙、阅读、收拾书包，都是一个个小任务。完成就有 XP 和金币，还有一只蛋在慢慢孵化——习惯养成不需要催促，需要盼头。没有惩罚机制，断了一天随时可以重新开始，孩子不会因为"失败"而关掉它。
-- **给家人**：给爸妈装一个，喝水、散步、按时吃饭也能被认真记录。可以开每日提醒，到点轻轻一句，像家人随口的一句关心。数据全在本地，长辈用着也安心。
+- **给家人**：给爸妈装一个，喝水、散步、按时吃饭也能被认真记录。数据全在本地，长辈用着也安心。
 - **给朋友**：把 APK 发过去，就是一句"好好生活"。朋友之间不用比谁打卡多，只需要偶尔互晒一张今日日志，看见彼此在变好。
 
 **How · 怎么玩**
@@ -39,7 +39,7 @@
 - 勋章墙：真实成就解锁，不是签到里程
 - 宠物：23 种、四档稀有度（N/R/SR/SSR），孵化动画、阶段成长、互动台词
 - 连击护盾与宝箱经济：帮助"重新开始"比惩罚"断掉"更重要
-- 每日提醒：进度牵引型文案（只鼓励、不指责），到点由系统日历通道可靠送达
+- 每日提醒：暂停中——国产 ROM 上"直达 App 的定时通知"链路不可靠，宁缺毋滥（下面有完整复盘）
 - 完全离线可用（PWA + Capacitor 封装 Android）
 
 **Screenshots**
@@ -78,7 +78,7 @@ cd android && ./gradlew assembleDebug   # JDK 21 + Android SDK
 一个"每日提醒"功能，在国产手机上调了十几个版本，值得写下来：
 
 - **本地闹钟 ≠ 提醒必达。** Android 12+ 需要「闹钟和提醒」特殊权限；厂商 ROM 还会把后台进程冻结——闹钟到点触发了，但发给冻结 App 的广播会被扣在队列里，等你重开 App 才"补发"。前台守护服务同样会被冻。
-- **解法是换收件人。** 最终方案：把提醒写成系统日历里的每日日程（一个独立的 "Life RPG" 日历，不污染你原有日程），到点由系统日历发提醒——它是系统 App，不会被冻结。这也是主流习惯 App 在国产 ROM 上的保命手段。
+- **换收件人也不行。** 试过把提醒写成系统日历的每日日程，到点由系统日历发——它不会被冻结，确实能准时弹。但点开后落在日历里，链路断在"不直达 App"，体验反而更怪。试过日历代发、前台守护、双闹钟通道、15 分钟看门狗，十几个版本之后结论是：在这台机器上做不到"可靠且直达"，先把功能下线，不做半吊子。
 - **插件不可盲信。** 第三方本地通知插件的"每日重复"在部分安卓上静默失效，最后自己用 AlarmManager 排双通道闹钟才稳定。
 - **PWA 缓存会坑你。** Service Worker 缓存名不随版本更新，用户升级后界面"没变化"。现在每次发版都强制 bump 缓存名。
 - **本地化不是翻译。** 英文按英语文化语境重写（任务名、文案、按钮），机翻腔用户一眼就能看出来。
@@ -118,7 +118,7 @@ MIT
 
 **Share your day.** Finished something today? The overview generates a daily growth card — your quests, XP, streak, your pet, and a tag for the day. Long-press to save, share it anywhere. Pet hatches and badges get cards too. Bring yours to the Issues — we especially want to see your kid's and your parents' first daily card, and every pet show. All 23 pets roll differently, so no two collections look alike.
 
-**Lessons from the road.** A single "daily reminder" feature taught us the hard way: on Chinese OEM ROMs, a backgrounded app gets frozen, and alarm broadcasts are queued until the app wakes — your alarm fires, but nobody is home to receive it. Foreground services get frozen too. The fix that actually works: write the reminder into the system calendar (its own "Life RPG" calendar) and let the system calendar deliver the nudge — it can't be frozen. We also learned never to trust plugin-level repeat scheduling (silent failures), never to skip a Service Worker cache bump on release, and never to ship machine-translated copy. And above all: shame mechanics are the #1 reason people quit habit apps — so there are none here.
+**Lessons from the road.** A single "daily reminder" feature taught us the hard way: on Chinese OEM ROMs, a backgrounded app gets frozen, and alarm broadcasts are queued until the app wakes — your alarm fires, but nobody is home to receive it. Foreground services get frozen too. We even routed nudges through the system calendar (it can't be frozen, and it does fire on time) — but tapping lands in the calendar, not the app, so the loop breaks. After a dozen versions the honest verdict: on that device, "reliable *and* direct" isn't achievable, so the feature is paused rather than shipped half-broken. We also learned never to trust plugin-level repeat scheduling (silent failures), never to skip a Service Worker cache bump on release, and never to ship machine-translated copy. And above all: shame mechanics are the #1 reason people quit habit apps — so there are none here.
 
 **A note from the author.** Code is dead; people are alive. Everyone is worth becoming better — until you can touch your own ceiling, keep reaching. Stand higher, and the world shows you a different view. Self-discipline is the one thing I most want to help you build: once the habit is yours, everything else follows. Enjoy life, help yourself, and help more people. — happy
 

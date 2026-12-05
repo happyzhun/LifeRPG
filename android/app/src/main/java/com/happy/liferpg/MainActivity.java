@@ -15,10 +15,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GalleryPlugin.class);
         registerPlugin(ReminderPlugin.class);
         super.onCreate(savedInstanceState);
-        // 看门狗: 每15分钟重排闹钟(幂等), ROM 杀闹钟也能兜回
-        WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(
-                "liferpg_reminder_watch",
-                androidx.work.ExistingPeriodicWorkPolicy.KEEP,
-                new PeriodicWorkRequest.Builder(ReminderWatchWorker.class, 15, TimeUnit.MINUTES).build());
+        // 提醒功能暂下线(见 notify.js NOTIFY_FEATURE_ON): 看门狗只在开关打开时挂
+        if (getSharedPreferences("liferpg_reminder", MODE_PRIVATE).getBoolean("on", false)) {
+            WorkManager.getInstance(getApplicationContext()).enqueueUniquePeriodicWork(
+                    "liferpg_reminder_watch",
+                    androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+                    new PeriodicWorkRequest.Builder(ReminderWatchWorker.class, 15, TimeUnit.MINUTES).build());
+        }
     }
 }

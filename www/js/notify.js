@@ -73,9 +73,20 @@ async function attachCalendarChannel(R, hh, mm, s) {
   } catch (e) { console.warn('calendar channel failed', e); }
 }
 
+// 通道决策(2026-12-05): 直达 App 的通知链路走不通(vivo 冻结后台广播), 日历代发被否决(链路断裂),
+// 整条提醒功能暂时下线。每次启动调用 cancelDaily 彻底清场: 闹钟/守护服务/日历事件全部拆掉。
+// 要恢复只需把开关置 true 并重新真机验证。
+export const NOTIFY_FEATURE_ON = false;
+
 export async function syncDailyNotification() {
   const N = LN(); const R = RM();
   try { if (N) await N.cancel({ notifications: [{ id: NOTIFY_ID }] }); } catch (e) {}
+  if (!NOTIFY_FEATURE_ON) {
+    // 全量拆场: 双闹钟 + 守护服务 + 日历事件 + 看门狗, 用户无感知
+    try { if (R) await R.cancelDaily(); } catch (e) {}
+    try { if (N) await N.cancel({ notifications: [{ id: 1721 }] }); } catch (e) {}
+    return;
+  }
   const s = getState();
   const t = s.notifyTime;
   if (!t) { try { if (R) await R.cancelDaily(); } catch (e) {} return; }

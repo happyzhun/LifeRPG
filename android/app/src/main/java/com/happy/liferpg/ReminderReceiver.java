@@ -21,8 +21,11 @@ public class ReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            ReminderPlugin.armNext(ctx);
-            try { ctx.startForegroundService(new Intent(ctx, ReminderService.class)); } catch (Exception ignored) { } // 守护随开机自启(保活锚点)
+            // 只在开关打开时重建闹钟与守护(提醒功能当前已暂下线)
+            if (ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE).getBoolean("on", false)) {
+                ReminderPlugin.armNext(ctx);
+                try { ctx.startForegroundService(new Intent(ctx, ReminderService.class)); } catch (Exception ignored) { }
+            }
             return;
         }
         SharedPreferences sp = ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE);

@@ -73,6 +73,7 @@ public class ReminderPlugin extends Plugin {
         am.cancel(pendingIntent(getContext()));
         am.cancel(pendingIntentB(getContext()));
         try { getContext().stopService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
+        try { androidx.work.WorkManager.getInstance(getContext()).cancelUniqueWork("liferpg_reminder_watch"); } catch (Exception ignored) { }
         removeCalendarEvent(getContext(), sp);
         call.resolve();
     }
