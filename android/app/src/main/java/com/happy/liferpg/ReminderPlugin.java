@@ -101,6 +101,13 @@ public class ReminderPlugin extends Plugin {
         return next.getTimeInMillis();
     }
 
+    static PendingIntent showIntent(Context ctx) {
+        Intent i = new Intent(ctx, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, 9002, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     static void armNext(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!sp.getBoolean("on", false)) return;
@@ -108,7 +115,9 @@ public class ReminderPlugin extends Plugin {
         long at = nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30));
         try {
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(ctx));
+                // 最高档: setAlarmClock = 系统时钟同款通道。官方文档: "系统绝不会调整其触发时间,
+                // 识别为最关键的闹钟, 必要时退出低功耗模式触发" —— 国产ROM 冻结策略不碰闹钟级
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showIntent(ctx)), pendingIntent(ctx));
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(ctx));
             }
