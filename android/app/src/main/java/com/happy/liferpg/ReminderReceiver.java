@@ -58,7 +58,11 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH);
-        if (pi != null) b.setContentIntent(pi);
+        if (pi != null) {
+            b.setContentIntent(pi);
+            // 锁屏上以闹钟式全屏弹出(系统时钟同款呈现); ROM 不给全屏权限时自动退化为横幅, 无害
+            b.setFullScreenIntent(pi, true);
+        }
         try { NotificationManagerCompat.from(ctx).notify(id, b.build()); } catch (Exception ignored) { }
     }
 }

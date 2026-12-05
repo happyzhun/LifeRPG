@@ -132,6 +132,7 @@ public class ReminderPlugin extends Plugin {
         if (!sp.getBoolean("on", false)) return;
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         long at = nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30));
+        sp.edit().putLong("armedFor", at).apply(); // 看门狗据此判断"到点但没响"
         try {
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
                 // 双通道: setAlarmClock(系统时钟同款最高档, 官方保证不调整触发时间) + 备用精确闹钟
