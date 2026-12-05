@@ -50,13 +50,9 @@ public class ReminderPlugin extends Plugin {
         sp.edit().putBoolean("on", true).putInt("hour", hour).putInt("minute", minute)
                 .putString("title", title).putString("body", body).apply();
         armNext(getContext());
-        // 常驻守护: 进程被 vivo 冻结后一切广播扣发, 前台服务把进程钉活(静默收纳区通知)
-        if (!ReminderService.alive) { // 已在运行就别重复 startForegroundService——每次重拉会给系统弹"正在后台运行"的机会
-            try {
-                getContext().startForegroundService(new Intent(getContext(), ReminderService.class));
-            } catch (Exception ignored) { }
-        }
-        ReminderService.refreshNotification(getContext()); // 当天牵引文案立即上常驻条
+        // 常驻守护不再无条件拉起: 日历代发(不可冻结)是主通道, 守护只在日历挂不上时兜底,
+        // 避免在日历正常的设备上永久占一条通知栏(用户实诉)
+        ReminderService.refreshNotification(getContext()); // 当天牵引文案立即上常驻条(仅守护已在运行时)
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         JSObject ret = new JSObject();
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
@@ -84,6 +80,7 @@ public class ReminderPlugin extends Plugin {
         if (androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_CALENDAR)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             sp.edit().putString("calErr", "no_perm").apply();
+            guardFallback();
             JSObject r = new JSObject(); r.put("needPerm", true); call.resolve(r); return;
         }
         Integer hour = call.getInt("hour");
@@ -135,10 +132,21 @@ public class ReminderPlugin extends Plugin {
                 getContext().getContentResolver().insert(xUri, x);
             } catch (Exception ignored) { }
             JSObject out = new JSObject(); out.put("eventId", id); call.resolve(out);
+            // 日历代发挂上了 → 守护退场(通知栏不再常驻); 守护只在日历失败时兜底
+            if (ReminderService.alive) {
+                try { getContext().stopService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
+            }
         } catch (Exception e) {
             try { sp.edit().putString("calErr", String.valueOf(e.getMessage())).apply(); } catch (Exception ignored) { }
+            guardFallback(); // 日历挂不上: 守护顶上
             call.reject("calendar: " + e.getMessage());
         }
+    }
+
+    private void guardFallback() {
+        SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getLong("calEvent", 0) > 0 || ReminderService.alive) return;
+        try { getContext().startForegroundService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
     }
 
     @PluginMethod

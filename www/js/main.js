@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.11'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.12'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -420,7 +420,7 @@ function renderSettings() {
           let txt = tl('每日闹钟已登记', 'Daily alarm armed') + ' · ' + tl('下次', 'next') + ' ' + f(st.next);
           txt += ' · ' + (st.lastFire ? tl('上次触发', 'last fired') + ' ' + f(st.lastFire) : tl('从未触发', 'never fired'));
           if (!st.exact) txt += ' · ' + tl('⚠️ 无精确闹钟权限', '⚠️ exact alarms off');
-          txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : tl('⚠️ 守护未运行', '⚠️ guard off'));
+          txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : (st.cal ? tl('守护待机', 'guard standby') : tl('⚠️守护未运行', '⚠️guard off')));
           txt += ' · ' + (st.cal ? tl('日历已挂', 'calendar set') + (st.calName ? '(' + st.calName + ')' : '') + (st.calNext ? ' · ' + tl('下次', 'next') + ' ' + f(st.calNext) : '')
             : (st.calPerm === false ? tl('⚠️日历无权限', '⚠️calendar no perm') : tl('⚠️日历未挂', '⚠️calendar off')));
           if (!st.cal && st.calErr) txt += '(' + st.calErr + ')';
