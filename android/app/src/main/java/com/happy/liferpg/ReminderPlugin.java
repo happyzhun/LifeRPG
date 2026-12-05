@@ -51,9 +51,11 @@ public class ReminderPlugin extends Plugin {
                 .putString("title", title).putString("body", body).apply();
         armNext(getContext());
         // 常驻守护: 进程被 vivo 冻结后一切广播扣发, 前台服务把进程钉活(静默收纳区通知)
-        try {
-            getContext().startForegroundService(new Intent(getContext(), ReminderService.class));
-        } catch (Exception ignored) { }
+        if (!ReminderService.alive) { // 已在运行就别重复 startForegroundService——每次重拉会给系统弹"正在后台运行"的机会
+            try {
+                getContext().startForegroundService(new Intent(getContext(), ReminderService.class));
+            } catch (Exception ignored) { }
+        }
         ReminderService.refreshNotification(getContext()); // 当天牵引文案立即上常驻条
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         JSObject ret = new JSObject();
@@ -81,6 +83,7 @@ public class ReminderPlugin extends Plugin {
         SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_CALENDAR)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            sp.edit().putString("calErr", "no_perm").apply();
             JSObject r = new JSObject(); r.put("needPerm", true); call.resolve(r); return;
         }
         Integer hour = call.getInt("hour");
@@ -110,7 +113,7 @@ public class ReminderPlugin extends Plugin {
             ev.put(Events.DTEND, start + 60000);
             android.net.Uri uri = getContext().getContentResolver().insert(Events.CONTENT_URI, ev);
             long id = ContentUris.parseId(uri);
-            sp.edit().putLong("calEvent", id).putString("calKey", key).apply();
+            sp.edit().putLong("calEvent", id).putString("calKey", key).putString("calErr", "").apply();
             // 提醒行: 准点、弹窗式(日历自己的提醒通道)
             getContext().getContentResolver().delete(Reminders.CONTENT_URI,
                     Reminders.EVENT_ID + "=?", new String[]{String.valueOf(id)});
@@ -133,6 +136,7 @@ public class ReminderPlugin extends Plugin {
             } catch (Exception ignored) { }
             JSObject out = new JSObject(); out.put("eventId", id); call.resolve(out);
         } catch (Exception e) {
+            try { sp.edit().putString("calErr", String.valueOf(e.getMessage())).apply(); } catch (Exception ignored) { }
             call.reject("calendar: " + e.getMessage());
         }
     }
@@ -235,6 +239,12 @@ public class ReminderPlugin extends Plugin {
         boolean cal = calId > 0 && calendarEventAlive(calId);
         r.put("cal", cal);
         r.put("calNext", cal ? nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30)) : 0);
+        boolean calPerm = androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_CALENDAR)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED
+                && androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_CALENDAR)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        r.put("calPerm", calPerm);
+        r.put("calErr", sp.getString("calErr", "")); // 日历通道最近一次失败原因(""=无)
         call.resolve(r);
     }
 
