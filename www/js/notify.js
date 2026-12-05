@@ -64,11 +64,11 @@ const RM = () => window.Capacitor && window.Capacitor.Plugins && window.Capacito
 async function attachCalendarChannel(R, hh, mm, s) {
   if (!R || !R.syncCalendar) return;
   try {
-    let r = await R.syncCalendar({ hour: hh, minute: mm, title: 'Life RPG · 每日提醒', body: pullMessage(s) });
+    let r = await R.syncCalendar({ hour: hh, minute: mm, title: tl('Life RPG · 你的世界在等你回来', 'Life RPG · Your world awaits'), body: pullMessage(s) });
     if (r && r.needPerm && R.requestCalendar && !sessionStorage.getItem('calPermAsked')) {
       sessionStorage.setItem('calPermAsked', '1');
       const g = await R.requestCalendar();
-      if (g && g.granted) r = await R.syncCalendar({ hour: hh, minute: mm, title: 'Life RPG · 每日提醒', body: pullMessage(s) });
+      if (g && g.granted) r = await R.syncCalendar({ hour: hh, minute: mm, title: tl('Life RPG · 你的世界在等你回来', 'Life RPG · Your world awaits'), body: pullMessage(s) });
     }
   } catch (e) { console.warn('calendar channel failed', e); }
 }

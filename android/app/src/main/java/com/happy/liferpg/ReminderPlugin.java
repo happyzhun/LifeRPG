@@ -54,6 +54,7 @@ public class ReminderPlugin extends Plugin {
         try {
             getContext().startForegroundService(new Intent(getContext(), ReminderService.class));
         } catch (Exception ignored) { }
+        ReminderService.refreshNotification(getContext()); // 当天牵引文案立即上常驻条
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         JSObject ret = new JSObject();
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
