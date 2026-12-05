@@ -39,6 +39,7 @@
 - 勋章墙：真实成就解锁，不是签到里程
 - 宠物：23 种、四档稀有度（N/R/SR/SSR），孵化动画、阶段成长、互动台词
 - 连击护盾与宝箱经济：帮助"重新开始"比惩罚"断掉"更重要
+- 每日提醒：进度牵引型文案（只鼓励、不指责），到点由系统日历通道可靠送达
 - 完全离线可用（PWA + Capacitor 封装 Android）
 
 **Screenshots**
@@ -72,9 +73,32 @@ npx cap sync android
 cd android && ./gradlew assembleDebug   # JDK 21 + Android SDK
 ```
 
+**踩过的坑 · Lessons from the Road**
+
+一个"每日提醒"功能，在国产手机上调了十几个版本，值得写下来：
+
+- **本地闹钟 ≠ 提醒必达。** Android 12+ 需要「闹钟和提醒」特殊权限；厂商 ROM 还会把后台进程冻结——闹钟到点触发了，但发给冻结 App 的广播会被扣在队列里，等你重开 App 才"补发"。前台守护服务同样会被冻。
+- **解法是换收件人。** 最终方案：把提醒写成系统日历里的每日日程（一个独立的 "Life RPG" 日历，不污染你原有日程），到点由系统日历发提醒——它是系统 App，不会被冻结。这也是主流习惯 App 在国产 ROM 上的保命手段。
+- **插件不可盲信。** 第三方本地通知插件的"每日重复"在部分安卓上静默失效，最后自己用 AlarmManager 排双通道闹钟才稳定。
+- **PWA 缓存会坑你。** Service Worker 缓存名不随版本更新，用户升级后界面"没变化"。现在每次发版都强制 bump 缓存名。
+- **本地化不是翻译。** 英文按英语文化语境重写（任务名、文案、按钮），机翻腔用户一眼就能看出来。
+- **负反馈是习惯 App 的最大流失源。** 断签不清零、没有愧疚文案、提醒只说"你离目标又近了"——这是产品决策，不是细节。
+
 **Tech**
 
 原生 JavaScript（零框架）· CSS 设计令牌 · Canvas 像素宠物（每只都是程序绘制）· Service Worker 离线 · Capacitor 7 → APK
+
+**写在最后 · A Note from the Author**
+
+程序是死的，人是活的。
+
+谁都值得变得更好——在没有伸手触及自己的天花板之前，都可以持续努力；站在更高的地方看世界，才会有不一样的风景。
+
+自律，其实是我最想帮大家做到的事。一旦养成自律的习惯，一切都会慢慢变好。这个 App 只是帮你在路上立一块小里程碑：今天喝的水、走的步、读的书，都有人替你记着。
+
+希望你享受生活，帮助自己，也帮助更多的人。
+
+—— happy
 
 **License**
 
@@ -93,6 +117,10 @@ MIT
 **Who it's for.** Kids — brushing teeth, bedtime, reading become quests with XP and a pet egg to hatch; no punishment, so a missed day never means "I failed." Family — a gentle daily nudge for parents and partners, recording the small things like water and walks. Friends — sending someone the APK is just another way of saying "take care of yourself."
 
 **Share your day.** Finished something today? The overview generates a daily growth card — your quests, XP, streak, your pet, and a tag for the day. Long-press to save, share it anywhere. Pet hatches and badges get cards too. Bring yours to the Issues — we especially want to see your kid's and your parents' first daily card, and every pet show. All 23 pets roll differently, so no two collections look alike.
+
+**Lessons from the road.** A single "daily reminder" feature taught us the hard way: on Chinese OEM ROMs, a backgrounded app gets frozen, and alarm broadcasts are queued until the app wakes — your alarm fires, but nobody is home to receive it. Foreground services get frozen too. The fix that actually works: write the reminder into the system calendar (its own "Life RPG" calendar) and let the system calendar deliver the nudge — it can't be frozen. We also learned never to trust plugin-level repeat scheduling (silent failures), never to skip a Service Worker cache bump on release, and never to ship machine-translated copy. And above all: shame mechanics are the #1 reason people quit habit apps — so there are none here.
+
+**A note from the author.** Code is dead; people are alive. Everyone is worth becoming better — until you can touch your own ceiling, keep reaching. Stand higher, and the world shows you a different view. Self-discipline is the one thing I most want to help you build: once the habit is yours, everything else follows. Enjoy life, help yourself, and help more people. — happy
 
 Built with vanilla JS, Canvas-drawn pets, Service Worker offline support, and Capacitor 7. MIT licensed.
 
