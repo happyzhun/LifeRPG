@@ -95,11 +95,11 @@ export async function syncDailyNotification() {
 }
 
 // 自检: 原生可用时走原生闹钟链(与每日提醒完全同机制, 3 秒后弹); 否则插件链 2 秒。返回状态供 UI 提示
-export async function testNotify() {
+export async function testNotify(delaySeconds) {
   const R = RM();
   if (R && R.testNow) {
     try {
-      const r = await R.testNow();
+      const r = await R.testNow({ delay: delaySeconds || 3 });
       if (r && r.exact === false) { // 没精确权限: 直接带用户去开关页
         const N = LN(); if (N) ensureExact(N);
         return 'ok_native_inexact';
