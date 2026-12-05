@@ -16,6 +16,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     public static final String CHANNEL = "liferpg-native";
     public static final int NOTIF_ID = 1719;
+    private static final Object FIRE_LOCK = new Object();
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
@@ -29,13 +30,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         SharedPreferences sp = ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
         boolean once = intent.getStringExtra("once") != null;
-        // 双通道会各响一次: 短窗口去重(每日150s/测试90s), 只弹一条
+        // 双通道会各响一次: 短窗口去重(每日150s/测试90s), 只弹一条。
+        // 必须进程内锁+commit(): apply() 异步落盘, 两个广播前后脚到达会都读到旧 lastFire → 重复弹(用户截图实锤)
         long win = once ? 90000 : 150000;
-        if (now - sp.getLong("lastFire", 0) < win) {
+        boolean fire;
+        synchronized (FIRE_LOCK) {
+            if (now - sp.getLong("lastFire", 0) < win) fire = false;
+            else { sp.edit().putLong("lastFire", now).commit(); fire = true; }
+        }
+        if (!fire) {
             if (!once) ReminderPlugin.armNext(ctx);
             return;
         }
-        sp.edit().putLong("lastFire", now).apply(); // 诊断: 闹钟是否真到了
         if (!once && !sp.getBoolean("on", false)) return;
         String title = sp.getString("title", "Life RPG");
         String body = sp.getString("body", "");
