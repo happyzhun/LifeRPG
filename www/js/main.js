@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.9'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.10'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -421,7 +421,18 @@ function renderSettings() {
           txt += ' · ' + (st.lastFire ? tl('上次触发', 'last fired') + ' ' + f(st.lastFire) : tl('从未触发', 'never fired'));
           if (!st.exact) txt += ' · ' + tl('⚠️ 无精确闹钟权限', '⚠️ exact alarms off');
           txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : tl('⚠️ 守护未运行', '⚠️ guard off'));
-          txt += ' · ' + (st.cal ? tl('日历已挂', 'calendar set') + (st.calNext ? ' · ' + tl('下次', 'next') + ' ' + f(st.calNext) : '') : tl('⚠️日历未挂', '⚠️calendar off'));
+          txt += ' · ' + (st.cal ? tl('日历已挂', 'calendar set') + (st.calNext ? ' · ' + tl('下次', 'next') + ' ' + f(st.calNext) : '')
+            : (st.calPerm === false ? tl('⚠️日历无权限', '⚠️calendar no perm') : tl('⚠️日历未挂', '⚠️calendar off')));
+          if (!st.cal && st.calErr) txt += '(' + st.calErr + ')';
+          if (!st.cal) txt += ' · ' + tl('点这条文字重试日历', 'tap line to retry');
+          ns.onclick = () => {
+            const P = window.Capacitor.Plugins.Reminder; if (!P || !P.requestCalendar) return;
+            toast(tl('正在重试日历通道…', 'Retrying calendar channel…'), 'info');
+            P.requestCalendar().then(g => {
+              if (!g || !g.granted) { toast(tl('日历权限被拒——请到 系统设置→应用与权限→Life RPG→权限 允许"日历"', 'Calendar denied — allow it in system settings'), 'warning', 6000); return; }
+              return syncDailyNotification().then(() => toast(tl('日历通道已重试，看状态行', 'Retried — check the status line'), 'success'));
+            }).catch(() => {}).then(() => renderSettings());
+          };
           ns.textContent = txt; ns.style.display = '';
         }).catch(() => { ns.style.display = 'none'; });
       } else if (N) {
