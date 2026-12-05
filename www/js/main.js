@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.1'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.2'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -439,6 +439,11 @@ function renderSettings() {
     nBtn.textContent = s.notifyTime ? tl('关闭', 'Off') : tl('开启', 'On');
     nInput.disabled = !s.notifyTime;
     nInput.onchange = () => { const st = getState(); if (st.notifyTime) { st.notifyTime = nInput.value || st.notifyTime; saveState(); syncDailyNotification(); } };
+    document.querySelectorAll('.nchip').forEach(b => {
+      const t = b.getAttribute('data-t'), sc = b.getAttribute('data-s');
+      if (t) b.textContent = { '08:00': tl('早8:00', 'AM 8:00'), '12:30': tl('午12:30', 'PM 12:30'), '21:00': tl('晚21:00', 'PM 9:00') }[t] || t;
+      else b.textContent = sc === '60' ? tl('1分钟后响', 'Test +1min') : tl('5分钟后响', 'Test +5min');
+    });
   }
 }
 
@@ -804,6 +809,25 @@ function bindEvents() {
           s.notifyTime = ($('settingNotify').value || '20:30');
           saveState(); renderSettings(); syncDailyNotification();
           toast(tl('每日提醒已开启，到点会轻轻提醒你一句', 'Daily reminder on — one gentle nudge at your chosen time'), 'success');
+        });
+        break;
+      }
+      case 'notify-preset': {
+        const st0 = getState();
+        st0.notifyTime = btn.getAttribute('data-t') || '20:30';
+        saveState(); renderSettings(); syncDailyNotification();
+        toast(tl(`每日提醒已设为每天 ${st0.notifyTime}`, `Daily reminder set for ${st0.notifyTime}`), 'success');
+        break;
+      }
+      case 'notify-soon': {
+        const sec = parseInt(btn.getAttribute('data-s'), 10) || 60;
+        testNotify(sec).then(r => {
+          if (r === 'ok_native' || r === 'ok') toast(tl(`✅ 已预约, ${sec} 秒后看通知栏(退出App也弹)`, `✅ Set — check your notifications in ${sec}s`), 'success', 6000);
+          else if (r === 'ok_native_inexact') toast(tl('⚠️ 已预约但系统不允精确闹钟 — 稍后若没弹, 需去设置允许「闹钟和提醒」', '⚠️ Set, but exact alarms blocked — allow Alarms & Reminders if nothing pops'), 'warning', 7000);
+          else if (r === 'no_exact') toast(tl('已打开「闹钟和提醒」设置页, 允许后再点一次', 'Alarm permission page opened — allow it, then retry'), 'info', 6000);
+          else if (String(r).indexOf('fail:') === 0) toast(String(r), 'warning', 6000);
+          else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications blocked — allow them in settings'), 'warning');
+          else toast(tl('测试失败', 'Test failed'), 'warning');
         });
         break;
       }

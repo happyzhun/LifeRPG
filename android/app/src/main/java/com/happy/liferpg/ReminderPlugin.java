@@ -48,23 +48,35 @@ public class ReminderPlugin extends Plugin {
         sp.edit().putBoolean("on", false).apply();
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         am.cancel(pendingIntent(getContext()));
+        am.cancel(pendingIntentB(getContext()));
         call.resolve();
     }
 
     @PluginMethod
     public void testNow(PluginCall call) {
-        // 原生链自检: 3 秒后走同一条 AlarmManager→Receiver→通知 路(与每日提醒完全同机制)
+        // 原生链自检: N 秒后走与每日提醒完全相同的双通道闹钟路(默认3秒)
+        Integer d = call.getInt("delay");
+        long at = System.currentTimeMillis() + (d == null || d < 1 ? 3 : d) * 1000L;
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         Intent i = new Intent(getContext(), ReminderReceiver.class);
         i.putExtra("once", "1");
         PendingIntent pi = PendingIntent.getBroadcast(getContext(), 9003, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        long at = System.currentTimeMillis() + 3000;
+        Intent i2 = new Intent(getContext(), ReminderReceiver.class);
+        i2.putExtra("once", "1");
+        PendingIntent pi2 = PendingIntent.getBroadcast(getContext(), 9005, i2,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
-            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showIntent(getContext())), pi);
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2);
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2);
+            }
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2);
         }
         JSObject ret = new JSObject();
         ret.put("at", at);
@@ -88,6 +100,13 @@ public class ReminderPlugin extends Plugin {
     static PendingIntent pendingIntent(Context ctx) {
         Intent i = new Intent(ctx, ReminderReceiver.class);
         return PendingIntent.getBroadcast(ctx, ALARM_REQ, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // 第二通道(备用精确闹钟, 不同请求码): 与 setAlarmClock 同时排, 哪条活哪条响, 接收端按窗口去重
+    static PendingIntent pendingIntentB(Context ctx) {
+        Intent i = new Intent(ctx, ReminderReceiver.class);
+        return PendingIntent.getBroadcast(ctx, 9004, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -115,14 +134,16 @@ public class ReminderPlugin extends Plugin {
         long at = nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30));
         try {
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-                // 最高档: setAlarmClock = 系统时钟同款通道。官方文档: "系统绝不会调整其触发时间,
-                // 识别为最关键的闹钟, 必要时退出低功耗模式触发" —— 国产ROM 冻结策略不碰闹钟级
+                // 双通道: setAlarmClock(系统时钟同款最高档, 官方保证不调整触发时间) + 备用精确闹钟
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showIntent(ctx)), pendingIntent(ctx));
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntentB(ctx));
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(ctx));
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntentB(ctx));
             }
         } catch (SecurityException e) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent(ctx));
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntentB(ctx));
         }
     }
 }
