@@ -165,31 +165,37 @@ public class ReminderPlugin extends Plugin {
     private long ensureCalendar() {
         SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         long known = sp.getLong("calId", 0);
-        if (known > 0) return known;
+        if (known > 0 && calendarAlive(known)) return known;
+        // 普通 App 不能自建日历(provider 实锤: Only sync adapters may write to account_name)——
+        // 改用设备上已有的日历: 优先系统自带的"本地"日历(不联网不上传), 否则取第一个可见日历。
+        // 事件关闭提醒时联动删除(removeCalendarEvent), 从不删日历本身。
+        long fallback = 0; String fallbackName = null;
         try (Cursor c = getContext().getContentResolver().query(Calendars.CONTENT_URI,
-                new String[]{Calendars._ID}, Calendars.ACCOUNT_TYPE + "='local'", null, null)) {
-            if (c != null && c.moveToFirst()) {
+                new String[]{Calendars._ID, Calendars.ACCOUNT_TYPE, Calendars.CALENDAR_DISPLAY_NAME},
+                Calendars.VISIBLE + "=1", null, null)) {
+            while (c != null && c.moveToNext()) {
                 long id = c.getLong(0);
-                sp.edit().putLong("calId", id).apply();
-                return id;
+                String type = c.getString(1);
+                String name = c.getString(2);
+                if ("local".equals(type)) {
+                    sp.edit().putLong("calId", id).putString("calName", name == null ? "本地日历" : name).apply();
+                    return id;
+                }
+                if (fallback == 0) { fallback = id; fallbackName = name; }
             }
         }
-        ContentValues cv = new ContentValues();
-        cv.put(Calendars.ACCOUNT_NAME, "liferpg");
-        cv.put(Calendars.ACCOUNT_TYPE, "local");
-        cv.put(Calendars.NAME, "liferpg");
-        cv.put(Calendars.CALENDAR_DISPLAY_NAME, "Life RPG");
-        cv.put(Calendars.VISIBLE, 1);
-        cv.put(Calendars.SYNC_EVENTS, 1);
-        cv.put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER);
-        cv.put(Calendars.OWNER_ACCOUNT, "liferpg");
-        android.net.Uri u = getContext().getContentResolver().insert(
-                Calendars.CONTENT_URI.buildUpon()
-                        .appendQueryParameter(Calendars.ACCOUNT_NAME, "liferpg")
-                        .appendQueryParameter(Calendars.ACCOUNT_TYPE, "local").build(), cv);
-        long id = ContentUris.parseId(u);
-        sp.edit().putLong("calId", id).apply();
-        return id;
+        if (fallback > 0) {
+            sp.edit().putLong("calId", fallback).putString("calName", fallbackName == null ? "" : fallbackName).apply();
+            return fallback;
+        }
+        throw new IllegalStateException("设备上没有可用日历");
+    }
+
+    private boolean calendarAlive(long id) {
+        try (Cursor c = getContext().getContentResolver().query(Calendars.CONTENT_URI,
+                new String[]{Calendars._ID}, Calendars._ID + "=?", new String[]{String.valueOf(id)}, null)) {
+            return c != null && c.moveToFirst();
+        } catch (Exception e) { return false; }
     }
 
     @PluginMethod
@@ -244,6 +250,7 @@ public class ReminderPlugin extends Plugin {
                 && androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.READ_CALENDAR)
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
         r.put("calPerm", calPerm);
+        r.put("calName", sp.getString("calName", ""));
         r.put("calErr", sp.getString("calErr", "")); // 日历通道最近一次失败原因(""=无)
         call.resolve(r);
     }
