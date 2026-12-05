@@ -34,6 +34,10 @@ public class ReminderPlugin extends Plugin {
         sp.edit().putBoolean("on", true).putInt("hour", hour).putInt("minute", minute)
                 .putString("title", title).putString("body", body).apply();
         armNext(getContext());
+        // 常驻守护: 进程被 vivo 冻结后一切广播扣发, 前台服务把进程钉活(静默收纳区通知)
+        try {
+            getContext().startForegroundService(new Intent(getContext(), ReminderService.class));
+        } catch (Exception ignored) { }
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         JSObject ret = new JSObject();
         boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
@@ -49,6 +53,7 @@ public class ReminderPlugin extends Plugin {
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         am.cancel(pendingIntent(getContext()));
         am.cancel(pendingIntentB(getContext()));
+        try { getContext().stopService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
         call.resolve();
     }
 
