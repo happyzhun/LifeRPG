@@ -98,7 +98,14 @@ export async function syncDailyNotification() {
 export async function testNotify() {
   const R = RM();
   if (R && R.testNow) {
-    try { const r = await R.testNow(); return r && r.exact === false ? 'ok_native_inexact' : 'ok_native'; }
+    try {
+      const r = await R.testNow();
+      if (r && r.exact === false) { // 没精确权限: 直接带用户去开关页
+        const N = LN(); if (N) ensureExact(N);
+        return 'ok_native_inexact';
+      }
+      return 'ok_native';
+    }
     catch (e) { console.warn('native test failed, fallback to plugin', e); }
   }
   const N = LN(); if (!N) return 'unsupported';
