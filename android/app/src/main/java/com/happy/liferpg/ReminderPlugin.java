@@ -50,8 +50,12 @@ public class ReminderPlugin extends Plugin {
         sp.edit().putBoolean("on", true).putInt("hour", hour).putInt("minute", minute)
                 .putString("title", title).putString("body", body).apply();
         armNext(getContext());
-        // 常驻守护不再无条件拉起: 日历代发(不可冻结)是主通道, 守护只在日历挂不上时兜底,
-        // 避免在日历正常的设备上永久占一条通知栏(用户实诉)
+        // 日历代发通道已退役(用户否决: 提醒必须直达 App)。清掉历史残留事件:
+        removeCalendarEvent(getContext(), sp);
+        // 守护=保活锚点: 提醒开启期间常驻, 保证到点通知直达 App(点通知即进 App)
+        if (!ReminderService.alive) {
+            try { getContext().startForegroundService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
+        }
         ReminderService.refreshNotification(getContext()); // 当天牵引文案立即上常驻条(仅守护已在运行时)
         AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         JSObject ret = new JSObject();
@@ -141,6 +145,15 @@ public class ReminderPlugin extends Plugin {
             guardFallback(); // 日历挂不上: 守护顶上
             call.reject("calendar: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        i.setData(android.net.Uri.fromParts("package", getContext().getPackageName(), null));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(i); } catch (Exception e) { call.reject("settings: " + e.getMessage()); return; }
+        call.resolve();
     }
 
     private void guardFallback() {

@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.13'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.14'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -408,6 +408,7 @@ function renderSettings() {
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
   { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION;
   { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor ? '' : 'none';
+    const tg = $('notifyGuide'); if (tg) tg.style.display = window.Capacitor ? '' : 'none';
     const ns = $('notifyStatus');
     if (ns && window.Capacitor) {
       const R = window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
@@ -420,19 +421,7 @@ function renderSettings() {
           let txt = tl('每日闹钟已登记', 'Daily alarm armed') + ' · ' + tl('下次', 'next') + ' ' + f(st.next);
           txt += ' · ' + (st.lastFire ? tl('上次触发', 'last fired') + ' ' + f(st.lastFire) : tl('从未触发', 'never fired'));
           if (!st.exact) txt += ' · ' + tl('⚠️ 无精确闹钟权限', '⚠️ exact alarms off');
-          txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : (st.cal ? tl('守护待机', 'guard standby') : tl('⚠️守护未运行', '⚠️guard off')));
-          txt += ' · ' + (st.cal ? tl('日历已挂', 'calendar set') + (st.calName ? '(' + st.calName + ')' : '') + (st.calNext ? ' · ' + tl('下次', 'next') + ' ' + f(st.calNext) : '')
-            : (st.calPerm === false ? tl('⚠️日历无权限', '⚠️calendar no perm') : tl('⚠️日历未挂', '⚠️calendar off')));
-          if (!st.cal && st.calErr) txt += '(' + st.calErr + ')';
-          if (!st.cal) txt += ' · ' + tl('点这条文字重试日历', 'tap line to retry');
-          ns.onclick = () => {
-            const P = window.Capacitor.Plugins.Reminder; if (!P || !P.requestCalendar) return;
-            toast(tl('正在重试日历通道…', 'Retrying calendar channel…'), 'info');
-            P.requestCalendar().then(g => {
-              if (!g || !g.granted) { toast(tl('日历权限被拒——请到 系统设置→应用与权限→Life RPG→权限 允许"日历"', 'Calendar denied — allow it in system settings'), 'warning', 6000); return; }
-              return syncDailyNotification().then(() => toast(tl('日历通道已重试，看状态行', 'Retried — check the status line'), 'success'));
-            }).catch(() => {}).then(() => renderSettings());
-          };
+          txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : tl('⚠️守护未运行(点必达指引)', '⚠️guard off (see guide)'));
           ns.textContent = txt; ns.style.display = '';
         }).catch(() => { ns.style.display = 'none'; });
       } else if (N) {
@@ -802,6 +791,20 @@ function bindEvents() {
           else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications are blocked — allow them in system settings'), 'warning');
           else toast(tl('测试失败', 'Test failed'), 'warning');
         });
+        break;
+      }
+      case 'notify-guide': {
+        $('guideTitle').textContent = tl('必达指引 · 让提醒直达 Life RPG', 'Reliability guide · delivered to Life RPG');
+        $('guideBody').innerHTML = tl(
+          '<b>① 别上划清除我</b><br>在最近任务里把 Life RPG 卡片长按 → 锁定。上划清除 = 手动停止信号，系统会把到点的提醒扣住，直到你下次打开 App 才补发。<br><b>② 允许自启动 + 后台运行</b><br>点「去设置」：允许<b>自启动</b>；i管家 → 电池 → 后台高耗电 → 允许。<br><b>③ 通知栏那条常驻小通知是哨兵</b><br>它保证我到点能亲自提醒你，点开即进 App。它被清掉也会自动复活（依赖②）。<br><b>④ 双保险</b><br>万一到点没弹，15 分钟内看门狗必补发一条。',
+          '<b>① Do not swipe me away</b><br>In Recents, long-press the Life RPG card → Lock it. Swiping it away = a manual stop signal; the system then holds reminders until you reopen the app.<br><b>② Allow autostart + background</b><br>Tap “Open settings”: allow <b>Autostart</b>; also allow background high power usage in the battery manager.<br><b>③ The small ongoing notification is a sentinel</b><br>It keeps me alive so the reminder arrives from the app itself — tap it to jump right in. It revives automatically (needs ②).<br><b>④ Safety net</b><br>If a reminder is ever swallowed, a watchdog re-delivers within 15 minutes.');
+        $('guideModal').classList.add('show');
+        break;
+      }
+      case 'guide-close': $('guideModal').classList.remove('show'); break;
+      case 'guide-settings': {
+        const R = window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
+        if (R && R.openAppSettings) R.openAppSettings().catch(() => toast(tl('打不开设置页', 'Cannot open settings'), 'warning'));
         break;
       }
       case 'notify-toggle': {

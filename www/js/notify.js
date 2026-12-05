@@ -80,16 +80,15 @@ export async function syncDailyNotification() {
   const t = s.notifyTime;
   if (!t) { try { if (R) await R.cancelDaily(); } catch (e) {} return; }
   // 首选原生 AlarmManager 精确闹钟(v1.7.0+, 用户真机实证插件 repeats 定时不响而即时 schedule 正常)
-  if (R) {
-    try {
-      const [hh, mm] = String(t).split(':').map(Number);
-      const H = Number.isFinite(hh) ? hh : 20, M = Number.isFinite(mm) ? mm : 30; // 禁 hh||20: 0点/0分会被误换成默认值(用户设12:00实排12:30 的根因)
-      const res = await R.syncDaily({ hour: H, minute: M, title: 'Life RPG', body: pullMessage(s) });
-      if (res && res.exact === false && N) ensureExact(N); // 无闹钟权限: 已退化为非精确, 同时引导去开启
-      attachCalendarChannel(R, H, M, s); // 日历通道: 系统日历代发, 不受冻结影响(fire-and-forget)
-      return;
-    } catch (e) { console.warn('native reminder failed, fallback to plugin', e); }
-  }
+    if (R) {
+      try {
+        const [hh, mm] = String(t).split(':').map(Number);
+        const H = Number.isFinite(hh) ? hh : 20, M = Number.isFinite(mm) ? mm : 30; // 禁 hh||20: 0点/0分会被误换成默认值(用户设12:00实排12:30 的根因)
+        const res = await R.syncDaily({ hour: H, minute: M, title: 'Life RPG', body: pullMessage(s) });
+        if (res && res.exact === false && N) ensureExact(N); // 无闹钟权限: 已退化为非精确, 同时引导去开启
+        return;
+      } catch (e) { console.warn('native reminder failed, fallback to plugin', e); }
+    }
   if (!N) return;
   try {
     const perm = await N.checkPermissions();
