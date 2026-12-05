@@ -6,6 +6,7 @@ if (ksPropsFile.exists()) {
     ksProps.load(new FileInputStream(ksPropsFile))
 }
 
+if (project.hasProperty('altout')) { buildDir = new File(rootDir, 'altbuild_app') }
 android {
     namespace "com.happy.liferpg"
     compileSdk rootProject.ext.compileSdkVersion
@@ -13,8 +14,8 @@ android {
         applicationId "com.happy.liferpg"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 37
-        versionName "1.8.16"
+        versionCode 38
+        versionName "1.8.17"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

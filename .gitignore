@@ -12,3 +12,5 @@ tools/js/
 keystore.properties
 *.keystore
 *.jks
+
+android/altbuild_app/
