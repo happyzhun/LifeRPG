@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.4'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.5'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -420,6 +420,8 @@ function renderSettings() {
           let txt = tl('每日闹钟已登记', 'Daily alarm armed') + ' · ' + tl('下次', 'next') + ' ' + f(st.next);
           txt += ' · ' + (st.lastFire ? tl('上次触发', 'last fired') + ' ' + f(st.lastFire) : tl('从未触发', 'never fired'));
           if (!st.exact) txt += ' · ' + tl('⚠️ 无精确闹钟权限', '⚠️ exact alarms off');
+          txt += ' · ' + (st.guard ? tl('守护运行中', 'guard on') : tl('⚠️ 守护未运行', '⚠️ guard off'));
+          txt += ' · ' + (st.cal ? tl('日历提醒已挂', 'calendar set') : tl('日历提醒未挂', 'calendar off'));
           ns.textContent = txt; ns.style.display = '';
         }).catch(() => { ns.style.display = 'none'; });
       } else if (N) {

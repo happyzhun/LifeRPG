@@ -18,10 +18,12 @@ public class ReminderService extends Service {
 
     public static final String GUARD_CHANNEL = "liferpg-guard";
     public static final int GUARD_NOTIF = 1718;
+    public static volatile boolean alive = false; // 供 status() 显示守护是否在跑
 
     @Override
     public void onCreate() {
         super.onCreate();
+        alive = true;
         NotificationManagerCompat.from(this).createNotificationChannel(
                 new NotificationChannelCompat.Builder(GUARD_CHANNEL, NotificationManagerCompat.IMPORTANCE_MIN)
                         .setName("提醒守护").build());
@@ -40,6 +42,7 @@ public class ReminderService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        alive = false;
         // vivo 常见行为: 划掉后仍会重启服务; 这里尽力自救一次
         try { startService(new Intent(this, ReminderService.class)); } catch (Exception ignored) { }
     }

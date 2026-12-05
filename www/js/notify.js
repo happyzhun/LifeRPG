@@ -59,6 +59,20 @@ async function ensureExact(N) {
 
 const RM = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
 
+// 系统日历通道: 写一个每日重复日程, 由系统日历(不会被冻结)到点弹提醒。
+// 权限弹窗每次 App 会话最多问一次, 被拒后不再骚扰。
+async function attachCalendarChannel(R, hh, mm, s) {
+  if (!R || !R.syncCalendar) return;
+  try {
+    let r = await R.syncCalendar({ hour: hh, minute: mm, title: 'Life RPG · 每日提醒', body: pullMessage(s) });
+    if (r && r.needPerm && R.requestCalendar && !sessionStorage.getItem('calPermAsked')) {
+      sessionStorage.setItem('calPermAsked', '1');
+      const g = await R.requestCalendar();
+      if (g && g.granted) r = await R.syncCalendar({ hour: hh, minute: mm, title: 'Life RPG · 每日提醒', body: pullMessage(s) });
+    }
+  } catch (e) { console.warn('calendar channel failed', e); }
+}
+
 export async function syncDailyNotification() {
   const N = LN(); const R = RM();
   try { if (N) await N.cancel({ notifications: [{ id: NOTIFY_ID }] }); } catch (e) {}
@@ -71,6 +85,7 @@ export async function syncDailyNotification() {
       const [hh, mm] = String(t).split(':').map(Number);
       const res = await R.syncDaily({ hour: hh || 20, minute: mm || 30, title: 'Life RPG', body: pullMessage(s) });
       if (res && res.exact === false && N) ensureExact(N); // 无闹钟权限: 已退化为非精确, 同时引导去开启
+      attachCalendarChannel(R, hh || 20, mm || 30, s); // 日历通道: 系统日历代发, 不受冻结影响(fire-and-forget)
       return;
     } catch (e) { console.warn('native reminder failed, fallback to plugin', e); }
   }
