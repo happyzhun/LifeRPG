@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.2'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.3'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -814,13 +814,13 @@ function bindEvents() {
       }
       case 'notify-preset': {
         const st0 = getState();
-        st0.notifyTime = btn.getAttribute('data-t') || '20:30';
+        st0.notifyTime = el.dataset.t || '20:30';
         saveState(); renderSettings(); syncDailyNotification();
         toast(tl(`每日提醒已设为每天 ${st0.notifyTime}`, `Daily reminder set for ${st0.notifyTime}`), 'success');
         break;
       }
       case 'notify-soon': {
-        const sec = parseInt(btn.getAttribute('data-s'), 10) || 60;
+        const sec = parseInt(el.dataset.s, 10) || 60;
         testNotify(sec).then(r => {
           if (r === 'ok_native' || r === 'ok') toast(tl(`✅ 已预约, ${sec} 秒后看通知栏(退出App也弹)`, `✅ Set — check your notifications in ${sec}s`), 'success', 6000);
           else if (r === 'ok_native_inexact') toast(tl('⚠️ 已预约但系统不允精确闹钟 — 稍后若没弹, 需去设置允许「闹钟和提醒」', '⚠️ Set, but exact alarms blocked — allow Alarms & Reminders if nothing pops'), 'warning', 7000);
