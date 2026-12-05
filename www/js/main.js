@@ -8,8 +8,8 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.14'; // 与 android build.gradle versionName 同步
-import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
+const APP_VERSION = '1.8.15'; // 与 android build.gradle versionName 同步
+import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -407,8 +407,10 @@ function renderSettings() {
   document.querySelectorAll('#avatarSelector .avatar-face-sm').forEach(el => fitKamo(el, 40));
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
   { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION;
-  { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor ? '' : 'none';
-    const tg = $('notifyGuide'); if (tg) tg.style.display = window.Capacitor ? '' : 'none';
+  { const ni = $('settingNotify'); const nRow = ni && ni.closest('.setting-row');
+    if (nRow) nRow.style.display = NOTIFY_FEATURE_ON ? '' : 'none'; }
+  { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor && NOTIFY_FEATURE_ON ? '' : 'none';
+    const tg = $('notifyGuide'); if (tg) tg.style.display = window.Capacitor && NOTIFY_FEATURE_ON ? '' : 'none';
     const ns = $('notifyStatus');
     if (ns && window.Capacitor) {
       const R = window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
