@@ -89,6 +89,14 @@ public class ReminderPlugin extends Plugin {
         String body = call.getString("body", "");
         if (hour == null || minute == null) { call.reject("hour/minute required"); return; }
         try {
+            // 幂等: 参数没变且事件仍存活就不动 provider——
+            // 每次打开 App 都删重建提醒行, vivo 日历会把"刚设置"的提醒当场补发一条
+            String key = hour + ":" + minute + "|" + title;
+            long oldId = sp.getLong("calEvent", 0);
+            if (oldId > 0 && key.equals(sp.getString("calKey", "")) && calendarEventAlive(oldId)) {
+                JSObject keep = new JSObject(); keep.put("eventId", oldId); call.resolve(keep); return;
+            }
+            removeCalendarEvent(getContext(), sp); // 有变化: 全量重建(更新重复事件的 DTSTART 是 provider 易出事故的操作)
             long calId = ensureCalendar();
             long start = nextTriggerMillis(hour, minute);
             ContentValues ev = new ContentValues();
@@ -100,16 +108,9 @@ public class ReminderPlugin extends Plugin {
             ev.put(Events.HAS_ALARM, 1);
             ev.put(Events.DTSTART, start);
             ev.put(Events.DTEND, start + 60000);
-            long id = sp.getLong("calEvent", 0);
-            android.net.Uri uri;
-            if (id > 0) {
-                getContext().getContentResolver().update(ContentUris.withAppendedId(Events.CONTENT_URI, id), ev, null, null);
-                uri = ContentUris.withAppendedId(Events.CONTENT_URI, id);
-            } else {
-                uri = getContext().getContentResolver().insert(Events.CONTENT_URI, ev);
-            }
-            id = ContentUris.parseId(uri);
-            sp.edit().putLong("calEvent", id).apply();
+            android.net.Uri uri = getContext().getContentResolver().insert(Events.CONTENT_URI, ev);
+            long id = ContentUris.parseId(uri);
+            sp.edit().putLong("calEvent", id).putString("calKey", key).apply();
             // 提醒行: 准点、弹窗式(日历自己的提醒通道)
             getContext().getContentResolver().delete(Reminders.CONTENT_URI,
                     Reminders.EVENT_ID + "=?", new String[]{String.valueOf(id)});
@@ -230,7 +231,10 @@ public class ReminderPlugin extends Plugin {
         r.put("exact", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
         r.put("lastFire", sp.getLong("lastFire", 0)); // 闹钟最近一次真正触发时刻(0=从未)
         r.put("guard", ReminderService.alive);
-        r.put("cal", sp.getLong("calEvent", 0) > 0);
+        long calId = sp.getLong("calEvent", 0);
+        boolean cal = calId > 0 && calendarEventAlive(calId);
+        r.put("cal", cal);
+        r.put("calNext", cal ? nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30)) : 0);
         call.resolve(r);
     }
 
@@ -245,6 +249,14 @@ public class ReminderPlugin extends Plugin {
         Intent i = new Intent(ctx, ReminderReceiver.class);
         return PendingIntent.getBroadcast(ctx, 9004, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private boolean calendarEventAlive(long id) {
+        try (Cursor c = getContext().getContentResolver().query(
+                ContentUris.withAppendedId(Events.CONTENT_URI, id), new String[]{Events._ID},
+                Events.DELETED + "=0", null, null)) {
+            return c != null && c.moveToFirst();
+        } catch (Exception e) { return false; }
     }
 
     static long nextTriggerMillis(int h, int m) {
