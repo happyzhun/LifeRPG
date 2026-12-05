@@ -1,6 +1,7 @@
 package com.happy.liferpg;
 
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -27,7 +28,7 @@ public class ReminderService extends Service {
         NotificationManagerCompat.from(this).createNotificationChannel(
                 new NotificationChannelCompat.Builder(GUARD_CHANNEL, NotificationManagerCompat.IMPORTANCE_MIN)
                         .setName("提醒守护").build());
-        ServiceCompat.startForeground(this, GUARD_NOTIF, buildNotification(),
+        ServiceCompat.startForeground(this, GUARD_NOTIF, buildNotification(this),
                 Build.VERSION.SDK_INT >= 34 ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
         ReminderPlugin.armNext(this); // 服务被系统重启后也重排闹钟(幂等)
     }
@@ -36,7 +37,7 @@ public class ReminderService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         // 每次被拉起都重排闹钟(幂等), 并刷新常驻通知文案(改时间后立即生效)
         ReminderPlugin.armNext(this);
-        ServiceCompat.startForeground(this, GUARD_NOTIF, buildNotification(),
+        ServiceCompat.startForeground(this, GUARD_NOTIF, buildNotification(this),
                 Build.VERSION.SDK_INT >= 34 ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
         return START_STICKY;
     }
@@ -52,21 +53,30 @@ public class ReminderService extends Service {
     @Override
     public IBinder onBind(Intent intent) { return null; }
 
-    private android.app.Notification buildNotification() {
-        SharedPreferences sp = getSharedPreferences(ReminderPlugin.PREFS, MODE_PRIVATE);
-        String hh = String.format("%02d", sp.getInt("hour", 20));
-        String mm = String.format("%02d", sp.getInt("minute", 30));
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+    private static android.app.Notification buildNotification(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE);
+        // 常驻条=陪伴感: 正文直接用当天牵引文案(随进度每天换), 不显示时间(到点由日历提醒)
+        String body = sp.getString("body", "");
+        Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         android.app.PendingIntent pi = launch == null ? null : android.app.PendingIntent.getActivity(
-                this, 9002, launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, GUARD_CHANNEL)
+                ctx, 9002, launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, GUARD_CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle("Life RPG · 提醒在岗")
-                .setContentText("每天 " + hh + ":" + mm + "，提醒你回来打卡")
+                .setContentTitle("Life RPG · 我都在")
+                .setContentText(body.isEmpty() ? "陪你把日子过好一点" : body)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setSilent(true)
                 .setOngoing(true);
         if (pi != null) b.setContentIntent(pi);
         return b.build();
+    }
+
+    // 牵引文案更新后立即刷新常驻条(App 每次打开都会 syncDaily)
+    static void refreshNotification(Context ctx) {
+        if (!alive) return;
+        try {
+            ((android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE))
+                    .notify(GUARD_NOTIF, buildNotification(ctx));
+        } catch (Exception ignored) { }
     }
 }
