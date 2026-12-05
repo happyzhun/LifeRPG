@@ -127,7 +127,7 @@ export function petTags(s, gen) {
   if (petStage(s).key === 'egg') return [];
   const lvl = petUnlockLevel(s);
   const moves = (1 + (lvl >= 2) + (lvl >= 4)) + (2 + (lvl >= 1) + (lvl >= 3) + (lvl >= 5)) + 3; // 专属动作+表情+3个时段动作
-  const tags = [petPersonality(gen.body.key).cn, tl(`已解锁 ${moves} 种 · 越养越多`, `${moves} moves unlocked · more to come`)];
+  const tags = [petPersonality(gen.body.key).cn, tl(`已解锁 ${moves} 种互动 · 越养越多`, `${moves} moves unlocked · more to come`)];
   const tr = petTraits(s); // 签名特性提示, 让用户知道宠物为什么变了样
   if (tr.length) tags.push(TRAIT_CN[tr[0]]);
   return tags;
