@@ -34,8 +34,10 @@ public class ReminderService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // 每次被拉起都重排闹钟(幂等), START_STICKY 让系统杀掉后自动重建
+        // 每次被拉起都重排闹钟(幂等), 并刷新常驻通知文案(改时间后立即生效)
         ReminderPlugin.armNext(this);
+        ServiceCompat.startForeground(this, GUARD_NOTIF, buildNotification(),
+                Build.VERSION.SDK_INT >= 34 ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
         return START_STICKY;
     }
 
@@ -59,8 +61,8 @@ public class ReminderService extends Service {
                 this, 9002, launch, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, GUARD_CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                .setContentTitle("Life RPG")
-                .setContentText("每日提醒守护中 · 每天 " + hh + ":" + mm)
+                .setContentTitle("Life RPG · 提醒在岗")
+                .setContentText("每天 " + hh + ":" + mm + "，提醒你回来打卡")
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setSilent(true)
                 .setOngoing(true);
