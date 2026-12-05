@@ -2,6 +2,7 @@ import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
 import { attrValue, ATTRIBUTES } from './data.js';
+import { PET_SPR } from './pet-sprites.js';
 
 export const PALETTES = [
   { cn: tl('薄荷', 'Mint'), body: '#7fb069', dark: '#5d8a4b', light: '#a8d08d' },
@@ -1050,6 +1051,32 @@ function playHatchSound() {
   } catch (e) { /* 音频不可用静默 */ }
 }
 
+// 豆包精灵渲染分支(v1.8.0): 有图用图, 无图/加载失败回退程序化
+const _sprCache = {};
+function sprImg(key) {
+  if (!(key in _sprCache)) {
+    const url = PET_SPR[key];
+    const im = url ? new Image() : null;
+    if (im) im.src = url;
+    _sprCache[key] = im;
+  }
+  const im = _sprCache[key];
+  return im && im.complete && im.naturalWidth > 0 ? im : null;
+}
+function drawSpr(ctx, key, cx, bottomRow, w, ox, dy) {
+  const im = sprImg(key);
+  if (!im) return false;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
+  return true;
+}
+function overlayCrack(px, crack) { // 蛋壳精灵上的裂缝(程序化保留成长叙事)
+  if (!crack) return;
+  const col = '#5b4436';
+  const seg = [[12, 9], [11, 10], [12, 11], [13, 12]];
+  for (const [x, y] of seg.slice(0, crack >= 2 ? 4 : 2)) px.p(x, y, col);
+  if (crack >= 2) { px.p(10, 12, col); px.p(14, 10, col); }
+}
 export function renderPet(canvas, poseOverride) {
   const s = getState();
   const gen = petGenome();
@@ -1077,7 +1104,8 @@ export function renderPet(canvas, poseOverride) {
       const ep = (nowP + s.petSeed) % 5200;
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
-    drawEgg(px, gen.pal, ox, eggShell(s, stage));
+    if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, eggShell(s, stage));
+    else overlayCrack(px, eggShell(s, stage).crack);
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };
@@ -1116,7 +1144,10 @@ export function renderPet(canvas, poseOverride) {
   const ry = (baby ? sz[3] : sz[1]) - (pose === 'sleep' ? 1 : 0);
   const baseCy = (baby ? 20 : 21) - ry; // 脚永远锚在底行(成年21/幼年20), 体型变化不穿地
   const cy = baseCy + o.dy;
-  drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
+  const sprKey = (baby ? gen.body.key + '_baby' : gen.body.key + '_adult');
+  if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, baby ? 20 : 22, o.ox, o.dy)) {
+    drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
+  }
   const tops = topAttrs(s);
   const trs = petTraits(s); // 签名特性(主属性≥14): 有特性的属性不再叠小配件, 避免糊脸
   const bodyTr = ['STR', 'INT', 'WIL'];
