@@ -21,7 +21,9 @@ public class ReminderReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             ReminderPlugin.armNext(ctx);
-            try { ctx.startForegroundService(new Intent(ctx, ReminderService.class)); } catch (Exception ignored) { }
+            if (ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE).getLong("calEvent", 0) == 0) {
+                try { ctx.startForegroundService(new Intent(ctx, ReminderService.class)); } catch (Exception ignored) { } // 日历代发在位时不占通知栏
+            }
             return;
         }
         SharedPreferences sp = ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE);
