@@ -158,7 +158,7 @@
       <div class="setting-row">
         <span class="setting-label">每日提醒</span>
         <div class="setting-notify-status" id="notifyStatus" style="display:none;font-size:11px;color:#8a9284;margin-top:2px;"></div>
-        <span style="display:flex;gap:8px;align-items:center;"><input class="setting-input" id="settingNotify" type="time" value="20:30" style="width:130px;"><button class="btn-ghost" id="notifyBtn" data-action="notify-toggle">开启</button><button class="btn-ghost" id="notifyTest" data-action="notify-test" style="display:none;">测试</button></span>
+        <span style="display:flex;gap:8px;align-items:center;"><input class="setting-input" id="settingNotify" type="time" value="20:30" style="width:130px;"><button class="btn-ghost" id="notifyBtn" data-action="notify-toggle">开启</button><button class="btn-ghost" id="notifyTest" data-action="notify-test" style="display:none;">测试</button><button class="btn-ghost" id="notifyGuide" data-action="notify-guide" style="display:none;">必达指引</button></span>
       </div>
       <div class="setting-row">
         <span class="setting-label">目标等级</span>
@@ -184,6 +184,18 @@
     <div class="confirm-actions">
       <button class="btn-ghost" data-action="confirm-no">取消</button>
       <button class="btn-save" id="confirmOk" data-action="confirm-yes"></button>
+    </div>
+  </div>
+</div>
+
+<!-- 必达指引(通知直达 App 的系统配合项) -->
+<div class="modal-overlay" id="guideModal">
+  <div class="modal">
+    <div class="modal-title" id="guideTitle"></div>
+    <div class="confirm-body" id="guideBody" style="font-size:13px;line-height:1.75;"></div>
+    <div class="confirm-actions">
+      <button class="btn-ghost" data-action="guide-close">知道了</button>
+      <button class="btn-save" data-action="guide-settings">去设置</button>
     </div>
   </div>
 </div>
