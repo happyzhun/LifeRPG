@@ -24,12 +24,17 @@ public class ReminderReceiver extends BroadcastReceiver {
             return;
         }
         SharedPreferences sp = ctx.getSharedPreferences(ReminderPlugin.PREFS, Context.MODE_PRIVATE);
-        if (!sp.getBoolean("on", false)) return;
-        show(ctx, sp.getString("title", "Life RPG"), sp.getString("body", ""));
-        ReminderPlugin.armNext(ctx); // 自续明天
+        sp.edit().putLong("lastFire", System.currentTimeMillis()).apply(); // 诊断: 闹钟是否真到了
+        boolean once = intent.getStringExtra("once") != null;
+        if (!once && !sp.getBoolean("on", false)) return;
+        String title = sp.getString("title", "Life RPG");
+        String body = sp.getString("body", "");
+        if (once && body.isEmpty()) body = "原生闹钟链路OK — 每日提醒问题不在这条链";
+        show(ctx, title, body, once ? 1721 : NOTIF_ID);
+        if (!once) ReminderPlugin.armNext(ctx); // 自续明天
     }
 
-    static void show(Context ctx, String title, String body) {
+    static void show(Context ctx, String title, String body, int id) {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannelCompat.Builder cb = new NotificationChannelCompat.Builder(
                     CHANNEL, NotificationManagerCompat.IMPORTANCE_HIGH)
@@ -47,6 +52,6 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH);
         if (pi != null) b.setContentIntent(pi);
-        try { NotificationManagerCompat.from(ctx).notify(NOTIF_ID, b.build()); } catch (Exception ignored) { }
+        try { NotificationManagerCompat.from(ctx).notify(id, b.build()); } catch (Exception ignored) { }
     }
 }

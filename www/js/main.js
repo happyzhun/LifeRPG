@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.7.0'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.7.1'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -410,8 +410,19 @@ function renderSettings() {
   { const tb = $('notifyTest'); if (tb) tb.style.display = window.Capacitor ? '' : 'none';
     const ns = $('notifyStatus');
     if (ns && window.Capacitor) {
+      const R = window.Capacitor.Plugins && window.Capacitor.Plugins.Reminder;
       const N = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-      if (N) {
+      if (R && R.status) {
+        // 原生闹钟诊断行: 注册状态 + 下次触发 + 上次真正触发(从未=闹钟没到或被 ROM 取消)
+        R.status().then(st => {
+          if (!st || !st.on) { ns.textContent = tl('每日闹钟: 未登记', 'Daily alarm: not armed'); ns.style.display = ''; return; }
+          const f = ts => { const d = new Date(ts); return `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+          let txt = tl('每日闹钟已登记', 'Daily alarm armed') + ' · ' + tl('下次', 'next') + ' ' + f(st.next);
+          txt += ' · ' + (st.lastFire ? tl('上次触发', 'last fired') + ' ' + f(st.lastFire) : tl('从未触发', 'never fired'));
+          if (!st.exact) txt += ' · ' + tl('⚠️ 无精确闹钟权限', '⚠️ exact alarms off');
+          ns.textContent = txt; ns.style.display = '';
+        }).catch(() => { ns.style.display = 'none'; });
+      } else if (N) {
         const perm = N.checkPermissions().then(p => !!(p && p.display === 'granted')).catch(() => null);
         const exact = N.checkExactNotificationSetting ? N.checkExactNotificationSetting().then(r => !!(r && r.value)).catch(() => null) : Promise.resolve(null);
         Promise.all([perm, exact]).then(([g, ex]) => {
@@ -772,6 +783,8 @@ function bindEvents() {
       case 'notify-test': {
         testNotify().then(r => {
           if (r === 'ok') toast(tl('✅ 已预约, 2 秒后看通知栏', '✅ Scheduled — check your notification bar in 2s'), 'success');
+          else if (r === 'ok_native') toast(tl('✅ 原生闹钟已预约, 3 秒后看通知栏', '✅ Native alarm set — check your notification bar in 3s'), 'success');
+          else if (r === 'ok_native_inexact') toast(tl('⚠️ 已预约但系统不允精确闹钟 — 3 秒后若没弹, 需去设置允许「闹钟和提醒」', '⚠️ Set, but exact alarms are blocked — if nothing pops in 3s, allow Alarms & Reminders'), 'warning', 7000);
           else if (r === 'no_exact') toast(tl('已打开「闹钟和提醒」设置页, 允许后再点一次测试', 'Alarm permission page opened — allow it, then test again'), 'info', 6000);
           else if (String(r).indexOf('fail:') === 0) toast(String(r), 'warning', 6000);
           else if (r === 'no_perm') toast(tl('⚠️ 通知权限未开启：请到 系统设置 → 应用 → 通知 中允许', '⚠️ Notifications are blocked — allow them in system settings'), 'warning');
