@@ -51,6 +51,40 @@ public class ReminderPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod
+    public void testNow(PluginCall call) {
+        // 原生链自检: 3 秒后走同一条 AlarmManager→Receiver→通知 路(与每日提醒完全同机制)
+        AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        Intent i = new Intent(getContext(), ReminderReceiver.class);
+        i.putExtra("once", "1");
+        PendingIntent pi = PendingIntent.getBroadcast(getContext(), 9003, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        long at = System.currentTimeMillis() + 3000;
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } catch (SecurityException e) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        }
+        JSObject ret = new JSObject();
+        ret.put("at", at);
+        ret.put("exact", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        boolean on = sp.getBoolean("on", false);
+        JSObject r = new JSObject();
+        r.put("on", on);
+        r.put("next", on ? nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30)) : 0);
+        r.put("exact", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
+        r.put("lastFire", sp.getLong("lastFire", 0)); // 闹钟最近一次真正触发时刻(0=从未)
+        call.resolve(r);
+    }
+
     static PendingIntent pendingIntent(Context ctx) {
         Intent i = new Intent(ctx, ReminderReceiver.class);
         return PendingIntent.getBroadcast(ctx, ALARM_REQ, i,

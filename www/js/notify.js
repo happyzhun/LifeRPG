@@ -94,8 +94,13 @@ export async function syncDailyNotification() {
   } catch (e) { console.warn('notify schedule failed', e); }
 }
 
-// 自检: 5 秒后发一条测试通知。返回状态供 UI 提示
+// 自检: 原生可用时走原生闹钟链(与每日提醒完全同机制, 3 秒后弹); 否则插件链 2 秒。返回状态供 UI 提示
 export async function testNotify() {
+  const R = RM();
+  if (R && R.testNow) {
+    try { const r = await R.testNow(); return r && r.exact === false ? 'ok_native_inexact' : 'ok_native'; }
+    catch (e) { console.warn('native test failed, fallback to plugin', e); }
+  }
   const N = LN(); if (!N) return 'unsupported';
   const ok = await ensurePermission();
   if (!ok) return 'no_perm';
