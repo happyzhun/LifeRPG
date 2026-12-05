@@ -83,9 +83,10 @@ export async function syncDailyNotification() {
   if (R) {
     try {
       const [hh, mm] = String(t).split(':').map(Number);
-      const res = await R.syncDaily({ hour: hh || 20, minute: mm || 30, title: 'Life RPG', body: pullMessage(s) });
+      const H = Number.isFinite(hh) ? hh : 20, M = Number.isFinite(mm) ? mm : 30; // 禁 hh||20: 0点/0分会被误换成默认值(用户设12:00实排12:30 的根因)
+      const res = await R.syncDaily({ hour: H, minute: M, title: 'Life RPG', body: pullMessage(s) });
       if (res && res.exact === false && N) ensureExact(N); // 无闹钟权限: 已退化为非精确, 同时引导去开启
-      attachCalendarChannel(R, hh || 20, mm || 30, s); // 日历通道: 系统日历代发, 不受冻结影响(fire-and-forget)
+      attachCalendarChannel(R, H, M, s); // 日历通道: 系统日历代发, 不受冻结影响(fire-and-forget)
       return;
     } catch (e) { console.warn('native reminder failed, fallback to plugin', e); }
   }
@@ -97,7 +98,7 @@ export async function syncDailyNotification() {
     if (!(await ensureExact(N))) return;
     const [hh, mm] = String(t).split(':').map(Number);
     const next = new Date();
-    next.setHours(hh || 20, mm || 30, 0, 0);
+    next.setHours(Number.isFinite(hh) ? hh : 20, Number.isFinite(mm) ? mm : 30, 0, 0);
     if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
     await N.schedule({
       notifications: [{

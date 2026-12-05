@@ -8,7 +8,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.7'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.8'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -439,8 +439,7 @@ function renderSettings() {
   if (nBtn && nInput) {
     nInput.value = s.notifyTime || '20:30';
     nBtn.textContent = s.notifyTime ? tl('关闭', 'Off') : tl('开启', 'On');
-    nInput.disabled = !s.notifyTime;
-    nInput.onchange = () => { const st = getState(); if (st.notifyTime) { st.notifyTime = nInput.value || st.notifyTime; saveState(); syncDailyNotification(); } };
+    nInput.onchange = () => { const st = getState(); if (st.notifyTime) { st.notifyTime = nInput.value || st.notifyTime; saveState(); syncDailyNotification().then(() => { toast(tl('提醒时间已更新', 'Reminder time updated'), 'success'); renderSettings(); }); } };
   }
 }
 
