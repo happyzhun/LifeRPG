@@ -1,23 +1,39 @@
 package com.happy.liferpg;
 
+import android.Manifest;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.os.Build;
+import android.provider.CalendarContract;
+import android.provider.CalendarContract.Calendars;
+import android.provider.CalendarContract.Events;
+import android.provider.CalendarContract.ExtendedProperties;
+import android.provider.CalendarContract.Reminders;
+import android.content.UriPermission;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.Calendar;
+import java.util.TimeZone;
 
 // 每日提醒: 原生 AlarmManager 精确闹钟, 到点由 ReminderReceiver 弹系统通知并续第二天
 // (插件的 repeats 定时在部分安卓上静默失效, 这里彻底自持)
-@CapacitorPlugin(name = "Reminder")
+@CapacitorPlugin(name = "Reminder", permissions = {
+        @Permission(alias = "calendar", strings = {
+                Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR })
+})
 public class ReminderPlugin extends Plugin {
 
     public static final String PREFS = "liferpg_reminder";
@@ -54,7 +70,120 @@ public class ReminderPlugin extends Plugin {
         am.cancel(pendingIntent(getContext()));
         am.cancel(pendingIntentB(getContext()));
         try { getContext().stopService(new Intent(getContext(), ReminderService.class)); } catch (Exception ignored) { }
+        removeCalendarEvent(getContext(), sp);
         call.resolve();
+    }
+
+    // ===== 系统日历通道: 由 vivo 日历(系统App, 永不被冻结)到点发提醒, 绕开"收件人被冻结"死局 =====
+    @PluginMethod
+    public void syncCalendar(PluginCall call) {
+        SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.WRITE_CALENDAR)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            JSObject r = new JSObject(); r.put("needPerm", true); call.resolve(r); return;
+        }
+        Integer hour = call.getInt("hour");
+        Integer minute = call.getInt("minute");
+        String title = call.getString("title", "Life RPG · 每日提醒");
+        String body = call.getString("body", "");
+        if (hour == null || minute == null) { call.reject("hour/minute required"); return; }
+        try {
+            long calId = ensureCalendar();
+            long start = nextTriggerMillis(hour, minute);
+            ContentValues ev = new ContentValues();
+            ev.put(Events.TITLE, title);
+            ev.put(Events.DESCRIPTION, body);
+            ev.put(Events.CALENDAR_ID, calId);
+            ev.put(Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
+            ev.put(Events.RRULE, "FREQ=DAILY");
+            ev.put(Events.HAS_ALARM, 1);
+            ev.put(Events.DTSTART, start);
+            ev.put(Events.DTEND, start + 60000);
+            long id = sp.getLong("calEvent", 0);
+            android.net.Uri uri;
+            if (id > 0) {
+                getContext().getContentResolver().update(ContentUris.withAppendedId(Events.CONTENT_URI, id), ev, null, null);
+                uri = ContentUris.withAppendedId(Events.CONTENT_URI, id);
+            } else {
+                uri = getContext().getContentResolver().insert(Events.CONTENT_URI, ev);
+            }
+            id = ContentUris.parseId(uri);
+            sp.edit().putLong("calEvent", id).apply();
+            // 提醒行: 准点、弹窗式(日历自己的提醒通道)
+            getContext().getContentResolver().delete(Reminders.CONTENT_URI,
+                    Reminders.EVENT_ID + "=?", new String[]{String.valueOf(id)});
+            ContentValues r = new ContentValues();
+            r.put(Reminders.EVENT_ID, id);
+            r.put(Reminders.MINUTES, 0);
+            r.put(Reminders.METHOD, Reminders.METHOD_ALERT);
+            getContext().getContentResolver().insert(Reminders.CONTENT_URI, r);
+            // 国产 ROM(小米等)闹钟级提醒扩展属性, 其他 ROM 上失败无害
+            ContentValues x = new ContentValues();
+            x.put(ExtendedProperties.EVENT_ID, id);
+            x.put(ExtendedProperties.NAME, "agenda_info");
+            x.put(ExtendedProperties.VALUE, "{\"need_alarm\":true}");
+            try {
+                android.net.Uri xUri = ExtendedProperties.CONTENT_URI.buildUpon()
+                        .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+                        .appendQueryParameter(Calendars.ACCOUNT_NAME, "liferpg")
+                        .appendQueryParameter(Calendars.ACCOUNT_TYPE, "local").build();
+                getContext().getContentResolver().insert(xUri, x);
+            } catch (Exception ignored) { }
+            JSObject out = new JSObject(); out.put("eventId", id); call.resolve(out);
+        } catch (Exception e) {
+            call.reject("calendar: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void requestCalendar(PluginCall call) {
+        requestPermissionForAlias("calendar", call, "calendarPermissionCallback");
+    }
+
+    @PermissionCallback
+    private void calendarPermissionCallback(PluginCall call) {
+        boolean granted = androidx.core.content.ContextCompat.checkSelfPermission(getContext(),
+                Manifest.permission.WRITE_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        JSObject r = new JSObject(); r.put("granted", granted); call.resolve(r);
+    }
+
+    static void removeCalendarEvent(Context ctx, SharedPreferences sp) {
+        long id = sp.getLong("calEvent", 0);
+        if (id <= 0) return;
+        try {
+            ctx.getContentResolver().delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null);
+        } catch (Exception ignored) { }
+        sp.edit().putLong("calEvent", 0).apply();
+    }
+
+    private long ensureCalendar() {
+        SharedPreferences sp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long known = sp.getLong("calId", 0);
+        if (known > 0) return known;
+        try (Cursor c = getContext().getContentResolver().query(Calendars.CONTENT_URI,
+                new String[]{Calendars._ID}, Calendars.ACCOUNT_TYPE + "='local'", null, null)) {
+            if (c != null && c.moveToFirst()) {
+                long id = c.getLong(0);
+                sp.edit().putLong("calId", id).apply();
+                return id;
+            }
+        }
+        ContentValues cv = new ContentValues();
+        cv.put(Calendars.ACCOUNT_NAME, "liferpg");
+        cv.put(Calendars.ACCOUNT_TYPE, "local");
+        cv.put(Calendars.NAME, "liferpg");
+        cv.put(Calendars.CALENDAR_DISPLAY_NAME, "Life RPG");
+        cv.put(Calendars.VISIBLE, 1);
+        cv.put(Calendars.SYNC_EVENTS, 1);
+        cv.put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER);
+        cv.put(Calendars.OWNER_ACCOUNT, "liferpg");
+        android.net.Uri u = getContext().getContentResolver().insert(
+                Calendars.CONTENT_URI.buildUpon()
+                        .appendQueryParameter(Calendars.ACCOUNT_NAME, "liferpg")
+                        .appendQueryParameter(Calendars.ACCOUNT_TYPE, "local").build(), cv);
+        long id = ContentUris.parseId(u);
+        sp.edit().putLong("calId", id).apply();
+        return id;
     }
 
     @PluginMethod
@@ -99,6 +228,8 @@ public class ReminderPlugin extends Plugin {
         r.put("next", on ? nextTriggerMillis(sp.getInt("hour", 20), sp.getInt("minute", 30)) : 0);
         r.put("exact", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
         r.put("lastFire", sp.getLong("lastFire", 0)); // 闹钟最近一次真正触发时刻(0=从未)
+        r.put("guard", ReminderService.alive);
+        r.put("cal", sp.getLong("calEvent", 0) > 0);
         call.resolve(r);
     }
 
