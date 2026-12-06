@@ -909,18 +909,20 @@ let petKamoEl = null, petLastKamo = '', kamoSlotIdx = -1, kamoBubbleOn = false;
 const KAMO_SLOTS = [{ y: -4, c: 1 }, { y: 0 }, { y: 0, r: 1 }, { y: 22 }, { y: 22, r: 1 }];
 function placeKamo(pose, bodyKey) {
   const el = petKamoEl, w = el.offsetWidth || 60;
+  const k = ((el.parentElement && el.parentElement.clientWidth) || 192) / 192; // 舞台缩放比例(v1.8.18)
+  const band = 144 * k, band2 = w > 50 * k; // 槽位带随舞台等比
   const rightBusy = ['sun','doze','sleep','zen','read','paint'].includes(pose); // 右半场: 太阳/月亮/香炉/书架/画架
   let idxs = [0, 1, 2, 3, 4];
   if (rightBusy) idxs = idxs.filter(i => i !== 2 && i !== 4);
-  if (w > 50) idxs = idxs.filter(i => i !== 3 && i !== 4); // 两侧只放得下短款
+  if (band2) idxs = idxs.filter(i => i !== 3 && i !== 4); // 两侧只放得下短款
   if (bodyKey === 'rabbit') idxs = idxs.filter(i => i !== 1 && i !== 2); // 兔耳尖占顶角
   if (kamoBubbleOn) idxs = idxs.filter(i => i !== 0 && i !== 1 && i !== 2); // 台词气泡占顶带
   idxs = idxs.filter(i => i !== kamoSlotIdx);
   if (!idxs.length) { el.hidden = true; kamoSlotIdx = -1; return; } // 挤不下就暂避, 下次换表情回来
   const pick = idxs[Math.random() * idxs.length | 0], s = KAMO_SLOTS[pick];
   el.hidden = false;
-  el.style.left = (s.c ? ((144 - w) / 2 | 0) : (s.r ? 144 - w : 0)) + 'px';
-  el.style.top = s.y + 'px';
+  el.style.left = (s.c ? ((band - w) / 2 | 0) : (s.r ? band - w : 0)) + 'px';
+  el.style.top = (s.y * k) + 'px';
   kamoSlotIdx = pick;
 }
 function applyKamo(kamo, pose, bodyKey) {
@@ -1155,7 +1157,9 @@ export function renderPet(canvas, poseOverride) {
   // 破壳触发: 幼年且未播过 -> 当场播一次; 直接跳到青年/成年 -> 静默跳过
   if (HATCH_DEMO && !demoHatchDone) { demoHatchDone = true; hatchT0 = performance.now(); playHatchSound(); }
   if (!HATCH_DEMO && !s.petHatched) {
-    if (stage.key === 'baby') { s.petHatched = true; saveState(); hatchT0 = performance.now(); playHatchSound(); window.dispatchEvent(new CustomEvent('liferpg:hatched')); }
+    // 孵化只在总览可见时开始: 任务页完成动作时 canvas 隐藏(offsetParent 为 null),
+    // 必须等用户回到总览才起动画, 否则错过瞬间(v1.8.18)
+    if (stage.key === 'baby' && canvas.offsetParent) { s.petHatched = true; saveState(); hatchT0 = performance.now(); playHatchSound(); window.dispatchEvent(new CustomEvent('liferpg:hatched')); }
     else if (stage.key === 'teen' || stage.key === 'adult') { s.petHatched = true; saveState(); }
   }
   let ht = -1;
