@@ -1,5 +1,5 @@
 // 应用外壳缓存 — 更新版本时改 CACHE_VER
-const CACHE_VER = 'liferpg-v5.4.31';
+const CACHE_VER = 'liferpg-v5.4.32';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './egg-gallery.html',
     './pet-gallery.html',
