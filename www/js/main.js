@@ -6,12 +6,13 @@ import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle, petCelebrate } from './pet.js';
 import { brainTouch, openingLine, treasureLine, treasureProp } from './petBrain.js';
 import { captureLastActive as _capLA } from './petBrain.js';
+import { refreshWeather } from './weather.js';
 _capLA(getState()); // 必须早于 dailyCheck: 开场叙事要知道「上次是哪天」
 import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.22'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.23'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -113,7 +114,7 @@ function updateAll() {
       rl.innerHTML = `${rar.code}${rar.stars ? ` <span class="rar-stars">${'★'.repeat(rar.stars)}</span>` : ''} · ${rar.label}`;
       $('petName').innerHTML = `${pr.gen.name} · ${pr.stage.label}`;
     }
-    $('petStatus').textContent = petStatusText(pr.gen, pr.stage, pr.pose, s);
+    $('petStatus').textContent = petStatusText(pr.gen, pr.stage, pr.pose, s, pr);
     // 标签胶囊行: 性格 / 解锁数 / 养成提示(蛋期隐藏)
     const tags = pr.stage.key === 'egg' ? [] : petTags(s, pr.gen);
     const tg = $('petTags');
@@ -963,7 +964,10 @@ function init() {
   loadState();
   logic.checkDailyStreak();
   // 从最近任务恢复(进程未死、页面不重载)时 init 不会再跑: 回前台补一次跨天检查, 修 v1.8.21 及以前的假断签 bug
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { logic.checkDailyStreak(); updateAll(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { logic.checkDailyStreak(); refreshWeather(getState()); updateAll(); } });
+  // 真实天气(v1.8.23): 冷启动拉一次(2h 缓存去重), 之后 30min 定时器; 失败静默, 绝不阻塞启动
+  refreshWeather(getState());
+  setInterval(() => refreshWeather(getState()), 30 * 60e3);
   logic.checkBadges(ui);
   renderCatFilter();
   bindEvents();

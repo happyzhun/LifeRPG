@@ -11,18 +11,29 @@ const CHAINS = {
   wake:     { pose: null,    phases: [['stretch', 7000], ['groom', 7000], ['hop3', 6000]] },
   play:     { pose: null,    phases: [['hop3', 6000], ['sing', 7000], ['content', 7000]] },
   drowse:   { pose: null,    phases: [['yawn', 7000], ['drowsy', 9000], ['stretch', 6000]] },
+  // 天气日程链(v1.8.23): 真实天气替换一条 play, 宠物跟着天过日子
+  rainday:  { pose: null,    phases: [['umbrella', 8000], ['stare', 6000], ['content', 7000]] },
+  snowday:  { pose: null,    phases: [['snowplay', 8000], ['hop3', 6000], ['content', 7000]] },
+  windyday: { pose: null,    phases: [['kite', 8000], ['hop3', 6000], ['lookaround', 5000]] },
+  fogday:   { pose: null,    phases: [['sniff', 6000], ['drowsy', 8000], ['stretch', 6000]] },
 };
 export const BRAIN_CHAINS = CHAINS;
+// 天气→链: 深夜不用(睡觉最大)
+const WK_CHAIN = { rain: 'rainday', storm: 'rainday', snow: 'snowday', wind: 'windyday', fog: 'fogday' };
 
-// 当日链表: 作息随真实时钟(深夜=睡; 早晨=醒; 午后=困; 晚间=安稳)
-export function chainsOfDay(hour) {
-  if (hour >= 23 || hour < 6) return ['winddown'];
-  if (hour < 9) return ['wake', 'play', 'winddown'];
-  if (hour < 12) return ['play', 'drowse', 'play'];
-  if (hour < 16) return ['drowse', 'play', 'winddown'];
-  if (hour < 19) return ['play', 'play', 'drowse'];
-  if (hour < 22) return ['play', 'winddown'];
-  return ['winddown'];
+// 当日链表: 作息随真实时钟(深夜=睡; 早晨=醒; 午后=困; 晚间=安稳); 天气替换中段 play
+export function chainsOfDay(hour, wk) {
+  let list;
+  if (hour >= 23 || hour < 6) list = ['winddown'];
+  else if (hour < 9) list = ['wake', 'play', 'winddown'];
+  else if (hour < 12) list = ['play', 'drowse', 'play'];
+  else if (hour < 16) list = ['drowse', 'play', 'winddown'];
+  else if (hour < 19) list = ['play', 'play', 'drowse'];
+  else if (hour < 22) list = ['play', 'winddown'];
+  else list = ['winddown'];
+  const wc = WK_CHAIN[wk];
+  if (wc) { const i = list.indexOf('play'); if (i >= 0) list[i] = wc; }
+  return list;
 }
 
 export function brainToday(s) {
@@ -38,8 +49,8 @@ export function brainToday(s) {
 
 // 当前(链, 阶段): 链走完自动进下一条。调用方每帧传入当日链表与允许动作池做回退。
 // 返回 { chainKey, phaseBit, elapsed, sleep }
-export function brainNow(b, hour, allowedBits) {
-  const list = chainsOfDay(hour);
+export function brainNow(b, hour, allowedBits, wk) {
+  const list = chainsOfDay(hour, wk);
   if (b.key === null || (!BRAIN_DEMO && !list.includes(b.key))) { b.key = list[Math.min(b.idx, list.length - 1)]; if (!b.t0) b.t0 = performance.now(); }
   let c = CHAINS[b.key];
   let el = performance.now() - b.t0;
@@ -89,7 +100,7 @@ export function petCelebrate() {
   sess.pose = 'happy'; sess.poseUntil = n + 6000;
   if (sess.x > 3) sess.x = 2; // 在宝地区就回身跑到你身边(视觉跳变可接受)
 }
-const TREAS_PROPS = ['peck', 'dig', 'juggle', 'flex', 'groom', 'paintwave', 'slide'];
+const TREAS_PROPS = ['peck', 'dig', 'juggle', 'flex', 'groom', 'paintwave', 'slide', 'umbrella', 'snowman', 'kite', 'balloon'];
 function dateSeed(key) { let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0; return h; }
 export function treasureProp(s) {
   const k = todayKey() + '|' + (s.petSeed | 0);
@@ -105,6 +116,10 @@ export function treasureLine(prop) {
     groom: tl('捡到一面小镜子，里面的小家伙很可爱。', 'Found a tiny mirror. Cute little guy inside.'),
     paintwave: tl('我捡到了调色盘！想画你今天的样子。', 'Found a palette! Want to paint how today looked.'),
     slide: tl('滑板！预备——冲!(放心,摔了会爬起来)', 'A skateboard! Ready—go! (If I fall, I get up.)'),
+    umbrella: tl('一把小雨伞！下雨天我们就有屋顶了。', 'A little umbrella! Rainy days have a roof now.'),
+    snowman: tl('我捏了个迷你雪人！别碰,它会化。', 'I sculpted a mini snowman! Do not touch — it melts.'),
+    kite: tl('一只风筝！风大的日子归它表演。', 'A kite! Windy days belong to it.'),
+    balloon: tl('红色气球!它想去旅行,我先收好。', 'A red balloon! It wants to travel — grounded for now.'),
   };
   return L[prop] || tl('我今天发现了好东西！', 'I found something great today!');
 }

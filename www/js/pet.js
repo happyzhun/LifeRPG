@@ -1,7 +1,7 @@
 import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
-import { brainToday, brainNow, brainWatched, BRAIN_CHAINS, brainAct, petCelebrate, petX } from './petBrain.js';
+import { brainToday, brainNow, brainWatched, BRAIN_CHAINS, brainAct, petCelebrate, petX, petAction } from './petBrain.js';
 export { petCelebrate };
 const sessX = petX;
 const BRAIN_PHASE_DUR = {}; for (const c of Object.values(BRAIN_CHAINS)) for (const [b, d] of c.phases) BRAIN_PHASE_DUR[b] = d || 9000;
@@ -114,12 +114,48 @@ export function petPose(s = getState()) {
   return 'happy';
 }
 
-export function petStatusText(gen, stage, pose, s) {
+// 正在做什么(v1.8.23): 状态文字跟着实时动作走
+const ACT_CN = {
+  hop3: tl('正在连跳三下', 'Hopping, three in a row'), hop: tl('正在蹦蹦跳跳', 'Boing, boing, boing'),
+  sing: tl('正在练新歌', 'Practicing a new song'), content: tl('一脸心满意足', 'Looking very content'),
+  yawn: tl('打了个哈欠', 'Just had a big yawn'), drowsy: tl('困困的,快睡着了', 'Getting sleepy'),
+  stretch: tl('正在做拉伸', 'Doing stretches'), groom: tl('正在洗脸', 'Washing its face'),
+  spin: tl('正在转圈圈', 'Spinning in circles'), dig: tl('正在挖宝', 'Busy digging for treasure'),
+  juggle: tl('正在练抛球', 'Practicing juggling'), flex: tl('正在举壶铃', 'Lifting the kettlebell'),
+  slide: tl('正在玩滑板', 'Skateboarding'), peck: tl('正在啄谷粒', 'Pecking at grain'),
+  paintwave: tl('正在涂鸦', 'Doodling away'), cheek: tl('正在藏零食', 'Hiding snacks'),
+  sniff: tl('正在闻来路的风', 'Sniffing the wind'), wobble: tl('正在慢慢晃', 'Swaying gently'),
+  melt: tl('正在慢慢融化', 'Slowly melting'), charge: tl('正在蓄力', 'Powering up'),
+  stomp: tl('正在跺脚', 'Stomping around'), sneaky: tl('正在蹑手蹑脚', 'Sneaking about'),
+  tailpounce: tl('在扑自己的尾巴', 'Pouncing on its tail'), waddle: tl('正在摇摆前行', 'Waddling along'),
+  freeze: tl('被吓定了', 'Frozen in surprise'), stand: tl('站得笔直', 'Standing at attention'),
+  lookaround: tl('正在东张西望', 'Looking around curiously'), flick: tl('甩了一下尾巴', 'Flicked its tail'),
+  stare: tl('正盯着你看', 'Staring right at you'), eartwitch: tl('耳朵动了动', 'Ears twitching'),
+  umbrella: tl('正在躲雨', 'Staying dry in the rain'), snowplay: tl('正在堆雪人', 'Building a snowman'),
+  kite: tl('正在放风筝', 'Flying a kite'),
+};
+const W_IDLE = {
+  rain: tl('外面下雨,它在听雨', 'Listening to the rain outside'), storm: tl('在看打雷', 'Watching the thunder'),
+  snow: tl('在接雪花', 'Catching snowflakes'), wind: tl('风把毛吹乱了', 'The wind messed up its fur'),
+  fog: tl('雾天,深深吸了口气', 'Foggy day — deep breath'), cloud: tl('在看云飘', 'Watching clouds drift by'),
+};
+export function petStatusText(gen, stage, pose, s, ctx) {
   if ((s.xpBoost || 0) > 0 && stage.key !== 'egg') return tl(`⚡ 双倍经验卡×${s.xpBoost} 生效中——去完成任务！`, `⚡ Double XP ×${s.xpBoost} active — go finish a task!`);
   if (stage.key === 'egg') {
     if (gen.rarity.stars >= 2) return tl('一颗蛋……感觉来头不简单？（稀有度孵化见分晓）', 'An egg… something special inside? (Rarity revealed at hatch!)');
     return tl('一颗蛋。你每天的努力，都在让它靠近破壳。', 'An egg. Your daily effort is bringing it closer to hatching.');
   }
+  // 1) 空间动作(状态机实时态): 散步/吸引注意/拆宝贝
+  const sa = petAction();
+  if (sa.state === 'walk' || sa.state === 'walkin') return tl('正在散步……', 'Out for a stroll…');
+  if (sa.state === 'bust') return tl('正想办法吸引你注意！', 'Trying to catch your eye!');
+  if (sa.treasPhase === 'play') return tl('在摆弄今天捡到的宝贝', 'Fiddling with today\'s treasure');
+  // 2) 当前日程小动作
+  if (ctx && ctx.bit && ACT_CN[ctx.bit]) return ACT_CN[ctx.bit];
+  // 3) 天气空窗(纯待机时才有, 不抢动作话)
+  const w = s.weather;
+  if (ctx && !ctx.bit && w && w.k && W_IDLE[w.k]) return W_IDLE[w.k];
+  // 4) 姿态池兜底
   const POSE = {
     sun: tl('在晒太阳——今天还没开始也没关系，太阳不催人。', 'Sunbathing — no rush. The sun never hurries.'),
     doze: tl('打盹中。你回来时它会第一个醒来。', 'Dozing. First to wake when you are back.'),
@@ -593,6 +629,63 @@ function drawSceneTrait(px, key, P, WOOD) {
   }
 }
 
+// ---------- 场景家具+真实天气层(v1.8.23) ----------
+// 家具: 矮白栅栏+两株郁金香, 在宠物带(12..35)后缘, 宠物/道具天然压前。全部连通零悬空。
+function drawFixtures(px) {
+  for (const fx of [16, 19, 22]) { // 尖头木桩
+    px.p(fx, GROUND - 4, '#e9e4d4');
+    px.rect(fx, GROUND - 3, fx, GROUND - 1, '#e9e4d4');
+    px.p(fx, GROUND - 3, '#d9d2bd');
+  }
+  px.rect(16, GROUND - 2, 22, GROUND - 2, '#d9d2bd'); // 横栏
+  for (const [bx, pet] of [[30, '#e2574c'], [32, '#f2cc8f']]) { // 郁金香: 放宠物带右侧(25/27 会被宠物挡住), 花瓣坐茎顶(连通)
+    px.rect(bx, GROUND - 4, bx, GROUND - 2, '#5f9e58'); px.p(bx + 1, GROUND - 3, '#7fb069'); // 3格茎(底部入草)+叶
+    px.rect(bx - 1, GROUND - 6, bx + 1, GROUND - 5, pet);
+  }
+}
+// 天气层: 由 st.weather 驱动(无=不画)。条纹 1x2、雪花 2x2、雾/风为整条矩形——零单像素噪音(蛋期星点规矩延伸)
+function drawWeather(px) {
+  const w = getState().weather;
+  if (!w || !w.k) return;
+  const now = performance.now();
+  const seed = (getState().petSeed | 0) + 0x5E;
+  const k = w.k;
+  if (k === 'rain' || k === 'storm') {
+    for (let i = 0; i < 12; i++) {
+      const sx = 1 + (Math.abs((i * 97 + seed) ^ (Math.floor(now / 210) * 7)) % (SC_W - 2));
+      const sy = 1 + ((Math.abs(i * 53 + seed) + Math.floor(now / 90) * 11) % (GROUND - 4)); // 落在草地上沿之上, 不压地面
+      px.rect(sx, sy, sx, sy + 1, 'rgba(110,140,190,0.55)');
+    }
+    if (k === 'storm') { // 雷: ~3.4s 周期里前 0.5s 闪电(整屏浅亮 + 连通折线)
+      if ((now % 3400) < 500) {
+        for (let y = 1; y <= GROUND - 3; y += 1) px.rect(1, y, SC_W - 2, y, 'rgba(255,250,214,0.10)');
+        px.line(9, 2, 7, 8, '#e8c84f'); px.line(7, 8, 10, 8, '#e8c84f'); px.line(10, 8, 8, 14, '#e8c84f');
+      }
+    }
+  } else if (k === 'snow') {
+    for (let i = 0; i < 9; i++) {
+      const sx = 1 + (Math.abs(i * 71 + seed) % (SC_W - 4));
+      const drift = Math.round(Math.sin(now / 1400 + i * 1.7) * 1.4);
+      const sy = 1 + ((Math.abs(i * 37 + seed) + Math.floor(now / 900) * 5) % (GROUND - 2));
+      if (sx + drift >= 1 && sx + drift + 1 <= SC_W - 1) px.rect(sx + drift, sy, sx + drift + 1, sy + 1, '#f2f6fc');
+    }
+  } else if (k === 'fog') {
+    px.rect(1, 9, SC_W - 2, 10, 'rgba(196,201,210,0.30)');
+    px.rect(2, 14, SC_W - 3, 15, 'rgba(196,201,210,0.24)');
+  } else if (k === 'cloud') {
+    for (const [cx0, cy0, cw] of [[7, 4, 6], [28, 2, 7], [40, 6, 5]]) {
+      const dx = (Math.abs(seed) + Math.floor(now / 2600)) % 5 - 2;
+      px.rect(cx0 + dx, cy0, cx0 + dx + cw, cy0 + 1, '#e6e2d4');
+      px.rect(cx0 + dx + 1, cy0 - 1, cx0 + dx + cw - 2, cy0 - 1, '#eae6da');
+    }
+  } else if (k === 'wind') {
+    for (const [wy, wl] of [[4, 7], [10, 9], [16, 6]]) {
+      const dx = (Math.floor(now / 240) * 3 + Math.abs(seed)) % (SC_W - wl - 2) + 1;
+      px.rect(dx, wy, dx + wl, wy, 'rgba(140,160,140,0.52)');
+    }
+  }
+}
+
 // ---------- 场景层：道具独立绘制, 不与宠物重叠 ----------
 const SC_W = 48, SC_H = 28, GROUND = 25;
 
@@ -623,6 +716,7 @@ export function renderPetScene(canvas, info) {
     px.line(1, GROUND, SC_W - 2, GROUND, '#ddd5c0');
     for (const gx of [4, 8, 42, 45]) { px.p(gx, GROUND - 1, '#a8c89a'); px.p(gx + 1, GROUND - 1, '#a8c89a'); }
   }
+  drawFixtures(px); // 栅栏+花(先画, 投影/道具/宠物压前)
   // 宠物投影(跟随宠物所在列)
   const pg = info.petGrid || 24;
   const pcx = Math.max(18, Math.min(30, pg));
@@ -648,6 +742,7 @@ export function renderPetScene(canvas, info) {
         if (drawImg(ctx, 'shellbit_' + (n % 4), sx, sy, 4, 4)) n++;
       if (n === 0) for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [40, 20], [41, 21], [42, 21]]) px.p(fx, fy, '#e8e0cc');
     }
+    if (!inHatchNow()) drawWeather(px); // 蛋期也有天气(雨落在窝上), 破壳瞬间不叠特效
     return;
   }
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
@@ -714,6 +809,7 @@ export function renderPetScene(canvas, info) {
     px.line(23, hRow, 25, hRow, '#e0b45f');
     px.p(21, hRow + 1, '#e0b45f'); px.p(27, hRow + 1, '#e0b45f');
   }
+  drawWeather(px); // 天气层最后盖: 雨/雪在道具与特性之上
 }
 
 // ---------- 性格库: 每种宠物表情池/小动作/被戳反应都不同, 避免趋同 ----------
@@ -778,6 +874,7 @@ const BIT_KAMO = {
   waddle: '(－o－)→', slide: '(▼o▼)→', stand: '(⌐■_■)',
   stomp: tl('(▼皿▼)', '(▼皿▼)'), charge: tl('(凸`Д´)凸', '(凸`Д´)凸'), flex: tl('(▼o<)凸', '(▼o<)凸'),
   juggle: '♪(★ω★)♪', paintwave: '(★ω★)ﾉ',
+  umbrella: '(人＿人)', snowplay: '(★o★)ノ', kite: '(↑ω↑)~',
 };
 
 // 滋养解锁: 活跃天数/累计完成 达到里程碑, 解锁更多小动作和表情(越养越丰富)
@@ -786,13 +883,15 @@ export function petUnlockLevel(s) {
   const done = Object.values(s.taskCompletions || {}).reduce((n, a) => n + a.length, 0);
   return (days >= 7) + (days >= 14) + (days >= 30) + (done >= 50) + (done >= 200);
 }
-function allowedBits(perso, lvl, hour) {
+function allowedBits(perso, lvl, hour, wk) {
   const b = [perso.bits[0]];
   if (lvl >= 2) b.push(perso.bits[1]);
   if (lvl >= 4) b.push(perso.bits[2]);
   if (hour >= 6 && hour < 10) b.push('yawn');     // 早晨打哈欠
   if (hour >= 13 && hour < 16) b.push('drowsy');  // 午后犯困
   if (hour >= 20 && hour < 22) b.push('content'); // 晚上满足
+  const wb = wk === 'rain' || wk === 'storm' ? 'umbrella' : wk === 'snow' ? 'snowplay' : wk === 'wind' ? 'kite' : wk === 'fog' ? 'sniff' : null;
+  if (wb) b.push(wb); // 天气专属动作(v1.8.23): 不设解锁门槛, 天天见
   return b;
 }
 function allowedFaces(perso, lvl) {
@@ -829,6 +928,9 @@ function applyBit(id, p, o) {
     case 'yawn': o.eyes = 'closed'; o.mouth = 'o'; if (on) o.decor = 'zzz'; break;
     case 'drowsy': o.eyes = 'closed'; if (p < 0.5) o.decor = 'zzz'; break;
     case 'content': o.eyes = 'smug'; o.mouth = 'smile'; if (p > 0.5) o.decor = 'heart'; break;
+    case 'umbrella': o.eyes = 'closed'; o.mouth = 'smile'; if (on) o.ox = [0, 0, 1, 0][step]; break; // 天气: 躲雨
+    case 'snowplay': o.eyes = 'star'; if (on) o.dy = [0, -2, -3, 0][step]; if (on) o.decor = 'spark'; break; // 天气: 堆雪人
+    case 'kite': o.eyes = 'up'; if (on) o.ox = [0, 1, 0, -1][step]; break; // 天气: 放风筝
   }
 }
 
@@ -861,7 +963,8 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   }
   o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
   const hour = new Date().getHours();
-  const bits = allowedBits(perso, lvl, hour);
+  const wk = (getState().weather || {}).k || null; // 真实天气(v1.8.23)
+  const bits = allowedBits(perso, lvl, hour, wk);
   // 自主日程(v1.8.20): 动作不再纯随机, 由日程链决定(困了睡→醒→玩)。被注视优先于日程。
   const watched = brainWatched();
   if (!BIT_DEMO && watched >= 0) {
@@ -880,8 +983,8 @@ function idleOpts(pose, seed, bodyKey, lvl) {
     return o;
   }
   const bState = brainToday(getState());
-  const schedBits = bits.concat(['stretch', 'groom', 'hop3', 'sing', 'content', 'yawn', 'drowsy']); // 日程可用池: 基础动作全物种通用, 性格招牌动作优先
-  const brain = brainNow(bState, hour, schedBits);
+  const schedBits = bits.concat(['stretch', 'groom', 'hop3', 'sing', 'content', 'yawn', 'drowsy', 'lookaround']); // 日程可用池: 基础动作全物种通用, 性格招牌动作优先
+  const brain = brainNow(bState, hour, schedBits, wk);
   if (!BIT_DEMO && brain.sleep) { // 日程强制入睡(深夜): 安静不打扰
     o.eyes = 'closed'; o.kamo = '(－ω－) zzZ';
     return o;
@@ -1086,6 +1189,38 @@ function drawProp(px, id, ph) {
     px.p(39, 20, '#e2574c'); px.p(43, 19, '#7fb069'); px.p(40, 23, '#8fb8c9'); px.p(43, 23, '#f2cc8f');
     const dx = [0, 1, 0, -1][ph], dy = [0, -1, 0, 0][ph];
     px.line(44 + dx, 14 + dy, 42 + dx, 16 + dy, WOOD); px.rect(41 + dx, 16 + dy, 42 + dx, 18, '#555a63'); // 笔搭在调色板边缘
+  } else if (id === 'umbrella') { // 小雨伞: 圆盖+弯柄立地(v1.8.23)
+    const bob = [0, -1, 0, 0][ph];
+    px.rect(40, 17 + bob, 42, 17 + bob, '#8fb8c9');
+    px.rect(38, 18 + bob, 44, 18 + bob, '#8fb8c9');
+    px.p(39, 19 + bob, '#6f93a8'); px.p(41, 19 + bob, '#6f93a8'); px.p(43, 19 + bob, '#6f93a8'); // 盖缘波浪
+    px.line(41, 19, 41, 24, WOOD); px.p(40, 24, WOOD); // 柄立地+钩
+  } else if (id === 'snowplay' || id === 'snowman') { // 迷你雪人: 三段叠塔连通+围巾连节
+    px.rect(41, 14, 43, 16, '#f4f7fb'); // 头
+    px.p(41, 15, '#3c4450'); px.p(43, 15, '#3c4450'); px.p(44, 15, '#e08a3c'); // 眼+胡萝卜鼻
+    px.rect(40, 17, 44, 17, '#c9564e'); // 围巾(头身连接处)
+    px.rect(40, 18, 44, 21, '#f4f7fb'); // 身
+    px.p(42, 19, '#8f6f49'); px.p(42, 20, '#8f6f49'); // 扣子
+    px.rect(39, 22, 45, 24, '#f4f7fb'); // 底座坐地
+    px.line(39, 19, 37, 18, WOOD); // 树枝手臂搭在身侧
+  } else if (id === 'kite') { // 风筝: 大菱形+十字骨架+长波浪尾落地(飘动时线不动)
+    const kx = [0, 1, 0, -1][ph];
+    px.p(41 + kx, 6, '#e2574c');
+    px.rect(40 + kx, 7, 42 + kx, 7, '#e2574c');
+    px.rect(39 + kx, 8, 43 + kx, 8, '#e2574c');
+    px.rect(38 + kx, 9, 44 + kx, 9, '#e2574c');
+    px.rect(39 + kx, 10, 43 + kx, 10, '#e2574c');
+    px.rect(40 + kx, 11, 42 + kx, 11, '#e2574c');
+    px.p(41 + kx, 12, '#e2574c');
+    px.line(41, 6, 41, 12, '#f2cc8f'); px.line(38, 9, 44, 9, '#f2cc8f'); // 十字骨架(贴菱形中线)
+    px.line(41, 12, 43, 15, '#8a8a8a'); px.line(43, 15, 41, 18, '#8a8a8a'); px.line(41, 18, 43, 21, '#8a8a8a'); px.line(43, 21, 42, 24, '#8a8a8a'); // 波浪尾落地
+    px.p(42, 14, '#7fb069'); px.p(42, 20, '#7fb069'); // 飘带结贴线
+  } else if (id === 'balloon') { // 红气球: 圆身+结+绳落地
+    px.rect(41, 12, 43, 12, '#c9564e');
+    px.rect(40, 13, 44, 17, '#c9564e');
+    px.rect(41, 18, 43, 18, '#c9564e');
+    px.p(41, 14, '#e8a598'); // 高光
+    px.p(42, 19, '#8f4a44'); px.line(42, 19, 42, 24, '#8a8a8a'); // 结+绳
   } else return false;
   return true;
 }
@@ -1234,7 +1369,8 @@ export function renderPet(canvas, poseOverride) {
   let pose = poseOverride || petPose(s);
   const act = brainAct(s, performance.now(), new Date().getHours(), stage.key === 'egg'); // 走动/入场/开箱/召唤(v1.8.21); 蛋期钉窝
   if (act.pose && performance.now() < act.poseUntil) pose = act.pose; // 完成任务召唤: 欢呼姿态优先
-  const _bh = brainNow(brainToday(s), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours()));
+  const _bh_wk = (getState().weather || {}).k || null;
+  const _bh = brainNow(brainToday(getState()), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours(), _bh_wk), _bh_wk);
   if (!poseOverride && _bh.pose) pose = _bh.pose; // 日程接管姿态(深夜sleep等); 分享卡/演示不受影响
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
@@ -1352,6 +1488,11 @@ export function renderPet(canvas, poseOverride) {
   applyKamo(r.kamo, pose, gen.body.key);
   const sc = document.getElementById('petScene');
   if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)
+  // 状态文字随动作实时刷新(v1.8.23): 待机循环也更新, 不再只等 updateAll
+  if (canvas.offsetParent) {
+    const stEl = document.getElementById('petStatus');
+    if (stEl) { const txt = petStatusText(gen, stage, pose, s, r); if (stEl.textContent !== txt) stEl.textContent = txt; }
+  }
   return r;
 }
 
