@@ -1,6 +1,8 @@
 import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
+import { brainToday, brainNow, brainWatched, BRAIN_CHAINS } from './petBrain.js';
+const BRAIN_PHASE_DUR = {}; for (const c of Object.values(BRAIN_CHAINS)) for (const [b, d] of c.phases) BRAIN_PHASE_DUR[b] = d || 9000;
 import { attrValue, ATTRIBUTES } from './data.js';
 // 精灵按物种按需加载: 首屏只下载/解析当前物种与蛋, 其余物种不占首屏
 const PET_SPR = {};
@@ -804,6 +806,7 @@ function applyBit(id, p, o) {
     case 'groom': o.eyes = 'closed'; if (on) o.ox = [1, 0, -1, 0][step]; break;
     case 'flick': if (on) o.ox = [0, 0, 2, -1][step]; o.eyes = 'side'; break;
     case 'stare': o.eyes = p > 0.6 ? 'smug' : 'side'; break;
+    case 'lookaround': o.eyes = 'side'; if (on) o.ox = [0, -1, 0, 1][step]; break; // 被注视: 好奇张望
     case 'cheek': o.mouth = 'w'; o.eyes = 'closed'; o.ryAdd = 1; break;
     case 'sniff': if (on) o.dy = [0, -1, 0, -1][step]; o.mouth = 'o'; break;
     case 'dig': o.eyes = 'side'; if (on) o.dy = [1, 0, 1, 0][step]; break;
@@ -830,6 +833,11 @@ export function petPoke() {
   const now = performance.now();
   pokeStart = now; pokeUntil = now + 1600;
 }
+// 日程动作的通用签名颜文字(不分性格, 让链阶段一眼可辨)
+const CHAIN_KAMO = {
+  stretch: '(ﾉﾟДﾟ)ﾉ', groom: '(人´ω｀*)', hop3: '(ﾉ^_^)ﾉ', sing: '♪(＾▽＾*)',
+  content: tl('(人´ω｀*)', '(人´ω｀*)'), yawn: '( ﾟoﾟ)｡oO', drowsy: '(－o－)zz',
+};
 function idleOpts(pose, seed, bodyKey, lvl) {
   const now = performance.now();
   const o = { dy: 0, ox: 0, eyes: null, mouth: null, decor: null, ryAdd: 0 };
@@ -847,16 +855,46 @@ function idleOpts(pose, seed, bodyKey, lvl) {
     return o;
   }
   o.dy = Math.floor((now % 3000) / 1500) ? -1 : 0; // 呼吸
-  if (!BIT_DEMO && (pose === 'sleep' || pose === 'doze' || pose === 'zen')) { // 安静的姿态不打扰(bitdemo 演示时例外)
-    o.kamo = pose === 'sleep' ? '(－ω－) zzZ' : pose === 'doze' ? '(－o－)zz' : tl('(人ー人)', '(人ー人)');
+  const hour = new Date().getHours();
+  const bits = allowedBits(perso, lvl, hour);
+  // 自主日程(v1.8.20): 动作不再纯随机, 由日程链决定(困了睡→醒→玩)。被注视优先于日程。
+  const watched = brainWatched();
+  if (!BIT_DEMO && watched >= 0) {
+    if (watched < 4000) { // 好奇张望
+      applyBit('lookaround', (now % 4200) / 4200, o);
+      o.kamo = '(¬_¬ )?';
+    } else { // 被盯久了: 得意表演招牌动作
+      const b0 = bits[0];
+      const p = ((now + seed * 631) % 6200) / 6200;
+      applyBit(b0, p, o);
+      o.bit = b0; o.bitPh = Math.floor(p * 10) % 4;
+      if (BIT_KAMO[b0]) o.kamo = BIT_KAMO[b0];
+      else o.kamo = tl('(¬‿¬)', '(¬‿¬)');
+    }
+    if (!o.eyes) o.eyes = 'happy';
+    return o;
+  }
+  const bState = brainToday(getState());
+  const schedBits = bits.concat(['stretch', 'groom', 'hop3', 'sing', 'content', 'yawn', 'drowsy']); // 日程可用池: 基础动作全物种通用, 性格招牌动作优先
+  const brain = brainNow(bState, hour, schedBits);
+  if (!BIT_DEMO && brain.sleep) { // 日程强制入睡(深夜): 安静不打扰
+    o.eyes = 'closed'; o.kamo = '(－ω－) zzZ';
     return o;
   }
   const win = Math.floor((now + seed * 631) / 6200); // 每 6.2 秒换一个动作, 种子决定顺序
-  const bits = allowedBits(perso, lvl, new Date().getHours());
-  let bit = bits[(win + seed) % bits.length];
-  let active = (win + seed) % 4 !== 3; // 每4窗留1窗纯待机
-  if (BIT_DEMO) { bit = BIT_DEMO; active = true; } // ?bitdemo=dig 强制演示某动作+道具
-  if (active) { const p = ((now + seed * 631) % 6200) / 6200; applyBit(bit, p, o); o.bit = bit; o.bitPh = BIT_PH !== '' ? Number(BIT_PH) % 4 : Math.floor(p * 10) % 4; }
+  let bit, active, p;
+  let fromChain = false;
+  if (BIT_DEMO) { bit = BIT_DEMO; active = true; p = ((now + seed * 631) % 6200) / 6200; }
+  else if (brain.phaseBit && brain.phaseBit !== 'sleep') { // 日程阶段动作(链内自带节奏, 无纯待机空窗)
+    bit = brain.phaseBit; active = true; fromChain = true;
+    const dur = (BRAIN_PHASE_DUR[bit] || 7000);
+    p = (brain.elapsed % dur) / dur;
+  } else {
+    bit = bits[(win + seed) % bits.length];
+    active = (win + seed) % 4 !== 3; // 每4窗留1窗纯待机
+    p = ((now + seed * 631) % 6200) / 6200;
+  }
+  if (active) { applyBit(bit, p, o); o.bit = bit; o.bitPh = BIT_PH !== '' ? Number(BIT_PH) % 4 : Math.floor(p * 10) % 4; }
   if (!o.eyes) { // 性格脸: 只在睁眼类姿态下替换, 偶尔眨眼
     const faces = allowedFaces(perso, lvl);
     const em0 = EMO[pose] || 'open';
@@ -865,7 +903,8 @@ function idleOpts(pose, seed, bodyKey, lvl) {
   }
   if (!o.eyes && (win + seed) % 5 === 0) { const bp = ((now + seed * 313) % 4200) / 4200; if (bp < 0.04) o.eyes = 'closed'; }
   // 颜文字: 动作签名优先, 否则按当前表情取通用池(窗内轮换)
-  if (active && BIT_KAMO[bit]) o.kamo = BIT_KAMO[bit];
+  if (active && BIT_KAMO[bit] && bits.indexOf(bit) >= 0) o.kamo = BIT_KAMO[bit]; // 签名颜文字只配本性格动作; 日程通用动作走表情池
+  else if (active && fromChain && CHAIN_KAMO[bit]) o.kamo = CHAIN_KAMO[bit]; // 日程动作的通用签名(让「在做事」看得见)
   else {
     const mood = o.eyes && MOOD_KAMO[o.eyes] ? o.eyes : (EMO[pose] && MOOD_KAMO[EMO[pose]] ? EMO[pose] : 'open');
     const kp = MOOD_KAMO[mood];
@@ -1187,7 +1226,9 @@ export function renderPet(canvas, poseOverride) {
   const gen = petGenome();
   const stage = petStage(s);
   ensureSpr(gen.body.key); ensureSpr('_egg'); // 只拉当前物种+蛋(约7KB), 其余物种不占首屏
-  const pose = poseOverride || petPose(s);
+  let pose = poseOverride || petPose(s);
+  const _bh = brainNow(brainToday(s), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours()));
+  if (!poseOverride && _bh.pose) pose = _bh.pose; // 日程接管姿态(深夜sleep等); 分享卡/演示不受影响
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
   // 高分辨率光栅(v1.8.19): 旧版光栅只有 24×24, 128px 豆包原图细节在光栅层被压掉, 总览比分享卡糙。

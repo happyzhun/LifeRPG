@@ -1,9 +1,9 @@
 // 应用外壳缓存 — 更新版本时改 CACHE_VER
-const CACHE_VER = 'liferpg-v5.4.33';
+const CACHE_VER = 'liferpg-v5.4.34';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './egg-gallery.html',
     './pet-gallery.html',
-  './js/main.js', './js/data.js', './js/state.js', './js/logic.js', './js/pet.js', './js/share.js',
+  './js/main.js', './js/data.js', './js/state.js', './js/logic.js', './js/pet.js', './js/petBrain.js', './js/share.js',
   './js/i18n.js', './js/pixel-icons.js', './js/pixify.js',
     './js/backup.js',
     './js/notify.js',

@@ -4,11 +4,14 @@ import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, ba
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
+import { brainTouch, openingLine } from './petBrain.js';
+import { captureLastActive as _capLA } from './petBrain.js';
+_capLA(getState()); // 必须早于 dailyCheck: 开场叙事要知道「上次是哪天」
 import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.19'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.20'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -970,6 +973,17 @@ function init() {
   setInterval(saveState, 30000);
   watchExternalChanges(() => { updateAll(); renderTasks(); });
   startPetIdle($('petCanvas'), $('petKamo')); // 待机动画循环(页面隐藏时自动暂停)
+  // 自主行为(v1.8.20): 指针扫过伙伴区=「在看它」; 打开App先说一句你不在时它在干嘛
+  const stage = document.querySelector('.pet-stage');
+  if (stage) stage.addEventListener('pointermove', brainTouch, { passive: true });
+  setTimeout(() => {
+    const line = openingLine(getState());
+    if (line) saveState();
+    if (line && $('petBubble')) {
+      $('petBubble').textContent = line; $('petBubble').hidden = false;
+      clearTimeout(window.__petOpenT); window.__petOpenT = setTimeout(() => { $('petBubble').hidden = true; }, 4200);
+    }
+  }, 2200);
   // 原生端禁用 Service Worker: assets 已在 APK 内, SW 缓存只会造成"升级后仍见旧界面"
   if (window.Capacitor && 'serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister()));
