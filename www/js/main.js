@@ -4,7 +4,8 @@ import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, ba
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle, petCelebrate } from './pet.js';
-import { brainTouch, openingLine, treasureLine, treasureProp } from './petBrain.js';
+import { brainTouch, openingLine, treasureLine, treasureProp, petWishText } from './petBrain.js';
+let _diaryIdx = 0; // 宠物日记回看游标(点击轮换)
 import { captureLastActive as _capLA } from './petBrain.js';
 import { refreshWeather } from './weather.js';
 _capLA(getState()); // 必须早于 dailyCheck: 开场叙事要知道「上次是哪天」
@@ -12,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.26'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.27'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -122,6 +123,24 @@ function updateAll() {
       tg.hidden = false;
       tg.innerHTML = tags.map((t, i) => `<span class="pet-tag${i ? ' pt-soft' : ''}">${t}</span>`).join('');
     } else tg.hidden = true;
+    // 小生活行(v1.8.27): 心愿常驻 + 它的昨日日记(点一下换一条, 最多回看14条)
+    const pl = $('petLife');
+    if (pl) {
+      const bits = [];
+      const wt = petWishText(s);
+      if (wt) bits.push('🌟 ' + wt);
+      const dy = s.petDiary || [];
+      if (dy.length) {
+        const i = Math.min(_diaryIdx, dy.length - 1);
+        bits.push('📔 ' + dy[i].d + ' · ' + dy[i].t);
+      }
+      pl.hidden = !bits.length;
+      pl.textContent = bits.join('　');
+      if (bits.length && !pl._bound) {
+        pl._bound = true;
+        pl.addEventListener('click', () => { _diaryIdx = (_diaryIdx + 1) % Math.max(1, (getState().petDiary || []).length); updateAll(); });
+      }
+    }
     if (pr.stage.next) {
       $('petFill').style.width = Math.min(100, pr.stage.days / pr.stage.next * 100) + '%';
       $('petNextText').textContent = pr.stage.key === 'egg' ? tl(`${pr.stage.days}/${pr.stage.next} 天`, `${pr.stage.days}/${pr.stage.next} days`) : tl(`再活跃 ${pr.stage.next - pr.stage.days} 天进化`, `${pr.stage.next - pr.stage.days} more active days to evolve`);

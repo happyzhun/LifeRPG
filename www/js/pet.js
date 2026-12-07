@@ -150,7 +150,8 @@ export function petStatusText(gen, stage, pose, s, ctx) {
   if (sa.state === 'walk' || sa.state === 'walkin') return tl('正在散步……', 'Out for a stroll…');
   if (sa.state === 'bust') return tl('正想办法吸引你注意！', 'Trying to catch your eye!');
   if (sa.treasPhase === 'play') return tl('在摆弄今天捡到的宝贝', 'Fiddling with today\'s treasure');
-  // 2) 当前日程小动作
+  // 2) 当前日程小动作(歌练成后 sing 换成"唱歌给你听")
+  if (ctx && ctx.bit === 'sing' && (s.petSkill || {}).songDone) return tl('在给你唱那首练熟的歌', 'Singing you the song it mastered');
   if (ctx && ctx.bit && ACT_CN[ctx.bit]) return ACT_CN[ctx.bit];
   // 3) 天气空窗(纯待机时才有, 不抢动作话)
   const w = s.weather;
@@ -1149,11 +1150,12 @@ function drawProp(px, id, ph) {
     px.rect(nx, 20, nx + 1, 21, '#7fb069'); px.line(nx + 1, 20, nx + 1, 17, '#7fb069');
     const mx = 44 - ph; // 第二音符(红, 反相)
     px.rect(mx, 19, mx + 1, 20, '#e2574c'); px.line(mx, 19, mx, 16, '#e2574c');
-  } else if (id === 'juggle') { // 杂耍球按相位轮换三个槽位+地上两只
+  } else if (id === 'juggle') { // 杂耍球按相位轮换三个槽位+地上两只; 练成后(+s.petSkill.juggleDone)四个空中球
     const cols = ['#e2574c', '#f2cc8f', '#8fb8c9'], hi = ['#f0837a', '#f8e3b5', '#bcd8e3'];
     const slots = [[37, 11], [41, 8], [45, 11]];
-    for (let i = 0; i < 3; i++) { const c = (i + ph) % 3, s = slots[i]; px.rect(s[0], s[1], s[0] + 1, s[1] + 1, cols[c]); px.p(s[0], s[1], hi[c]); }
-    px.rect(39, 23, 40, 24, '#e2574c'); px.rect(43, 23, 44, 24, '#f2cc8f');
+    if (((getState().petSkill) || {}).juggleDone) slots.push([41, 13]);
+    for (let i = 0; i < slots.length; i++) { const c = (i + ph) % 3, s = slots[i]; px.rect(s[0], s[1], s[0] + 1, s[1] + 1, cols[c]); px.p(s[0], s[1], hi[c]); }
+    if (!(((getState().petSkill) || {}).juggleDone)) { px.rect(39, 23, 40, 24, '#e2574c'); px.rect(43, 23, 44, 24, '#f2cc8f'); }
   } else if (id === 'flex') { // 壶铃(举过头顶停两拍再放下)
     const sy = [0, -3, -3, 0][ph];
     px.line(40, 18 + sy, 44, 18 + sy, METAL); px.p(40, 19 + sy, METAL); px.p(44, 19 + sy, METAL);

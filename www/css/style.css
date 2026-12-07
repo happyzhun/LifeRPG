@@ -438,6 +438,7 @@ textarea.setting-input { width: 100%; height: 80px; resize: none; line-height: 1
 .pet-rarity-line .rar-stars { letter-spacing: 0; font-size: 9.5px; }
 .pet-name { font-size: 14px; font-weight: 700; color: var(--text); }
 .pet-status { font-size: 11.5px; color: var(--text-dim); margin: 3px 0 6px; line-height: 1.45; }
+.pet-life { font-size: 11px; color: var(--text-dim); opacity: .8; margin: 0 0 5px; line-height: 1.5; cursor: pointer; }
 .pet-status:has(+ .pet-tags:not([hidden])) { margin-bottom: 4px; }
 .pet-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 6px; }
 .pet-tag { font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(127, 176, 105, 0.16); color: #4e7a3a; font-weight: 600; }

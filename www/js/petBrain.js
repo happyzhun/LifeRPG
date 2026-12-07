@@ -38,7 +38,11 @@ export function chainsOfDay(hour, wk) {
 
 export function brainToday(s) {
   const day = todayKey();
-  if (!s.petBrain || s.petBrain.day !== day) s.petBrain = { day, idx: 0, key: null, t0: 0, sleep: false };
+  const prev = s.petBrain && s.petBrain.day;
+  if (!s.petBrain || s.petBrain.day !== day) {
+    s.petBrain = { day, idx: 0, key: null, t0: 0, sleep: false };
+    if (prev) petLifeDay(s, prev, day); // 跨天: 写日记/练功记账/心愿轮换(v1.8.27)
+  }
   if (BRAIN_DEMO && CHAINS[BRAIN_DEMO]) {
     const b = s.petBrain;
     if (b.key !== BRAIN_DEMO) { b.key = BRAIN_DEMO; b.t0 = Date.now(); b.sleep = false; }
@@ -231,17 +235,93 @@ export function captureLastActive(s) {
     if (_lastSeen === null && s && s._loaded) _lastSeen = s.lastActiveDate || null;
   }
 }
+// ---------- 小生活(v1.8.27): 它有日记/心愿/练功天数, 也记得你的离开和回来 ----------
+const WK_CN = { clear: '大晴天', cloud: '多云', rain: '下雨', storm: '暴风雨', snow: '下雪', wind: '起风', fog: '起雾' };
+const FIND_CN = { peck: '一把谷粒', dig: '一把小铲', juggle: '两只杂耍球', flex: '一个壶铃', groom: '一面小镜子', paintwave: '一块调色盘', slide: '一块滑板', umbrella: '一把小雨伞', snowman: '一个迷你雪人', kite: '一只风筝', balloon: '一只红气球' };
+const WISH_POOL = [
+  ['想攒一片特别的叶子', 'a special leaf to keep'],
+  ['想集齐七种小石头', 'seven kinds of little stones'],
+  ['想学会一个倒立', 'to learn a handstand'],
+  ['想攒一罐夏天的声音', 'a jar of summer sounds'],
+  ['想要一枚亮亮的纽扣', 'a shiny button'],
+  ['想和你一起数一次星星', 'to count stars with you once'],
+  ['想要一根风筝的备用线', 'a spare kite string'],
+  ['想画一幅小小的你', 'a tiny portrait of you'],
+];
+export function petLifeInit(s) {
+  if (!s.petSkill) s.petSkill = { song: 1, juggle: 1, songDone: false, juggleDone: false, bornDay: todayKey() };
+  if (!s.petWish) s.petWish = { wi: Math.abs(dateSeed('wish|' + todayKey())) % WISH_POOL.length, day: todayKey(), made: false };
+}
+function dayGapK(a, b) { // 真实日差(勿用每月31天近似: 跨月会差1-2天, 纪念日会错日)
+  const pa = Date.parse(a + 'T12:00:00'), pb = Date.parse(b + 'T12:00:00');
+  if (isNaN(pa) || isNaN(pb)) return 0;
+  return Math.round((pb - pa) / 86400000);
+}
+export function petWishText(s) {
+  petLifeInit(s);
+  const w = s.petWish;
+  if (!w || w.made) return null;
+  const p = WISH_POOL[w.wi % WISH_POOL.length];
+  return tl('它的心愿: ' + p[0], 'Its wish: ' + p[1]);
+}
+function diaryFor(s, d) {
+  const n = (s.logs || []).filter(l => l.date === d).length;
+  const bits = [];
+  const wk = WK_CN[(s.weather || {}).k];
+  if (wk) bits.push(tl('天气' + wk, 'weather: ' + wk));
+  if (s.petFindDay === d) bits.push(tl('我捡到了' + (FIND_CN[s.petFindProp] || '好东西'), 'I found ' + (s.petFindProp || 'a treasure')));
+  bits.push(n ? tl('你完成了' + n + '件事, 我跟着转了好几圈', 'You finished ' + n + ' things — I ran laps with you')
+    : tl('你没来, 我把道具摆整齐了', 'You were away — I tidied the props'));
+  return { d, t: bits.join(' · ') };
+}
+export function petLifeDay(s, prev, day) {
+  petLifeInit(s);
+  s.petSkill.song++; s.petSkill.juggle++;
+  const w = s.petWish;
+  if (w && !w.made && dayGapK(w.day, day) >= 6) { w.wi = Math.abs(dateSeed('wish|' + day)) % WISH_POOL.length; w.day = day; } // 放太久的心愿会干, 再许一个
+  s.petDiary = s.petDiary || [];
+  const gap = dayGapK(prev, day);
+  if (gap >= 2) s.petDiary.unshift({ d: prev, t: tl('连着' + gap + '天没见到你, 这里很安静', gap + ' quiet days without you') });
+  s.petDiary.unshift(diaryFor(s, prev));
+  if (s.petDiary.length > 14) s.petDiary.length = 14;
+}
 export function openingLine(s) {
   const day = todayKey();
+  petLifeInit(s);
+  const ev = (s.petLifeEv = s.petLifeEv || {});
+  const sk = s.petSkill;
+  // 1) 练功突破: 它自己的事, 优先报喜
+  if (sk.song >= 4 && !sk.songDone) { sk.songDone = true; return tl('那首歌练了四天, 今天终于顺下来了——你听!', 'That song — four days of practice — it finally flows. Listen!'); }
+  if (sk.juggle >= 6 && !sk.juggleDone) { sk.juggleDone = true; return tl('四个球! 杂耍我练成了——只看一次, 失手那次不许笑。', 'Four balls! Juggling learned — one look only, no laughing at the drop.'); }
+  // 2) 心愿实现: 你完成任务=帮它实现, 它记很久
+  const w = s.petWish;
+  if (w && !w.made) {
+    const done = (s.logs || []).some(l => dayGapK(w.day, l.date) >= 1 && dayGapK(l.date, day) >= 0);
+    if (done) {
+      w.made = true;
+      s.petKeeps = s.petKeeps || []; s.petKeeps.push(w.wi); if (s.petKeeps.length > 6) s.petKeeps.shift();
+      const p = WISH_POOL[w.wi % WISH_POOL.length];
+      return tl('你帮我实现了愿望(' + p[0] + ')。我收好了, 会记得很久。', 'You made my wish (' + p[1] + ') come true. Keeping it — I will remember.');
+    }
+  }
+  // 3) 纪念日: 它记得你们之间的日子
+  const age = dayGapK(sk.bornDay, day) + 1;
+  if ((age === 10 || age === 30 || age === 100) && !ev['age' + age]) { ev['age' + age] = 1; return tl('今天是我来到这里的第' + age + '天。谢谢你没把我当成摆设。', 'Day ' + age + ' since I arrived. Thanks for never treating me as decoration.'); }
+  if (s.streak >= 7 && s.lastActiveDate === day && !ev['stk' + day]) { ev['stk' + day] = 1; return tl('连击第' + s.streak + '天。这天值得记下来——我记了。', 'Streak day ' + s.streak + '. Worth recording — noted.'); }
+  // 4) 当天离开几小时: 回归台词(小时级)
+  const seen = s.petSeenMs;
+  if (!s.petBrainOpenDay && seen && dayGapK(todayKey(new Date(seen)), day) === 0) {
+    const gh = Math.floor((Date.now() - seen) / 3600000);
+    if (gh >= 4) { s.petBrainOpenDay = day; return tl('你走了' + gh + '个小时。我睡了午觉、出去转了两圈, 都好好的。', 'You were gone ' + gh + ' hours. I napped and strolled twice. All good.'); }
+  }
+  // 5) 隔日回归: 不指责, 它把家保持成你的样子
   if (!s.petBrainOpenDay && _lastSeen) {
-    const last = new Date(_lastSeen + 'T12:00:00');
-    const now = new Date(day + 'T12:00:00');
-    const gap = Math.max(0, Math.round((now - last) / 86400000));
+    const gap = dayGapK(_lastSeen, day);
     let line = null;
     if (gap === 1) line = tl('又是新的一天！我先把昨天的事忘一半，陪你从头来。', 'A brand-new day! I forgot half of yesterday — we start fresh together.');
-    else if (gap >= 2 && gap <= 4) line = tl(`我睡了${gap}个长觉，梦里还在练动作。`, `I took ${gap} long naps — kept practicing in my dreams.`);
-    else if (gap >= 5) line = tl('好久不见！我把自己照顾得很好，你也是吧？', 'Long time no see! I took good care of myself. You too, right?');
-    if (line) { s.petBrainOpenDay = day; return line; } // 每天只演一次
+    else if (gap >= 2 && gap <= 4) line = tl('我睡了' + gap + '个长觉, 把道具都擦了一遍。你回来正好。', 'I took ' + gap + ' long naps and dusted every prop. You are back at just the right time.');
+    else if (gap >= 5) line = tl('好久不见。我把自己照顾得很好, 这里也一直是你的样子。你也是吧?', 'Long time no see. I kept myself well, and this place stayed just as you left it. You too, right?');
+    if (line) { s.petBrainOpenDay = day; return line; }
   }
   return null;
 }

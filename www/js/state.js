@@ -51,7 +51,7 @@ let onSavedCb = null;
 export function setOnSaved(f) { onSavedCb = f; }
 
 export function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('save failed', e); }
+  try { state.petSeenMs = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('save failed', e); }
   if (onSavedCb) { try { onSavedCb(); } catch (e) {} }
 }
 
