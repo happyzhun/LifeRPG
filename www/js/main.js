@@ -11,7 +11,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.21'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.22'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -962,6 +962,8 @@ function init() {
   window.addEventListener('liferpg:hatched', () => setTimeout(shareHatch, 5000)); // 破壳动画4.4s播完再出卡片
   loadState();
   logic.checkDailyStreak();
+  // 从最近任务恢复(进程未死、页面不重载)时 init 不会再跑: 回前台补一次跨天检查, 修 v1.8.21 及以前的假断签 bug
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { logic.checkDailyStreak(); updateAll(); } });
   logic.checkBadges(ui);
   renderCatFilter();
   bindEvents();

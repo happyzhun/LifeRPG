@@ -129,6 +129,7 @@ export function checkDailyStreak() {
 export function recordDailyCheckin() {
   const s = getState();
   const today = todayKey();
+  s.lastActiveDate = today; // 断签判定锚点必须随打卡刷新(v1.8.22: 热会话跨午夜不重载时 init 不再跑到, 锚点过期=次日冷启动假断签)
   if (!s.dailyCheckins[today]) {
     s.dailyCheckins[today] = true;
     const oldStreak = s.streak;
