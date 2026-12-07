@@ -598,24 +598,50 @@ function drawZ(px, x, y, s) {
   px.line(x, y + s - 1, x + s - 1, y + s - 1, '#8a8a8a');
 }
 
+let _sceneOnce = false;
 export function renderPetScene(canvas, info) {
   const ctx = canvas.getContext('2d');
+  if (!_sceneOnce) { _sceneOnce = true; ensureSpr('_scene'); ensureSpr('_egg'); } // 场景家具/特效 + 壳片(在_egg模块)按需加载
+  // 高分辨率光栅(v1.8.19, 仅页面内画布): 与分享卡同款, 消灭分数倍放大的发虚。
+  // 离屏画布(分享卡自建并预设 scale) clientWidth=0, 一律不动其尺寸与变换
+  const cssW = canvas.clientWidth || 0;
+  if (cssW > 0) {
+    const kk = Math.max(2, Math.min(14, Math.round(cssW * Math.max(window.devicePixelRatio || 1, 1.5) / SC_W)));
+    if (canvas.width !== kk * SC_W) { canvas.width = kk * SC_W; canvas.height = kk * SC_H; }
+    ctx.setTransform(kk, 0, 0, kk, 0, 0);
+  }
   ctx.clearRect(0, 0, SC_W, SC_H);
   const px = new Px(ctx, SC_W, SC_H);
   const { gen, stage, bottomRow = 21, headTopRow = 7 } = info;
   let pose = info.pose || 'idle';
-  // 地面与草丛
-  px.line(1, GROUND, SC_W - 2, GROUND, '#ddd5c0');
-  for (const gx of [4, 8, 42, 45]) { px.p(gx, GROUND - 1, '#a8c89a'); px.p(gx + 1, GROUND - 1, '#a8c89a'); }
+  // 地面: 豆包草皮土砖整条(v1.8.19), 未到再画程序线+草丛
+  if (!drawImg(ctx, 'ground_tile', 1, GROUND - 2, SC_W - 2, 5)) {
+    px.line(1, GROUND, SC_W - 2, GROUND, '#ddd5c0');
+    for (const gx of [4, 8, 42, 45]) { px.p(gx, GROUND - 1, '#a8c89a'); px.p(gx + 1, GROUND - 1, '#a8c89a'); }
+  }
   // 宠物投影(宠物居中于第24列)
   for (let x = 17; x <= 31; x++) {
     const dx = (x - 24) / 7.5;
     if (dx * dx <= 1) px.p(x, GROUND, 'rgba(91,74,66,0.14)');
   }
   if (stage.key === 'egg' || inHatchNow()) { // 蛋窝(孵化后几秒仍在, 壳片有归宿)
-    for (let y = GROUND - 1; y <= GROUND + 1; y++)
-      for (let x = 17; x <= 31; x++)
-        if ((x + y) % 3 !== 0) px.p(x, y, '#b08b5e');
+    let nestDrawn = false;
+    if (sprImg('nest')) { // 豆包巢图: 128画布 bbox(6,22..122,106) → 按网格映射铺 x14..33, 底缘贴地面
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sprImg('nest'), 14 - (6 / 128) * 20, (GROUND + 1) - (106 / 128) * 8, 20, 8);
+      nestDrawn = true;
+    }
+    if (!nestDrawn) {
+      for (let y = GROUND - 1; y <= GROUND + 1; y++)
+        for (let x = 17; x <= 31; x++)
+          if ((x + y) % 3 !== 0) px.p(x, y, '#b08b5e');
+    }
+    if (inHatchNow() && sprImg('shellbit_0')) { // 孵化残片: 豆包壳片摆在窝边(整蛋碎裂叙事延续)
+      let n = 0;
+      for (const [sx, sy] of [[6, 19], [9, 18], [38, 19], [41, 18]])
+        if (drawImg(ctx, 'shellbit_' + (n % 4), sx, sy, 4, 4)) n++;
+      if (n === 0) for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [40, 20], [41, 21], [42, 21]]) px.p(fx, fy, '#e8e0cc');
+    }
     return;
   }
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
@@ -653,8 +679,10 @@ export function renderPetScene(canvas, info) {
       const dm = Math.hypot(x - 42, y - 5), dc = Math.hypot(x - 40, y - 4.5);
       if (dm <= 3.2 && dc > 2.6) px.p(x, y, '#f2cc8f');
     }
-    drawZ(px, 36, 14, 5); drawZ(px, 40, 10, 4); drawZ(px, 43, 8, 3);
-  } else if (pose === 'happy') { // 彩纸屑
+    if (!drawImg(ctx, 'zzz', 36, 9, 10, 7)) { // 豆包Zzz三连(小→大对角), 未到走程序Z
+      drawZ(px, 36, 14, 5); drawZ(px, 40, 10, 4); drawZ(px, 43, 8, 3);
+    }
+  } else if (pose === 'happy') {
     for (const [cx0, cy0, col] of [[37, 8, '#e2574c'], [40, 5, '#7fb069'], [43, 9, '#8fb8c9'], [45, 5, '#f2cc8f'], [38, 14, '#9b8ec4'], [44, 15, '#e8a598'], [9, 7, '#f2cc8f'], [6, 12, '#7fb069']]) {
       px.p(cx0, cy0, col); px.p(cx0 + 1, cy0, col);
     }
@@ -667,6 +695,7 @@ export function renderPetScene(canvas, info) {
       if (sx >= 16 && sx <= 32) sx = sx < 24 ? 15 - (sx - 16) : 33 + (sx - 32); // 挪出宠物带
       const sy = 2 + (srng() % 9);
       if (sx < 1 || sx > SC_W - 2) continue;
+      if (drawImg(ctx, 'twinkle', sx - 2, sy - 2, 5, 5)) continue; // 豆包四角星闪光
       px.p(sx, sy, '#e0b45f');
       px.p(sx - 1, sy, '#f2cc8f'); px.p(sx + 1, sy, '#f2cc8f');
       px.p(sx, sy - 1, '#f2cc8f'); px.p(sx, sy + 1, '#f2cc8f');
@@ -1082,6 +1111,15 @@ function drawSpr(ctx, key, cx, bottomRow, w, ox, dy) {
   ctx.drawImage(im, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
   return true;
 }
+// 非正方形贴图(地面砖/草窝/zzz等 v3 场景件): 按网格坐标任意宽高落位
+function drawImg(ctx, key, x, y, w, h) {
+  const im = sprImg(key);
+  if (!im) return false;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, x, y, w, h);
+  return true;
+}
+const EGG_TK = { '#faf4e6': 'cream', '#f0d69b': 'wheat', '#f3c2ae': 'bean', '#cde3b2': 'moss', '#b9d7ec': 'fog', '#dcc3ee': 'lilac' }; // 蛋色→豆包专属蛋图后缀(v1.8.19起有真图)
 // ---------- 人手一只的精灵变体: 蛋=色调+花纹烘焙进图(剪影裁剪); 宠物=调色板色相轻染 ----------
 const _varCache = {};
 function _hexRGB(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
@@ -1090,11 +1128,11 @@ function _drawVar(ctx, src, cx, bottomRow, w, ox, dy) { // 与 drawSpr 同几何
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(src, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
 }
-export function tintSprite(key, pal) { // 名带调色板的宠物, 精灵也要看得出色调: 'color'混合把色相拉向调色板, 保留明暗与剪影
-  const im = sprImg(key);
+export function tintSprite(key, pal, fb) { // 名带调色板的宠物, 精灵也要看得出色调: 'color'混合把色相拉向调色板, 保留明暗与剪影(fb=图未到时替代键, 如青年图用成年图)
+  const im = sprImg(key) || (fb ? sprImg(fb) : null);
   const pi = PALETTES.indexOf(pal);
   if (!im || pi < 0) return null;
-  const ck = 'tint|' + key + '|' + pi;
+  const ck = 'tint|' + (sprImg(key) ? key : fb) + '|' + pi;
   if (ck in _varCache) return _varCache[ck];
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const g = c.getContext('2d');
@@ -1152,6 +1190,15 @@ export function renderPet(canvas, poseOverride) {
   const pose = poseOverride || petPose(s);
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
+  // 高分辨率光栅(v1.8.19): 旧版光栅只有 24×24, 128px 豆包原图细节在光栅层被压掉, 总览比分享卡糙。
+  // 现按 CSS宽×max(dpr,1.5) 取整数格, 与分享卡同款: 小格画大画布, CSS 缩回显示宽。
+  // 离屏画布(分享卡) clientWidth=0: 不动尺寸与变换, 沿用其预设 scale
+  const cssW = canvas.clientWidth || 0;
+  if (cssW > 0) {
+    const kk = Math.max(4, Math.min(16, Math.round(cssW * Math.max(window.devicePixelRatio || 1, 1.5) / 24)));
+    if (canvas.width !== kk * 24) { canvas.width = kk * 24; canvas.height = kk * 24; }
+    ctx.setTransform(kk, 0, 0, kk, 0, 0);
+  }
   ctx.clearRect(0, 0, 24, 24);
   const px = new Px(ctx);
   // 破壳触发: 幼年且未播过 -> 当场播一次; 直接跳到青年/成年 -> 静默跳过
@@ -1175,10 +1222,14 @@ export function renderPet(canvas, poseOverride) {
       if (ep < 420) ox = [0, -1, 1, -1, 1, 0][Math.floor(ep / 70)]; // 偶尔自己晃一下
     }
     const sh0 = eggShell(s, stage);
-    const ev = eggVariant(sh0); // 蛋的色调+花纹按种子烘焙, 人手一只不重样
-    if (ev) { _drawVar(ctx, ev, 12, 22, 20, ox, 0); overlayCrack(px, sh0.crack, ox); }
-    else if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, sh0);
-    else overlayCrack(px, sh0.crack, ox);
+    const tk0 = EGG_TK[sh0.tone] || 'cream';
+    const eggKey = (sh0.crack >= 2 ? 'egg_crack_m_' : sh0.crack === 1 ? 'egg_crack_s_' : 'egg_') + tk0; // 专属蛋图: 颜色随种子, 裂纹是画好的整蛋(v1.8.19)
+    if (!drawSpr(ctx, eggKey, 12, 22, 20, ox, 0)) {
+      const ev = eggVariant(sh0); // 图未到: 程序染色兜底(旧链路)
+      if (ev) { _drawVar(ctx, ev, 12, 22, 20, ox, 0); overlayCrack(px, sh0.crack, ox); }
+      else if (!drawSpr(ctx, 'egg_pet', 12, 22, 20, ox, 0)) drawEgg(px, gen.pal, ox, sh0);
+      else overlayCrack(px, sh0.crack, ox);
+    }
     const epk = Math.floor((nowP + s.petSeed * 631) / 6200);
     const ek = MOOD_KAMO.egg;
     const re = { gen, stage, pose, bottomRow: 22, kamo: nowP < pokeUntil ? '(◎_◎?)!!' : ek[(epk + (s.petSeed || 0)) % ek.length] };
@@ -1191,14 +1242,20 @@ export function renderPet(canvas, poseOverride) {
     let hkamo;
     if (ht < 1600) {
       const ax = Math.round(Math.sin(ht / 60) * (1 + ht / 800));
-      drawEgg(px, gen.pal, ax, { tone: sh.tone, pattern: sh.pattern, crack: 2 });
+      if (!drawSpr(ctx, 'egg_crack_m_' + (EGG_TK[sh.tone] || 'cream'), 12, 22, 20, ax, 0))
+        drawEgg(px, gen.pal, ax, { tone: sh.tone, pattern: sh.pattern, crack: 2 });
       hkamo = ht < 900 ? tl('(◎口◎)!!', '(◎口◎)!!') : '(ノД`)ノ!!';
     } else {
       const k = Math.min(1, (ht - 1600) / 700);
       eggHalf(px, sh, -1, -Math.round(k * 4), Math.round(1 + k * 3));
       eggHalf(px, sh, 1, Math.round(k * 4), Math.round(1 + k * 3));
-      if (ht < 2500) for (const [sx, sy, col] of [[9, 8, '#f2cc8f'], [16, 9, '#e8a598'], [7, 13, '#e0b45f'], [17, 14, '#f2cc8f'], [12, 5, '#f8e3b5']]) { // 十字小星贴裂缝两侧爆开
-        px.p(sx, sy, col); px.p(sx - 1, sy, col); px.p(sx + 1, sy, col); px.p(sx, sy - 1, col);
+      if (ht < 2500) { // 豆包闪光星贴裂缝两侧爆开(程序十字兜底)
+        const tw = [[9, 6], [15, 7], [6, 11]];
+        let n = 0;
+        for (const [sx, sy] of tw) if (drawImg(ctx, 'twinkle', sx, sy, 5, 5)) n++;
+        if (!n) for (const [sx, sy, col] of [[9, 8, '#f2cc8f'], [16, 9, '#e8a598'], [7, 13, '#e0b45f'], [17, 14, '#f2cc8f'], [12, 5, '#f8e3b5']]) {
+          px.p(sx, sy, col); px.p(sx - 1, sy, col); px.p(sx + 1, sy, col); px.p(sx, sy - 1, col);
+        }
       }
       if (ht >= 2300) {
         const dy = -Math.round(Math.sin(Math.PI * Math.min(1, (ht - 2300) / 1100)) * 4);
@@ -1217,9 +1274,9 @@ export function renderPet(canvas, poseOverride) {
   const ry = (baby ? sz[3] : sz[1]) - (pose === 'sleep' ? 1 : 0);
   const baseCy = (baby ? 20 : 21) - ry; // 脚永远锚在底行(成年21/幼年20), 体型变化不穿地
   const cy = baseCy + o.dy;
-  const sprKey = (baby ? gen.body.key + '_baby' : gen.body.key + '_adult');
+  const sprKey = baby ? gen.body.key + '_baby' : gen.body.key + (stage.key === 'teen' ? '_teen' : '_adult');
   const wSpr = baby ? 20 : (stage.key === 'teen' ? 18 : 22); // 成长三段可见: 幼年Q版小只/青年瘦小/成年最大(18↔22差22%,肉眼可辨; 23会裁耳尖)
-  const tv = tintSprite(sprKey, gen.pal); // 调色板染色: 名字里的"薄荷/晴空"在毛色上看得见
+  const tv = tintSprite(sprKey, gen.pal, baby ? '' : gen.body.key + '_adult'); // 调色板染色: 青年图未到用成年图染色
   if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox, o.dy);
   else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox, o.dy)) {
     drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);

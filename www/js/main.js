@@ -8,11 +8,27 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.18'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.19'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- 头像像素图(v1.8.19): 豆包 avatar_a1..a10, 未到回退色底+颜文字 ----------
+const _avImgs = {};
+let _avLoading = false;
+function ensureAvatars() {
+  if (_avLoading) return;
+  _avLoading = true;
+  import('./sprites/_avatars.js').then(m => {
+    for (const [k, url] of Object.entries(m.S)) {
+      const im = new Image();
+      im.onload = () => { _avImgs[k] = im; updateAll(); renderSettings(); };
+      im.src = url;
+    }
+  }).catch(() => {}); // 图未到: 永远走颜文字兜底
+}
+function avImg(id) { return _avImgs['avatar_' + id] || null; }
 
 // ---------- toast / overlay ----------
 let toastTimer = null;
@@ -53,9 +69,21 @@ function updateAll() {
   $('neededXP').textContent = needed.toLocaleString();
   $('xpBarFill').style.width = progress + '%';
   $('xpProgress').textContent = Math.floor(progress) + '%';
+  ensureAvatars();
   const av = AVATARS.find(a => a.id === s.avatar) || AVATARS[0];
-  $('avatarFace').textContent = av.kamo;
-  fitKamo($('avatarFace'), Math.max(0, $('avatarDisplay').clientWidth - 10));
+  const avim = avImg(av.id);
+  if (avim) {
+    $('avatarFace').textContent = '';
+    let ai = $('avatarDisplay').querySelector('img.avatar-img');
+    if (!ai) { ai = document.createElement('img'); ai.className = 'avatar-img'; ai.alt = ''; $('avatarDisplay').appendChild(ai); }
+    if (ai.src !== avim.src) ai.src = avim.src;
+    ai.style.display = '';
+  } else {
+    const ai = $('avatarDisplay').querySelector('img.avatar-img');
+    if (ai) ai.style.display = 'none';
+    $('avatarFace').textContent = av.kamo;
+    fitKamo($('avatarFace'), Math.max(0, $('avatarDisplay').clientWidth - 10));
+  }
   $('avatarDisplay').style.background = av.bg;
   $('charNameDisplay').textContent = s.name;
   $('charTitleDisplay').textContent = logic.getCharacterTitle();
@@ -402,8 +430,14 @@ function renderSettings() {
   $('settingName').value = s.name || '';
   $('settingBio').value = s.bio || '';
   $('settingGoal').value = s.goalLevel || 50;
-  $('avatarSelector').innerHTML = AVATARS.map(a =>
-    `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}"><span class="avatar-face-sm">${esc(a.kamo)}</span></div>`).join('');
+  ensureAvatars();
+  $('avatarSelector').innerHTML = AVATARS.map(a => {
+    const im = avImg(a.id);
+    const inner = im
+      ? `<img class="avatar-img-sm" src="${im.src}" alt="">`
+      : `<span class="avatar-face-sm">${esc(a.kamo)}</span>`;
+    return `<div class="avatar-option kamo-opt ${s.avatar === a.id ? 'selected' : ''}" style="background:${a.bg}" data-action="select-avatar" data-id="${a.id}" title="${a.name}">${inner}</div>`;
+  }).join('');
   document.querySelectorAll('#avatarSelector .avatar-face-sm').forEach(el => fitKamo(el, 40));
   document.querySelectorAll('.lang-chip').forEach(ch => ch.classList.toggle('active', detectLang() === ch.dataset.lang));
   { const v = $('appVersion'); if (v) v.textContent = 'v' + APP_VERSION;
@@ -857,6 +891,16 @@ function initPetals() {
   const ctx = canvas.getContext('2d');
   let petals = [];
   const colors = ['rgba(127,176,105,ALPHA)', 'rgba(242,204,143,ALPHA)', 'rgba(232,165,152,ALPHA)'];
+  // 豆包花瓣图(v1.8.19): 到图后逐片换贴图, 未到走椭圆兜底
+  const petalImgs = [];
+  import('./sprites/_scene.js').then(m => {
+    for (const k of ['petal_pink', 'petal_white']) {
+      if (!m.S[k]) continue;
+      const im = new Image();
+      im.onload = () => petalImgs.push(im);
+      im.src = m.S[k];
+    }
+  }).catch(() => {});
   function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
   resize(); window.addEventListener('resize', resize);
   const count = Math.min(24, Math.floor(window.innerWidth / 28));
@@ -872,6 +916,8 @@ function initPetals() {
       this.vr = (Math.random() - 0.5) * 0.02;
       this.alpha = Math.random() * 0.18 + 0.08;
       this.color = colors[Math.floor(Math.random() * colors.length)].replace('ALPHA', this.alpha.toFixed(2));
+      this.img = null; // 约一半花瓣用图, 保持轻量
+      if (Math.random() < 0.55) this.imgKey = Math.random() < 0.5 ? 0 : 1;
     }
     update() {
       this.x += this.vx + Math.sin(this.y / 60) * 0.2;
@@ -880,8 +926,16 @@ function initPetals() {
     }
     draw() {
       ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rot);
-      ctx.fillStyle = this.color;
-      ctx.beginPath(); ctx.ellipse(0, 0, this.size, this.size * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      const im = this.imgKey != null ? petalImgs[this.imgKey % (petalImgs.length || 1)] : null;
+      if (im) {
+        ctx.globalAlpha = this.alpha + 0.22; // 像素图本身小, 略提不透明度才看得见
+        const w = this.size * 2.2;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, -w / 2, -w / 2, w, w);
+      } else {
+        ctx.fillStyle = this.color;
+        ctx.beginPath(); ctx.ellipse(0, 0, this.size, this.size * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
   }
