@@ -12,7 +12,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.24'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.25'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
