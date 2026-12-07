@@ -3,15 +3,15 @@ import { getState, saveState, loadState, replaceState, setOnSaved, watchExternal
 import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
-import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle } from './pet.js';
-import { brainTouch, openingLine } from './petBrain.js';
+import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle, petCelebrate } from './pet.js';
+import { brainTouch, openingLine, treasureLine, treasureProp } from './petBrain.js';
 import { captureLastActive as _capLA } from './petBrain.js';
 _capLA(getState()); // 必须早于 dailyCheck: 开场叙事要知道「上次是哪天」
 import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from './share.js';
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.20'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.21'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -715,6 +715,7 @@ function bindEvents() {
           const x0 = getState().totalXP;
           logic.completeTask(id, ui);
           celebrate(el, getState().totalXP - x0);
+          petCelebrate(); // 伙伴跳到跟前欢呼(抓眼球引交互)
           if (firstWin) toast(tl('🌟 今日首胜！小事也是经验值', '🌟 First win today! Small wins count'), 'success');
           else if (logic.pendingToday() === 0) toast(tl('🎉 今日任务全部完成！去晒一张日志吧', '🎉 All today\u0027s quests done — share your daily card!'), 'success');
         });
@@ -979,6 +980,17 @@ function init() {
   setTimeout(() => {
     const line = openingLine(getState());
     if (line) saveState();
+    if (!line && $('petBubble') && $('petBubble').hidden) { // 开场语之后: 今天开箱的话, 宝贝登场也打个招呼
+      const st0 = getState();
+      setTimeout(() => {
+        const st = getState();
+        if (st.petFindDay === todayKey() && $('petBubble') && $('petBubble').hidden) {
+          $('petBubble').textContent = treasureLine(st.petFindProp || treasureProp(st));
+          $('petBubble').hidden = false;
+          setTimeout(() => { $('petBubble').hidden = true; }, 3800);
+        }
+      }, 11000); // 等它散步捡宝回来(约10s)
+    }
     if (line && $('petBubble')) {
       $('petBubble').textContent = line; $('petBubble').hidden = false;
       clearTimeout(window.__petOpenT); window.__petOpenT = setTimeout(() => { $('petBubble').hidden = true; }, 4200);

@@ -1,7 +1,9 @@
 import { t as tl } from './i18n.js';
 // 宠物系统 —— 基因随机孵化 + 属性驱动进化。外观全部由已有数据推导，仅存一个种子。
 import { getState, saveState, todayKey } from './state.js';
-import { brainToday, brainNow, brainWatched, BRAIN_CHAINS } from './petBrain.js';
+import { brainToday, brainNow, brainWatched, BRAIN_CHAINS, brainAct, petCelebrate, petX } from './petBrain.js';
+export { petCelebrate };
+const sessX = petX;
 const BRAIN_PHASE_DUR = {}; for (const c of Object.values(BRAIN_CHAINS)) for (const [b, d] of c.phases) BRAIN_PHASE_DUR[b] = d || 9000;
 import { attrValue, ATTRIBUTES } from './data.js';
 // 精灵按物种按需加载: 首屏只下载/解析当前物种与蛋, 其余物种不占首屏
@@ -621,10 +623,12 @@ export function renderPetScene(canvas, info) {
     px.line(1, GROUND, SC_W - 2, GROUND, '#ddd5c0');
     for (const gx of [4, 8, 42, 45]) { px.p(gx, GROUND - 1, '#a8c89a'); px.p(gx + 1, GROUND - 1, '#a8c89a'); }
   }
-  // 宠物投影(宠物居中于第24列)
-  for (let x = 17; x <= 31; x++) {
-    const dx = (x - 24) / 7.5;
-    if (dx * dx <= 1) px.p(x, GROUND, 'rgba(91,74,66,0.14)');
+  // 宠物投影(跟随宠物所在列)
+  const pg = info.petGrid || 24;
+  const pcx = Math.max(18, Math.min(30, pg));
+  for (let x = Math.round(pcx - 7); x <= Math.round(pcx + 7); x++) {
+    const dx = (x - pcx) / 7.5;
+    if (dx * dx <= 1) { px.p(x, GROUND, 'rgba(40,32,26,0.30)'); px.p(x, GROUND + 1, 'rgba(40,32,26,0.16)'); } // 加深: 深色地砖上 0.14 不可见(vision实锤), 两行更贴地
   }
   if (stage.key === 'egg' || inHatchNow()) { // 蛋窝(孵化后几秒仍在, 壳片有归宿)
     let nestDrawn = false;
@@ -650,6 +654,7 @@ export function renderPetScene(canvas, info) {
   // 成长特性场景件(彩虹/靶心/创意芽): 画在宠物带之外, 先画让道具压前
   for (const k of (info.trait || [])) if (['CHA', 'FOC', 'CRE'].includes(k)) drawSceneTrait(px, k, P, WOOD);
   if (info.bit && drawProp(px, info.bit, info.bitPh || 0)) pose = null; // 正在玩的动作道具优先, 有道具就不再画姿态道具
+  if (info.treasure && !info.bit) drawProp(px, info.treasure, Math.floor(performance.now() / 1550) % 4); // 开箱宝贝摆在宝地区(它在摆弄)
   if (pose === 'read') { // 摊开的书(书页+文字行+书脊)
     px.p(36, 17, OUTLINE); px.p(45, 17, OUTLINE);
     px.rect(36, 18, 45, 24, OUTLINE); px.rect(37, 18, 39, 23, P); px.rect(42, 18, 44, 23, P);
@@ -1227,6 +1232,8 @@ export function renderPet(canvas, poseOverride) {
   const stage = petStage(s);
   ensureSpr(gen.body.key); ensureSpr('_egg'); // 只拉当前物种+蛋(约7KB), 其余物种不占首屏
   let pose = poseOverride || petPose(s);
+  const act = brainAct(s, performance.now(), new Date().getHours(), stage.key === 'egg'); // 走动/入场/开箱/召唤(v1.8.21); 蛋期钉窝
+  if (act.pose && performance.now() < act.poseUntil) pose = act.pose; // 完成任务召唤: 欢呼姿态优先
   const _bh = brainNow(brainToday(s), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours()));
   if (!poseOverride && _bh.pose) pose = _bh.pose; // 日程接管姿态(深夜sleep等); 分享卡/演示不受影响
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
@@ -1310,6 +1317,11 @@ export function renderPet(canvas, poseOverride) {
     return reh;
   }
   const baby = stage.key === 'baby';
+  // 走动定位(v1.8.21): 蛋期钉在巢里; 其余按大脑 x 偏移(格), 走路带小跳
+  const isEgg0 = stage.key === 'egg';
+  const mOff = isEgg0 ? 0 : Math.round(sessX());
+  const mox = isEgg0 ? 0 : sessX();
+  if (!isEgg0) o.dy += act.moveDy;
   const sz = BODY_SIZE[gen.body.key] || [7, 7, 5, 5];
   const rx = baby ? sz[2] : sz[0];
   const ry = (baby ? sz[3] : sz[1]) - (pose === 'sleep' ? 1 : 0);
@@ -1318,9 +1330,9 @@ export function renderPet(canvas, poseOverride) {
   const sprKey = baby ? gen.body.key + '_baby' : gen.body.key + (stage.key === 'teen' ? '_teen' : '_adult');
   const wSpr = baby ? 20 : (stage.key === 'teen' ? 18 : 22); // 成长三段可见: 幼年Q版小只/青年瘦小/成年最大(18↔22差22%,肉眼可辨; 23会裁耳尖)
   const tv = tintSprite(sprKey, gen.pal, baby ? '' : gen.body.key + '_adult'); // 调色板染色: 青年图未到用成年图染色
-  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox, o.dy);
-  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox, o.dy)) {
-    drawBody(px, gen.body.key, gen.pal, 12 + o.ox, cy, rx, ry + (o.ryAdd || 0), pose, o);
+  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy);
+  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy)) {
+    drawBody(px, gen.body.key, gen.pal, 12 + o.ox + mOff, cy, rx, ry + (o.ryAdd || 0), pose, o);
   }
   const tops = topAttrs(s);
   const trs = petTraits(s); // 签名特性(主属性≥14): 有特性的属性不再叠小配件, 避免糊脸
@@ -1328,15 +1340,15 @@ export function renderPet(canvas, poseOverride) {
   const accAny = gen.rarity.stars >= 2;
   const acc1 = !trs.includes(tops[0] && tops[0].key);
   const acc2 = !trs.includes(tops[1] && tops[1].key);
-  if (acc1 && (stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12, cy, rx, ry, gen.pal);
+  if (acc1 && (stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12 + mOff, cy, rx, ry, gen.pal);
   if (acc2 && stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
-    drawAcc(px, tops[1].key, 12, cy, rx, ry, gen.pal);
-  for (const k of trs) if (bodyTr.includes(k)) drawTrait(px, k, 12, cy, rx, ry, gen.pal);
+    drawAcc(px, tops[1].key, 12 + mOff, cy, rx, ry, gen.pal);
+  for (const k of trs) if (bodyTr.includes(k)) drawTrait(px, k, 12 + mOff, cy, rx, ry, gen.pal);
   if (baby && ht >= HATCH_DUR) { // 孵化后残留壳片, 摆在窝两侧
     for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
   }
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs };
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs, petGrid: 24 + mox + (o.ox || 0), treasure: (!isEgg0 && act.treasure) ? act.treasure : null };
   applyKamo(r.kamo, pose, gen.body.key);
   const sc = document.getElementById('petScene');
   if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)

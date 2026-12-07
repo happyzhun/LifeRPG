@@ -75,6 +75,118 @@ export function brainWatched() {
   return el < 4500 ? el : -1; // -1=没在看; >=0=已看了N毫秒
 }
 
+// ---------- 空间与抓眼球动作(v1.8.21): 走动/入场/吸引注意/开箱 ----------
+// 会话级单例(不进存档): x=相对中心格偏移, wp=行走目标
+const ACT_DEMO = (typeof location !== 'undefined' && location.search.match(/[?&]actdemo=([a-z]+)/) || [])[1] || null;
+const sess = { x: 0, state: 'idle', until: 0, nextBust: 0, bustStep: 0, treasPhase: 'none', poseUntil: 0, pose: null, peeked: false };
+export function petX() { return sess.x; }
+export function petAction() { return sess; }
+export function petPoseUntil() { return sess.poseUntil; }
+// 完成任务召唤(B3): 跳到跟前+欢呼6秒
+export function petCelebrate() {
+  const n = performance.now();
+  sess.state = 'bust'; sess.bustStep = 0; sess.until = n + 900;
+  sess.pose = 'happy'; sess.poseUntil = n + 6000;
+  if (sess.x > 3) sess.x = 2; // 在宝地区就回身跑到你身边(视觉跳变可接受)
+}
+const TREAS_PROPS = ['peck', 'dig', 'juggle', 'flex', 'groom', 'paintwave', 'slide'];
+function dateSeed(key) { let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0; return h; }
+export function treasureProp(s) {
+  const k = todayKey() + '|' + (s.petSeed | 0);
+  return TREAS_PROPS[Math.abs(dateSeed(k)) % TREAS_PROPS.length];
+}
+// 开箱后的气泡文案(点它=互动; 不催不指责)
+export function treasureLine(prop) {
+  const L = {
+    peck: tl('我捡到一把谷粒！你要来一口吗？', 'Found a handful of grain! Want a bite?'),
+    dig: tl('哐——挖到铲子。今天挖点什么好呢?', 'CLANG — a shovel! What shall we dig today?'),
+    juggle: tl('看！我会抛球了，练了一整晚。', 'Look! I learned juggling — practiced all night.'),
+    flex: tl('这个壶铃好重……但我举起来了！', 'This kettlebell is heavy… but I lifted it!'),
+    groom: tl('捡到一面小镜子，里面的小家伙很可爱。', 'Found a tiny mirror. Cute little guy inside.'),
+    paintwave: tl('我捡到了调色盘！想画你今天的样子。', 'Found a palette! Want to paint how today looked.'),
+    slide: tl('滑板！预备——冲!(放心,摔了会爬起来)', 'A skateboard! Ready—go! (If I fall, I get up.)'),
+  };
+  return L[prop] || tl('我今天发现了好东西！', 'I found something great today!');
+}
+// 每帧驱动: 入场探头 -> 开箱散步 -> 日常吸引注意爆发; 返回 {moveDy, walking, treasure}
+export function brainAct(s, now, hour, egg) {
+  const out = { moveDy: 0, walking: false, treasure: null };
+  if (egg) { sess.x = 0; return out; } // 蛋期钉在窝里: 不走路/不开箱/不跳 (孵化后第一帧才走入场)
+  const seed = s.petSeed | 0;
+  if (!sess.peeked) { // 开场从左侧走进来(1.4s): 第一眼就是活物
+    sess.peeked = true; sess.state = 'walkin'; sess.until = now + 1400; sess.x = -4;
+  }
+  if (!sess.nextBust) sess.nextBust = now + 40000 + (Math.abs(seed) % 25000);
+  if (sess.treasPhase === 'none' && !s.petFindDay) {
+    sess.treasPhase = 'walk'; sess.until = now + (ACT_DEMO === 'treasure' ? 300 : 2600); // 走到右侧宝地区
+    sess.treasT0 = now;
+  }
+  switch (sess.state) {
+    case 'walkin': {
+      const p = 1 - Math.max(0, (sess.until - now)) / 1400;
+      sess.x = -4 + 4 * Math.min(1, p);
+      sess.walking = true;
+      if (now > sess.until) { sess.state = 'idle'; sess.x = 0; } // 入场结束必须交还状态机, 否则永远卡在 walkin
+      break;
+    }
+    case 'idle': {
+      // 开箱叙事: 10s 后出门散步捡宝
+      if (sess.treasPhase === 'walk' && now - sess.treasT0 > (ACT_DEMO === 'treasure' ? 1200 : 9000)) {
+        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.until = now + 1600; sess.after = 'treasure';
+      } else if (now > sess.nextBust) { // 吸引注意: 原地大跳→走过去→再跳
+        sess.state = 'bust'; sess.bustStep = 0; sess.until = now + 900;
+      }
+      break;
+    }
+    case 'walk': {
+      const p = Math.min(1, (now - (sess.until - (sess.xTo > sess.xFrom ? 1600 : 1200))) / 1600);
+      const d = sess.xTo - sess.xFrom;
+      sess.x = sess.xFrom + d * p;
+      sess.walking = true;
+      if (p >= 1) {
+        sess.state = 'idle';
+        if (sess.after === 'treasure') {
+          sess.treasPhase = 'play'; sess.until = now + 5200;
+          s.petFindDay = todayKey(); s.petFindProp = TREAS_PROPS[Math.abs(dateSeed(todayKey() + '|' + seed)) % TREAS_PROPS.length];
+          saveState();
+        }
+        sess.after = null;
+      }
+      break;
+    }
+    case 'bust': {
+      const el = performance.now() - (sess.until - 900);
+      if (sess.bustStep === 0) { out.moveDy = el < 450 ? -3 : -1; if (el > 900) { sess.bustStep = 1; sess.until = performance.now() + 900; } }
+      else if (sess.bustStep === 1) {
+        // 小步挪位
+        sess.x += (now % 2 === 0) ? 0.05 : 0;
+        if (performance.now() > sess.until) { sess.bustStep = 2; sess.until = performance.now() + 900; }
+        out.moveDy = -1;
+      } else {
+        const el2 = performance.now() - (sess.until - 900);
+        out.moveDy = el2 < 450 ? -4 : -1;
+        if (performance.now() > sess.until) { sess.state = 'idle'; sess.nextBust = performance.now() + 45000 + (Math.abs(seed + Math.floor(now / 60000)) % 30000); }
+      }
+      break;
+    }
+  }
+  if (sess.treasPhase === 'walk') { /* waiting for idle trigger */ }
+  if (sess.treasPhase === 'play') {
+    out.treasure = s.petFindProp || treasureProp(s);
+    if (performance.now() > sess.until) {
+      sess.treasPhase = 'done';
+      sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.until = performance.now() + 1600; // 回家
+      sess.pose = 'happy'; sess.poseUntil = performance.now() + 4000; // 到家欢呼, 引你去点它
+    }
+  }
+  if (sess.treasPhase === 'treasure') out.treasure = s.petFindProp;
+  if (performance.now() < sess.poseUntil) { out.pose = sess.pose; }
+  if (sess.x < -4) sess.x = -4; if (sess.x > 4) sess.x = 4; // 活动范围±4格: 精灵半宽8格, 再大会被24格宠物画布裁身; 右缘恰好够到道具带(x36起)
+  if (sess.walking) out.moveDy = -Math.round(Math.abs(Math.sin(now / 130))) * 1;
+  sess.walking = false;
+  return out;
+}
+
 // ---------- 离线开场(C1): 打开App它先说一句「你不在时我在干嘛」 ----------
 // dailyCheck 会在加载时把 lastActiveDate 刷成今天, 必须初始化最早期抓一次上次日期
 let _lastSeen = null;
