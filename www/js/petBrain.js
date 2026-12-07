@@ -41,7 +41,7 @@ export function brainToday(s) {
   if (!s.petBrain || s.petBrain.day !== day) s.petBrain = { day, idx: 0, key: null, t0: 0, sleep: false };
   if (BRAIN_DEMO && CHAINS[BRAIN_DEMO]) {
     const b = s.petBrain;
-    if (b.key !== BRAIN_DEMO) { b.key = BRAIN_DEMO; b.t0 = performance.now(); b.sleep = false; }
+    if (b.key !== BRAIN_DEMO) { b.key = BRAIN_DEMO; b.t0 = Date.now(); b.sleep = false; }
     return b;
   }
   return s.petBrain;
@@ -51,15 +51,17 @@ export function brainToday(s) {
 // 返回 { chainKey, phaseBit, elapsed, sleep }
 export function brainNow(b, hour, allowedBits, wk) {
   const list = chainsOfDay(hour, wk);
-  if (b.key === null || (!BRAIN_DEMO && !list.includes(b.key))) { b.key = list[Math.min(b.idx, list.length - 1)]; if (!b.t0) b.t0 = performance.now(); }
+  // 锚点必须用 Date.now(): performance.now 从页面上次加载起算, 热重启后归零而 t0 已落盘 → elapsed 为负 → 永远卡链首(hop3)且相位取帧为 -1(宠物看似静止)。v1.8.25 根修。
+  if (b.key === null || (!BRAIN_DEMO && !list.includes(b.key))) { b.key = list[Math.min(b.idx, list.length - 1)]; if (!b.t0) b.t0 = Date.now(); }
   let c = CHAINS[b.key];
-  let el = performance.now() - b.t0;
+  let el = Date.now() - b.t0;
+  if (!(el >= 0) || el > 12 * 3600e3) { b.t0 = Date.now(); el = 0; } // 锚点异常(旧版 performance 存档/改系统钟): 自愈
   let total = c.phases.reduce((n, [, d]) => n + (d || 9000), 0);
   if (BRAIN_DEMO) el = el % total; // demo 循环播放便于观察
   if (el >= total && !BRAIN_DEMO) { // 换下一条链(落盘, 跨页签/重开连续); demo 链原地循环
     b.idx = (b.idx + 1) % list.length;
     b.key = list[b.idx];
-    b.t0 = performance.now();
+    b.t0 = Date.now();
     c = CHAINS[b.key];
     el = 0;
     saveState();
