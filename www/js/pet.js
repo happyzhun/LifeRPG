@@ -749,7 +749,22 @@ export function renderPetScene(canvas, info) {
   // 成长特性场景件(彩虹/靶心/创意芽): 画在宠物带之外, 先画让道具压前
   for (const k of (info.trait || [])) if (['CHA', 'FOC', 'CRE'].includes(k)) drawSceneTrait(px, k, P, WOOD);
   if (info.bit && drawProp(px, info.bit, info.bitPh || 0)) pose = null; // 正在玩的动作道具优先, 有道具就不再画姿态道具
-  if (info.treasure && !info.bit) drawProp(px, info.treasure, Math.floor(performance.now() / 1550) % 4); // 开箱宝贝摆在宝地区(它在摆弄)
+  else if (info.treasure) drawProp(px, info.treasure, Math.floor(performance.now() / 1550) % 4); // 当日捡到的宝贝全天摆在宝地区(说滑板就该看得见滑板)(v1.8.26)
+  // 天体盘: 白天太阳/夜晚月亮, 跟随真实昼夜; 雨雪雾天让位给天气层(v1.8.26, 此前月亮挂在瞌睡姿态上, 中午也出月亮)
+  const _sk = (getState().weather || {});
+  if (!['rain', 'storm', 'snow', 'fog'].includes(_sk.k)) {
+    const _h = new Date().getHours();
+    const _day = typeof _sk.day === 'boolean' ? _sk.day : (_h >= 6 && _h < 19);
+    if (_day) {
+      px.rect(40, 4, 44, 8, '#f2cc8f');
+      for (const [rx, ry] of [[42, 2], [42, 10], [38, 6], [46, 6], [39, 3], [45, 3], [39, 9], [45, 9]]) px.p(rx, ry, '#e0b45f');
+    } else {
+      for (let y = 2; y <= 8; y++) for (let x = 39; x <= 45; x++) {
+        const dm = Math.hypot(x - 42, y - 5), dc = Math.hypot(x - 40, y - 4.5);
+        if (dm <= 3.2 && dc > 2.6) px.p(x, y, '#f2cc8f');
+      }
+    }
+  }
   if (pose === 'read') { // 摊开的书(书页+文字行+书脊)
     px.p(36, 17, OUTLINE); px.p(45, 17, OUTLINE);
     px.rect(36, 18, 45, 24, OUTLINE); px.rect(37, 18, 39, 23, P); px.rect(42, 18, 44, 23, P);
@@ -773,14 +788,7 @@ export function renderPetScene(canvas, info) {
     px.rect(16, GROUND - 1, 32, GROUND - 1, '#b7d3a4');
     px.line(41, GROUND, 41, 19, WOOD); px.p(41, 18, '#e2574c');
     px.p(42, 16, '#c9c4b8'); px.p(41, 15, '#c9c4b8'); px.p(42, 14, '#c9c4b8'); px.p(41, 13, '#c9c4b8');
-  } else if (pose === 'sun') { // 太阳
-    px.rect(40, 4, 44, 8, '#f2cc8f');
-    for (const [rx, ry] of [[42, 2], [42, 10], [38, 6], [46, 6], [39, 3], [45, 3], [39, 9], [45, 9]]) px.p(rx, ry, '#e0b45f');
-  } else if (pose === 'doze' || pose === 'sleep') { // 弦月+Zzz(镂空画月, 不糊背景色)
-    for (let y = 2; y <= 8; y++) for (let x = 39; x <= 45; x++) {
-      const dm = Math.hypot(x - 42, y - 5), dc = Math.hypot(x - 40, y - 4.5);
-      if (dm <= 3.2 && dc > 2.6) px.p(x, y, '#f2cc8f');
-    }
+  } else if (pose === 'doze' || pose === 'sleep') { // Zzz(天体盘已统一画, 不再挂月亮)(v1.8.26)
     if (!drawImg(ctx, 'zzz', 36, 9, 10, 7)) { // 豆包Zzz三连(小→大对角), 未到走程序Z
       drawZ(px, 36, 14, 5); drawZ(px, 40, 10, 4); drawZ(px, 43, 8, 3);
     }
@@ -1133,10 +1141,14 @@ function drawProp(px, id, ph) {
     px.rect(41, 22, 46, 24, '#b08b5e'); px.p(42, 21, '#b08b5e'); px.p(44, 21, '#b08b5e'); px.p(46, 21, '#b08b5e');
     px.p(43, 23, '#8f6f49'); px.p(45, 22, '#8f6f49');
     if (ph === 0 || ph === 2) { px.p(39, 20, '#8f6f49'); px.p(45, 20, '#b08b5e'); } // 铲到时溅起土粒
-  } else if (id === 'sing') { // 立式麦克风(音符沿话筒攀升)
-    px.rect(39, 24, 44, 24, METAL); px.line(41, 23, 41, 17, METAL);
-    px.rect(39, 13, 43, 16, '#555a63'); px.p(40, 14, '#9aa0ab'); px.p(42, 15, '#9aa0ab');
-    for (let i = 0; i < 3; i++) px.p(36 + ph + i, 15 - ph - i, '#7fb069');
+  } else if (id === 'sing') { // 立式麦克风(大头带声孔格栅+八分音符, 防误认信箱)(v1.8.26)
+    px.rect(39, 24, 44, 24, METAL); px.p(41, 24, METAL); px.line(41, 23, 41, 17, METAL);
+    px.rect(39, 12, 43, 16, '#555a63');
+    px.p(40, 13, '#9aa0ab'); px.p(42, 13, '#9aa0ab'); px.p(40, 15, '#7f8894'); px.p(42, 15, '#9aa0ab'); px.p(41, 14, '#9aa0ab');
+    const nx = 36 + ph; // 八分音符: 2x2 符头+符干(绿)
+    px.rect(nx, 20, nx + 1, 21, '#7fb069'); px.line(nx + 1, 20, nx + 1, 17, '#7fb069');
+    const mx = 44 - ph; // 第二音符(红, 反相)
+    px.rect(mx, 19, mx + 1, 20, '#e2574c'); px.line(mx, 19, mx, 16, '#e2574c');
   } else if (id === 'juggle') { // 杂耍球按相位轮换三个槽位+地上两只
     const cols = ['#e2574c', '#f2cc8f', '#8fb8c9'], hi = ['#f0837a', '#f8e3b5', '#bcd8e3'];
     const slots = [[37, 11], [41, 8], [45, 11]];

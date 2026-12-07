@@ -130,6 +130,7 @@ export function brainAct(s, now, hour, egg) {
   const out = { moveDy: 0, walking: false, treasure: null };
   if (egg) { sess.x = 0; return out; } // 蛋期钉在窝里: 不走路/不开箱/不跳 (孵化后第一帧才走入场)
   const seed = s.petSeed | 0;
+  if (sess.treasPhase === 'none' && s.petFindDay === todayKey()) sess.treasPhase = 'done'; // 今天已捡过宝: 直接进散步档(v1.8.26)
   if (!sess.peeked) { // 开场从左侧走进来(1.4s): 第一眼就是活物
     sess.peeked = true; sess.state = 'walkin'; sess.until = now + 1400; sess.x = -4;
   }
@@ -149,36 +150,51 @@ export function brainAct(s, now, hour, egg) {
     case 'idle': {
       // 开箱叙事: 10s 后出门散步捡宝
       if (sess.treasPhase === 'walk' && now - sess.treasT0 > (ACT_DEMO === 'treasure' ? 1200 : 9000)) {
-        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.until = now + 1600; sess.after = 'treasure';
+        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.walkDur = 1600; sess.until = now + 1600; sess.after = 'treasure';
       } else if (now > sess.nextBust) { // 吸引注意: 原地大跳→走过去→再跳
         sess.state = 'bust'; sess.bustStep = 0; sess.until = now + 900;
+      } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常散步(v1.8.26): 溜达到某处张望, 再走回家
+        const T = [-3, -2, 2, 3];
+        const tx = T[Math.abs((seed >> 2) + Math.floor(now / 1000)) % T.length];
+        if (Math.abs(tx - sess.x) < 1) { sess.nextStroll = now + 20000; break; }
+        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx; sess.walkDur = 2000; sess.until = now + 2000; sess.after = 'strollpause';
       }
       break;
     }
     case 'walk': {
-      const p = Math.min(1, (now - (sess.until - (sess.xTo > sess.xFrom ? 1600 : 1200))) / 1600);
+      const wd = sess.walkDur || 1600;
+      const p = Math.min(1, (now - (sess.until - wd)) / wd);
       const d = sess.xTo - sess.xFrom;
       sess.x = sess.xFrom + d * p;
       sess.walking = true;
+      out.moveDy = (Math.floor(now / 200) % 2) ? -1 : 0; // 走路起伏, 不是平移滑行(v1.8.26)
       if (p >= 1) {
         sess.state = 'idle';
         if (sess.after === 'treasure') {
           sess.treasPhase = 'play'; sess.until = now + 5200;
           s.petFindDay = todayKey(); s.petFindProp = TREAS_PROPS[Math.abs(dateSeed(todayKey() + '|' + seed)) % TREAS_PROPS.length];
           saveState();
+        } else if (sess.after === 'strollpause') {
+          sess.state = 'pause'; sess.until = now + 2200 + (Math.abs(seed) % 2600); // 途中歇脚张望
+        } else if (sess.after === 'homeward') {
+          sess.nextStroll = now + 50000 + (Math.abs(seed >> 3) % 55000); // 到家, 下次散步 50~105s 后
         }
         sess.after = null;
       }
       break;
     }
+    case 'pause': {
+      if (now > sess.until) { sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.walkDur = 1800; sess.until = now + 1800; sess.after = 'homeward'; }
+      break;
+    }
     case 'bust': {
       const el = performance.now() - (sess.until - 900);
-      if (sess.bustStep === 0) { out.moveDy = el < 450 ? -3 : -1; if (el > 900) { sess.bustStep = 1; sess.until = performance.now() + 900; } }
+      if (sess.bustStep === 0) { out.moveDy = el < 450 ? -3 : -1; if (el > 900) { sess.bustStep = 1; sess.bustX0 = sess.x; sess.until = performance.now() + 900; } }
       else if (sess.bustStep === 1) {
-        // 小步挪位
-        sess.x += (now % 2 === 0) ? 0.05 : 0;
+        const bp = Math.min(1, el / 900);
+        sess.x = sess.bustX0 + (0 - sess.bustX0) * bp; // 真的走到你身边(v1.8.26)
+        sess.walking = true; out.moveDy = -1;
         if (performance.now() > sess.until) { sess.bustStep = 2; sess.until = performance.now() + 900; }
-        out.moveDy = -1;
       } else {
         const el2 = performance.now() - (sess.until - 900);
         out.moveDy = el2 < 450 ? -4 : -1;
@@ -187,14 +203,13 @@ export function brainAct(s, now, hour, egg) {
       break;
     }
   }
+  if (sess.x < -4) sess.x = -4; else if (sess.x > 5) sess.x = 5; // 位置钳制, 不许溜出舞台(v1.8.26)
   if (sess.treasPhase === 'walk') { /* waiting for idle trigger */ }
-  if (sess.treasPhase === 'play') {
-    out.treasure = s.petFindProp || treasureProp(s);
-    if (performance.now() > sess.until) {
-      sess.treasPhase = 'done';
-      sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.until = performance.now() + 1600; // 回家
-      sess.pose = 'happy'; sess.poseUntil = performance.now() + 4000; // 到家欢呼, 引你去点它
-    }
+  if (s.petFindDay === todayKey() && s.petFindProp) out.treasure = s.petFindProp; // 当日宝贝全天常驻展示(v1.8.26): 说滑板就该看得见滑板
+  if (sess.treasPhase === 'play' && performance.now() > sess.until) {
+    sess.treasPhase = 'done';
+    sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.walkDur = 1600; sess.until = performance.now() + 1600; // 回家
+    sess.pose = 'happy'; sess.poseUntil = performance.now() + 4000; // 到家欢呼, 引你去点它
   }
   if (sess.treasPhase === 'treasure') out.treasure = s.petFindProp;
   if (performance.now() < sess.poseUntil) { out.pose = sess.pose; }
