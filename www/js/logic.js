@@ -292,11 +292,19 @@ export function canOpenChest(chest) {
   const s = getState();
   if (s.gold < chest.cost) return false;
   if (chest.limitType === 'unlimited') return true;
+  if (chest.limitType === 'cooldown') return chestCooldownLeft(chest) <= 0; // v1.8.28: N天冷却(传说箱), 攒币灯塔常驻
   if (chest.limitType === 'once') {
     const total = Object.values(s.shopRecord[chest.id] || {}).reduce((a, b) => a + b, 0);
     return total < (chest.limitCount || 1);
   }
   return getChestUsedCount(chest) < chest.limitCount;
+}
+export function chestCooldownLeft(chest) { // 冷却还剩几天(0=可开)
+  const rec = getState().shopRecord[chest.id] || {};
+  const last = Object.keys(rec).sort().pop();
+  if (!last) return 0;
+  const gap = Math.round((Date.parse(todayKey() + 'T12:00:00') - Date.parse(last + 'T12:00:00')) / 86400000);
+  return Math.max(0, (chest.cooldownDays || 30) - gap);
 }
 
 function applyReward(reward) {
@@ -333,11 +341,27 @@ export function openChest(chestId, ui) {
     resultDesc = chest.customRewardText || chest.desc;
     addLog(t(`🎁开启自定义宝箱【${chest.name}】`, `🎁 Opened custom chest: ${chest.name}`), 0);
   } else {
-    const reward = chest.rewards[Math.floor(Math.random() * chest.rewards.length)];
+    // v1.8.28: 加权随机 + 保底(连续2次未中 pity 奖, 第3次必从 pity 奖池抽)
+    const s2 = getState();
+    s2.chestPity = s2.chestPity || {};
+    const highs = chest.rewards.filter(r => r.pity);
+    let pool = chest.rewards;
+    if (highs.length && (s2.chestPity[chest.id] || 0) >= 2) pool = highs;
+    let tot = 0;
+    for (const r of pool) tot += (r.w || 1);
+    let x = Math.random() * tot, reward = pool[pool.length - 1];
+    for (const r of pool) { x -= (r.w || 1); if (x <= 0) { reward = r; break; } }
+    s2.chestPity[chest.id] = reward.pity ? 0 : (s2.chestPity[chest.id] || 0) + 1;
     const actual = applyReward(reward);
     resultTitle = reward.title;
     resultDesc = t(`${reward.desc}\n【实际获得】：${actual}`, `${reward.desc}\n[What you actually got] ${actual}`);
     addLog(t(`🎁开启${chest.name}：${reward.title}`, `🎁 Opened ${chest.name}: ${reward.title}`), 0);
+    if (chest.id === 'chest_legend') { // 传说箱纪念: 宠物记日记, 每次都是"我们的日子"
+      s2.petLegendN = (s2.petLegendN || 0) + 1;
+      s2.petDiary = s2.petDiary || [];
+      s2.petDiary.unshift({ d: todayKey(), t: t('主人开了第' + s2.petLegendN + '个传说宝箱, 我们庆祝了一下', 'Opened legendary chest #' + s2.petLegendN + ' — we celebrated') });
+      if (s2.petDiary.length > 14) s2.petDiary.length = 14;
+    }
   }
   saveState();
   return { title: resultTitle, desc: resultDesc };

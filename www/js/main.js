@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.27'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.28'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -426,6 +426,10 @@ function renderShop() {
     let limitTip = '';
     if (chest.limitType === 'daily') limitTip = tl(`<div class="limit-tip">今日剩余:${chest.limitCount - used}/${chest.limitCount}</div>`, `<div class="limit-tip">Left today: ${chest.limitCount - used}/${chest.limitCount}</div>`);
     else if (chest.limitType === 'once') limitTip = tl(`<div class="limit-tip">终身仅可开启${chest.limitCount}次</div>`, `<div class="limit-tip">Limited to ${chest.limitCount} opens, lifetime</div>`);
+    else if (chest.limitType === 'cooldown') { // v1.8.28: 传说箱冷却提示
+      const left = logic.chestCooldownLeft(chest);
+      limitTip = left > 0 ? tl(`<div class="limit-tip">${left}天后可再次开启</div>`, `<div class="limit-tip">Ready again in ${left} day(s)</div>`) : tl(`<div class="limit-tip">✨ 今天可以开!</div>`, `<div class="limit-tip">✨ Openable today!</div>`);
+    }
     html += `
       <div class="chest-card ${chest.isCustom ? 'is-custom' : ''} ${ok ? '' : 'disabled'}" data-action="open-chest" data-id="${esc(chest.id)}">
         ${chest.isCustom ? `<button class="chest-delete-btn" data-action="delete-chest" data-id="${esc(chest.id)}">✕</button>` : ''}
@@ -590,6 +594,7 @@ let currentChestId = null;
 async function tryOpenChest(chestId) {
   const result = logic.openChest(chestId, ui);
   if (!result) return;
+  if (chestId === 'chest_legend') { petCelebrate(); petSay(tl('传说宝箱! 值得绕场一周!', 'A legendary chest! Worth a victory lap!'), 5200); } // v1.8.28: 宠物陪你庆祝
   openModal('chestOpenModal');
   const box = $('chestAnimBox');
   box.classList.remove('open'); box.textContent = '📦';
