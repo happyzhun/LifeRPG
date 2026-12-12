@@ -106,7 +106,7 @@ export function petPose(s = getState()) {
   const done = Object.values(s.taskCompletions || {}).filter(a => a.includes(todayKey())).length;
   if (!done) return h >= 19 ? 'doze' : 'sun';
   if (top === 'health') return 'stretch';
-  if (top === 'learning') return 'read';
+  if (top === 'learning') return 'content'; // 读书移到读书角行为链(v1.8.34), 姿态层不再凭空捧书
   if (top === 'creation') return 'paint';
   if (top === 'mindset') return 'zen';
   if (top === 'social') return 'happy';
@@ -122,7 +122,8 @@ const ACT_CN = {
   stretch: tl('正在做拉伸', 'Doing stretches'), groom: tl('正在洗脸', 'Washing its face'),
   spin: tl('正在转圈圈', 'Spinning in circles'), dig: tl('正在挖宝', 'Busy digging for treasure'),
   juggle: tl('正在练抛球', 'Practicing juggling'), flex: tl('正在举壶铃', 'Lifting the kettlebell'),
-  slide: tl('正在玩滑板', 'Skateboarding'), peck: tl('正在啄谷粒', 'Pecking at grain'),
+  slide: tl('正在玩滑板', 'Skateboarding'),  peck: tl('正在啄谷粒', 'Pecking at grain'),
+  read: tl('在读书角安静看书', 'Reading quietly in its corner'),
   paintwave: tl('正在涂鸦', 'Doodling away'), cheek: tl('正在藏零食', 'Hiding snacks'),
   sniff: tl('正在闻来路的风', 'Sniffing the wind'), wobble: tl('正在慢慢晃', 'Swaying gently'),
   melt: tl('正在慢慢融化', 'Slowly melting'), charge: tl('正在蓄力', 'Powering up'),
@@ -163,7 +164,7 @@ export function petStatusText(gen, stage, pose, s, ctx) {
     sleep: tl('睡着了。明天见。', 'Fast asleep. See you tomorrow.'),
     happy: tl('蹦蹦跳跳，今天的你让它很开心。', 'Hop hop — today with you is happy.'),
     stretch: tl('在跟着你做拉伸！呼吸要慢。', 'Stretching along with you! Slow breaths.'),
-    read: tl('捧着一本书，和你一起进步。', 'Reading a book, growing with you.'),
+    read: tl('在读书角翻着书，和你一起进步。', 'Reading in its corner, growing with you.'),
     paint: tl('在涂鸦，画的全是你完成的任务。', 'Doodling all your finished tasks!'),
     zen: tl('闭眼打坐，和你一样稳。', 'Eyes closed, zen — steady like you.'),
     eat: tl('开饭啦！完成任务的自己值得好饭。', 'Dinner time! Doers deserve a good meal.'),
@@ -757,6 +758,20 @@ export function renderPetScene(canvas, info) {
   const P = '#f6f1e0', WOOD = '#a98467', METAL = '#8a8a8a';
   // 成长特性场景件(彩虹/靶心/创意芽): 画在宠物带之外, 先画让道具压前
   for (const k of (info.trait || [])) if (['CHA', 'FOC', 'CRE'].includes(k)) drawSceneTrait(px, k, P, WOOD);
+  // v1.8.34 读书角(道具带): 书堆——深色书脊+浅色页口+分界线, 一眼像书; 读书相时堆顶摊开一本翻页
+  px.rect(37, 23, 44, 24, '#e2574c'); px.p(37, 23, '#a84238'); px.p(37, 24, '#a84238'); // 红书: 书脊(左,深)
+  px.rect(43, 23, 44, 24, '#f6f1e0'); px.p(42, 23, '#c9584d'); px.p(42, 24, '#c9584d'); // 红书: 页口(右,米)+封面分界
+  px.rect(38, 21, 43, 22, '#7f92b5'); px.p(38, 21, '#5b6b8a'); px.p(38, 22, '#5b6b8a'); // 蓝书压上: 书脊
+  px.rect(42, 21, 43, 22, '#f6f1e0'); px.p(41, 21, '#6a7ea3'); px.p(41, 22, '#6a7ea3'); // 蓝书: 页口+分界
+  px.rect(45, 19, 46, 24, '#7fb069'); px.rect(45, 19, 46, 19, '#f6f1e0'); px.rect(45, 22, 46, 22, '#f6f1e0'); // 绿书立放: 顶页口+书名带
+  if (info.reading) {
+    const ph = Math.floor(performance.now() / 1400) % 2;
+    px.rect(37, 19, 39, 20, '#f6f1e0'); px.rect(41, 19, 43, 20, '#f6f1e0'); // 摊开左右页
+    px.p(40, 19, '#c9584d'); px.p(40, 20, '#c9584d'); // 红色书脊
+    px.line(37, 20, 39, 20, '#b7ad97'); // 左页文字行
+    if (!ph) px.line(41, 20, 43, 20, '#b7ad97'); // 右页文字行
+    else { px.p(43, 18, '#f6f1e0'); px.p(42, 19, '#e8e1cc'); } // 翻页瞬间: 右页翘角
+  }
   if (info.bit && drawProp(px, info.bit, info.bitPh || 0)) pose = null; // 正在玩的动作道具优先, 有道具就不再画姿态道具
   else if (info.treasure) drawProp(px, info.treasure, Math.floor(performance.now() / 1550) % 4); // 当日捡到的宝贝全天摆在宝地区(说滑板就该看得见滑板)(v1.8.26)
   // 天体盘: 白天太阳/夜晚月亮, 跟随真实昼夜; 雨雪雾天让位给天气层(v1.8.26, 此前月亮挂在瞌睡姿态上, 中午也出月亮)
@@ -774,15 +789,8 @@ export function renderPetScene(canvas, info) {
       }
     }
   }
-  if (pose === 'read') { // 书随宠物(v1.8.33): 摊在爪前的书, 书页文字行会翻页——书不再和宠物各摆各的
-    const pg = Math.round(info.petGrid || 24), L = pg - 4, R = pg + 4;
-    const ph = Math.floor(performance.now() / 1300) % 2; // ~1.3s 一页
-    px.p(L, 20, OUTLINE); px.p(R, 20, OUTLINE);
-    px.rect(L, 21, R, 24, OUTLINE); px.rect(L + 1, 21, pg - 1, 23, P); px.rect(pg + 1, 21, R - 1, 23, P);
-    px.line(L + 1, 22, pg - 1, 22, '#b7ad97');
-    if (!ph) { px.line(pg + 1, 22, R - 1, 22, '#b7ad97'); px.line(L + 1, 23, pg - 1, 23, '#b7ad97'); }
-    else { px.p(R - 1, 21, OUTLINE); px.p(R - 2, 21, P); px.line(pg + 1, 23, R - 2, 23, '#b7ad97'); } // 翻页瞬间: 右页卷角
-  } else if (pose === 'eat') { // 饭碗+饭粒+热气
+  if (pose === 'read') { /* v1.8.34: 书本体已迁到右侧读书角(drawReadingCorner 段), 姿态层只留低头表情(EMO read=down), 不再往身上糊书 */ }
+  else if (pose === 'eat') { // 饭碗+饭粒+热气
     px.rect(36, 21, 45, 21, '#6b95a8');
     px.rect(37, 22, 44, 23, '#8fb8c9'); px.rect(38, 24, 43, 24, '#8fb8c9');
     px.rect(38, 19, 43, 20, '#f4f0e6'); px.p(39, 18, '#c97b63'); px.p(42, 18, '#7fb069');
@@ -910,6 +918,7 @@ function allowedBits(perso, lvl, hour, wk) {
   if (hour >= 6 && hour < 10) b.push('yawn');     // 早晨打哈欠
   if (hour >= 13 && hour < 16) b.push('drowsy');  // 午后犯困
   if (hour >= 20 && hour < 22) b.push('content'); // 晚上满足
+  if (hour >= 9 && hour < 19) b.push('read'); // 读书相需在池内(v1.8.34): brainNow 相位回退按此池校验, 缺了会被换掉
   const wb = wk === 'rain' || wk === 'storm' ? 'umbrella' : wk === 'snow' ? 'snowplay' : wk === 'wind' ? 'kite' : wk === 'fog' ? 'sniff' : null;
   if (wb) b.push(wb); // 天气专属动作(v1.8.23): 不设解锁门槛, 天天见
   return b;
@@ -933,6 +942,7 @@ function applyBit(id, p, o) {
     case 'lookaround': o.eyes = 'side'; if (on) o.ox = [0, -1, 0, 1][step]; o.rot = 0.07 * Math.sin(p * Math.PI * 4); break; // 被注视: 好奇张望(探头歪身)
     case 'cheek': o.mouth = 'w'; o.eyes = 'closed'; o.ryAdd = 1; break;
     case 'sniff': if (on) o.dy = [0, -1, 0, -1][step]; o.mouth = 'o'; break;
+    case 'read': o.eyes = 'down'; o.rot = 0.035 * Math.sin(p * Math.PI * 2); break; // 看书(v1.8.34): 低头+轻微呼吸起伏
     case 'dig': o.eyes = 'side'; if (on) o.dy = [1, 0, 1, 0][step]; break;
     case 'freeze': o.eyes = 'surprise'; if (on) o.decor = 'excl'; break;
     case 'sneaky': o.eyes = 'side'; o.ox = Math.round(Math.sin(p * 6) * 1.4); break;
@@ -1409,10 +1419,14 @@ export function renderPet(canvas, poseOverride) {
   ensureSpr(gen.body.key); ensureSpr('_egg'); // 只拉当前物种+蛋(约7KB), 其余物种不占首屏
   let pose = poseOverride || petPose(s);
   const _bh_wk = (getState().weather || {}).k || null;
-  const _bh = brainNow(brainToday(getState()), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours(), _bh_wk), _bh_wk);
+  // v1.8.34: 主人今日主任务是学习 → 传 learn 让白天日程插一条读书链(宠物陪你自习)
+  const _dc = (s.daily && s.daily.date === todayKey() && s.daily.cats) || {};
+  let _lt = null, _lm = 0; for (const [_ck, _cn] of Object.entries(_dc)) if (_cn > _lm) { _lm = _cn; _lt = _ck; }
+  const _bh = brainNow(brainToday(getState()), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours(), _bh_wk), _bh_wk, _lt === 'learning');
   const act = brainAct(s, performance.now(), new Date().getHours(), stage.key === 'egg', _bh.phaseBit); // 走动/入场/开箱/召唤 + 猫节奏(v1.8.33)
   if (act.pose && performance.now() < act.poseUntil) pose = act.pose; // 完成任务召唤: 欢呼姿态优先
   if (!poseOverride && _bh.pose) pose = _bh.pose; // 日程接管姿态(深夜sleep等); 分享卡/演示不受影响
+  if (!poseOverride && _bh.phaseBit === 'read') pose = 'read'; // 读书相姿态(v1.8.34): 低头看书
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');
   // 高分辨率光栅(v1.8.19): 旧版光栅只有 24×24, 128px 豆包原图细节在光栅层被压掉, 总览比分享卡糙。
@@ -1528,7 +1542,7 @@ export function renderPet(canvas, poseOverride) {
     for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
   }
   // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs, petGrid: 24 + mox + (o.ox || 0), treasure: (!isEgg0 && act.treasure) ? act.treasure : null };
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs, petGrid: 24 + mox + (o.ox || 0), reading: !poseOverride && _bh.phaseBit === 'read', treasure: (!isEgg0 && act.treasure) ? act.treasure : null };
   applyKamo(r.kamo, pose, gen.body.key);
   const sc = document.getElementById('petScene');
   if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)

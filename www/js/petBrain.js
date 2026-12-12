@@ -16,21 +16,25 @@ const CHAINS = {
   snowday:  { pose: null,    phases: [['snowplay', 8000], ['hop3', 6000], ['content', 7000]] },
   windyday: { pose: null,    phases: [['kite', 8000], ['hop3', 6000], ['lookaround', 5000]] },
   fogday:   { pose: null,    phases: [['sniff', 6000], ['drowsy', 8000], ['stretch', 6000]] },
+  // v1.8.34 读书链: 走到右侧读书角→坐下看书→梳理→再看→满足(书是世界道具, 行为与道具绑定)
+  readtime: { pose: null,    phases: [['read', 11000], ['groom', 6000], ['read', 8000], ['content', 6000]] },
 };
 export const BRAIN_CHAINS = CHAINS;
 // 天气→链: 深夜不用(睡觉最大)
 const WK_CHAIN = { rain: 'rainday', storm: 'rainday', snow: 'snowday', wind: 'windyday', fog: 'fogday' };
 
 // 当日链表: 作息随真实时钟(深夜=睡; 早晨=醒; 午后=困; 晚间=安稳); 天气替换中段 play
-export function chainsOfDay(hour, wk) {
+export function chainsOfDay(hour, wk, learn) {
   let list;
   if (hour >= 23 || hour < 6) list = ['winddown'];
   else if (hour < 9) list = ['wake', 'play', 'winddown'];
-  else if (hour < 12) list = ['play', 'drowse', 'play'];
-  else if (hour < 16) list = ['drowse', 'play', 'winddown'];
-  else if (hour < 19) list = ['play', 'play', 'drowse'];
+  else if (hour < 12) list = ['play', 'readtime', 'drowse', 'play'];
+  else if (hour < 16) list = ['drowse', 'readtime', 'winddown'];
+  else if (hour < 19) list = ['readtime', 'play', 'drowse'];
   else if (hour < 22) list = ['play', 'winddown'];
   else list = ['winddown'];
+  // v1.8.34: 主人今天主任务是学习类 → 宠物白天随时也捧书自习(行为呼应)
+  if (learn && hour >= 9 && hour < 22 && !list.includes('readtime')) list.splice(1, 0, 'readtime');
   const wc = WK_CHAIN[wk];
   if (wc) { const i = list.indexOf('play'); if (i >= 0) list[i] = wc; }
   return list;
@@ -53,8 +57,8 @@ export function brainToday(s) {
 
 // 当前(链, 阶段): 链走完自动进下一条。调用方每帧传入当日链表与允许动作池做回退。
 // 返回 { chainKey, phaseBit, elapsed, sleep }
-export function brainNow(b, hour, allowedBits, wk) {
-  const list = chainsOfDay(hour, wk);
+export function brainNow(b, hour, allowedBits, wk, learn) {
+  const list = chainsOfDay(hour, wk, learn);
   // 锚点必须用 Date.now(): performance.now 从页面上次加载起算, 热重启后归零而 t0 已落盘 → elapsed 为负 → 永远卡链首(hop3)且相位取帧为 -1(宠物看似静止)。v1.8.25 根修。
   if (b.key === null || (!BRAIN_DEMO && !list.includes(b.key))) { b.key = list[Math.min(b.idx, list.length - 1)]; if (!b.t0) b.t0 = Date.now(); }
   let c = CHAINS[b.key];
@@ -161,8 +165,8 @@ export function brainAct(s, now, hour, egg, phaseBit) { // v1.8.33: cat-like 节
       // 开箱叙事: 10s 后出门散步捡宝
       if (sess.treasPhase === 'walk' && now - sess.treasT0 > (ACT_DEMO === 'treasure' ? 1200 : 9000)) {
         sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.walkDur = 1600; sess.until = now + 1600; sess.after = 'treasure';
-      } else if (phaseBit === 'read') { // 读书相: 收心, 走回窝前坐下(v1.8.33 书与行为绑定)
-        if (Math.abs(sess.x) > 0.4) { sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.walkDur = 1400; sess.until = now + 1400; }
+      } else if (phaseBit === 'read') { // 读书相(v1.8.34): 走到右侧读书角(x≈2.2)坐下看书, 不再钉窝前
+        if (!(sess.x > 1.8 && sess.x < 2.6)) { sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 2.2; sess.walkDur = 1300; sess.until = now + 1300; sess.after = null; }
       } else if (now > sess.nextBust) { // 吸引注意: 原地大跳→走过去→再跳
         sess.state = 'bust'; sess.bustStep = 0; sess.until = now + 900;
       } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常溜达(v1.8.33): 活跃期高频随机游走, 可能连环溜达不回家
