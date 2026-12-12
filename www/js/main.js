@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.28'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.29'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -569,6 +569,7 @@ function navigateTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   $(`page-${page}`).classList.add('active');
+  window.scrollTo(0, 0); // v1.8.29: 所有页共用一个滚动条, 切页必须复位, 否则新页停在旧页的滚动位置
   // 勋章页列表右缘有t("还差N", "N to go")文字，FAB 会随滚动遮挡，进入时隐藏
   $('addTaskFab').style.display = (page === 'badges') ? 'none' : '';
   const items = document.querySelectorAll('.nav-item');
