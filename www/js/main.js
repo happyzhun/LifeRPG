@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.30'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.31'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -843,12 +843,12 @@ function bindEvents() {
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>
-            <button class="btn-confirm full" data-action="share-badge" data-id="${badge.id}">分享</button>`, `
+            <button class="btn-share full" data-action="share-badge" data-id="${badge.id}">分享</button>`, `
             <div class="badge-detail-icon">${pixImg(badge.id,{size:64})}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>
-            <button class="btn-confirm full" data-action="share-badge" data-id="${badge.id}">Share</button>`);
+            <button class="btn-share full" data-action="share-badge" data-id="${badge.id}">Share</button>`);
         } else {
           const p = badgeProgress(badge, s);
           const progHtml = p ? tl(`
