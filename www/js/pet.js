@@ -652,10 +652,13 @@ function drawWeather(px) {
   const seed = (getState().petSeed | 0) + 0x5E;
   const k = w.k;
   if (k === 'rain' || k === 'storm') {
-    for (let i = 0; i < 12; i++) {
-      const sx = 1 + (Math.abs((i * 97 + seed) ^ (Math.floor(now / 210) * 7)) % (SC_W - 2));
-      const sy = 1 + ((Math.abs(i * 53 + seed) + Math.floor(now / 90) * 11) % (GROUND - 4)); // 落在草地上沿之上, 不压地面
-      px.rect(sx, sy, sx, sy + 1, 'rgba(110,140,190,0.55)');
+    // v1.8.33 连续雨帘: 每条雨固定列匀速下落(不再每帧随机闪现), 3格斜丝+落地水花; 均匀铺满全场
+    for (let i = 0; i < 24; i++) {
+      const sx = 1 + (i * 2 + ((Math.abs(seed >> 2) + i * 7) % 3)) % (SC_W - 4);
+      const y = ((Math.abs(i * 53 + seed) % 21) + now / 95) % (GROUND - 1);
+      const sy = 1 + Math.floor(y);
+      px.p(sx, sy, 'rgba(96,130,190,0.78)'); px.p(sx + 1, sy + 1, 'rgba(96,130,190,0.62)'); px.p(sx + 1, sy + 2, 'rgba(96,130,190,0.40)');
+      if (y > GROUND - 5) { px.p(sx, GROUND - 1, 'rgba(150,180,220,0.7)'); px.p(sx + 2, GROUND - 1, 'rgba(150,180,220,0.5)'); } // 落地水花
     }
     if (k === 'storm') { // 雷: ~3.4s 周期里前 0.5s 闪电(整屏浅亮 + 连通折线)
       if ((now % 3400) < 500) {
@@ -664,21 +667,26 @@ function drawWeather(px) {
       }
     }
   } else if (k === 'snow') {
-    for (let i = 0; i < 9; i++) {
-      const sx = 1 + (Math.abs(i * 71 + seed) % (SC_W - 4));
-      const drift = Math.round(Math.sin(now / 1400 + i * 1.7) * 1.4);
-      const sy = 1 + ((Math.abs(i * 37 + seed) + Math.floor(now / 900) * 5) % (GROUND - 2));
-      if (sx + drift >= 1 && sx + drift + 1 <= SC_W - 1) px.rect(sx + drift, sy, sx + drift + 1, sy + 1, '#f2f6fc');
+    for (let i = 0; i < 11; i++) {
+      const base = 1 + (Math.abs(i * 71 + seed) % (SC_W - 4));
+      const y = ((Math.abs(i * 37 + seed) % 19) + now / 320) % (GROUND - 2); // 匀速下落
+      const sy = 1 + Math.floor(y);
+      const drift = Math.round(Math.sin(now / 1100 + i * 1.7) * 1.6); // 左右摆
+      const sx = base + drift;
+      if (sx < 1 || sx > SC_W - 2) continue;
+      if (i % 3 === 0) { px.rect(sx, sy, sx + 1, sy + 1, '#eef3fa'); px.p(sx + 1, sy + 1, '#eef3fa'); } else px.p(sx, sy, '#f2f6fc'); // 大小雪片
     }
-  } else if (k === 'fog') {
-    px.rect(1, 9, SC_W - 2, 10, 'rgba(196,201,210,0.30)');
-    px.rect(2, 14, SC_W - 3, 15, 'rgba(196,201,210,0.24)');
+  } else if (k === 'fog') { // 雾带缓慢漂移, 浓淡呼吸(v1.8.33)
+    const d1 = Math.round(Math.sin(now / 5200) * 3), d2 = -Math.round(Math.sin(now / 6800) * 4);
+    const a1 = 0.26 + 0.08 * Math.sin(now / 3100), a2 = 0.20 + 0.07 * Math.sin(now / 4200 + 1.4);
+    px.rect(2 + d1, 9, SC_W - 4 + d1, 10, `rgba(196,201,210,${a1.toFixed(3)})`);
+    px.rect(1 + d2, 14, SC_W - 3 + d2, 15, `rgba(196,201,210,${a2.toFixed(3)})`);
   } else if (k === 'cloud') {
-    for (const [cx0, cy0, cw] of [[7, 4, 6], [28, 2, 7], [40, 6, 5]]) {
-      const dx = (Math.abs(seed) + Math.floor(now / 2600)) % 5 - 2;
+    [[7, 4, 6], [28, 2, 7], [40, 6, 5]].forEach(([cx0, cy0, cw], ci) => {
+      const dx = Math.round(Math.sin(now / 8000 + ci * 2.1) * 2.5); // 各云独立缓漂(±2格, ~50s一轮)
       px.rect(cx0 + dx, cy0, cx0 + dx + cw, cy0 + 1, '#e6e2d4');
       px.rect(cx0 + dx + 1, cy0 - 1, cx0 + dx + cw - 2, cy0 - 1, '#eae6da');
-    }
+    });
   } else if (k === 'wind') {
     for (const [wy, wl] of [[4, 7], [10, 9], [16, 6]]) {
       const dx = (Math.floor(now / 240) * 3 + Math.abs(seed)) % (SC_W - wl - 2) + 1;
@@ -766,11 +774,14 @@ export function renderPetScene(canvas, info) {
       }
     }
   }
-  if (pose === 'read') { // 摊开的书(书页+文字行+书脊)
-    px.p(36, 17, OUTLINE); px.p(45, 17, OUTLINE);
-    px.rect(36, 18, 45, 24, OUTLINE); px.rect(37, 18, 39, 23, P); px.rect(42, 18, 44, 23, P);
-    px.line(37, 20, 39, 20, '#b7ad97'); px.line(37, 22, 39, 22, '#b7ad97');
-    px.line(42, 20, 44, 20, '#b7ad97'); px.line(42, 22, 44, 22, '#b7ad97');
+  if (pose === 'read') { // 书随宠物(v1.8.33): 摊在爪前的书, 书页文字行会翻页——书不再和宠物各摆各的
+    const pg = Math.round(info.petGrid || 24), L = pg - 4, R = pg + 4;
+    const ph = Math.floor(performance.now() / 1300) % 2; // ~1.3s 一页
+    px.p(L, 20, OUTLINE); px.p(R, 20, OUTLINE);
+    px.rect(L, 21, R, 24, OUTLINE); px.rect(L + 1, 21, pg - 1, 23, P); px.rect(pg + 1, 21, R - 1, 23, P);
+    px.line(L + 1, 22, pg - 1, 22, '#b7ad97');
+    if (!ph) { px.line(pg + 1, 22, R - 1, 22, '#b7ad97'); px.line(L + 1, 23, pg - 1, 23, '#b7ad97'); }
+    else { px.p(R - 1, 21, OUTLINE); px.p(R - 2, 21, P); px.line(pg + 1, 23, R - 2, 23, '#b7ad97'); } // 翻页瞬间: 右页卷角
   } else if (pose === 'eat') { // 饭碗+饭粒+热气
     px.rect(36, 21, 45, 21, '#6b95a8');
     px.rect(37, 22, 44, 23, '#8fb8c9'); px.rect(38, 24, 43, 24, '#8fb8c9');
@@ -1397,10 +1408,10 @@ export function renderPet(canvas, poseOverride) {
   const stage = petStage(s);
   ensureSpr(gen.body.key); ensureSpr('_egg'); // 只拉当前物种+蛋(约7KB), 其余物种不占首屏
   let pose = poseOverride || petPose(s);
-  const act = brainAct(s, performance.now(), new Date().getHours(), stage.key === 'egg'); // 走动/入场/开箱/召唤(v1.8.21); 蛋期钉窝
-  if (act.pose && performance.now() < act.poseUntil) pose = act.pose; // 完成任务召唤: 欢呼姿态优先
   const _bh_wk = (getState().weather || {}).k || null;
   const _bh = brainNow(brainToday(getState()), new Date().getHours(), allowedBits(petPersonality(petGenome().body.key), 0, new Date().getHours(), _bh_wk), _bh_wk);
+  const act = brainAct(s, performance.now(), new Date().getHours(), stage.key === 'egg', _bh.phaseBit); // 走动/入场/开箱/召唤 + 猫节奏(v1.8.33)
+  if (act.pose && performance.now() < act.poseUntil) pose = act.pose; // 完成任务召唤: 欢呼姿态优先
   if (!poseOverride && _bh.pose) pose = _bh.pose; // 日程接管姿态(深夜sleep等); 分享卡/演示不受影响
   const o = idleOpts(pose, s.petSeed || 0, gen.body.key, petUnlockLevel(s));
   const ctx = canvas.getContext('2d');

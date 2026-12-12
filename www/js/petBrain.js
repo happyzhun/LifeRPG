@@ -130,16 +130,21 @@ export function treasureLine(prop) {
   return L[prop] || tl('我今天发现了好东西！', 'I found something great today!');
 }
 // 每帧驱动: 入场探头 -> 开箱散步 -> 日常吸引注意爆发; 返回 {moveDy, walking, treasure}
-export function brainAct(s, now, hour, egg) {
+export function brainAct(s, now, hour, egg, phaseBit) { // v1.8.33: cat-like 节奏(活跃/安静双相) + 读书相不乱跑
   const out = { moveDy: 0, walking: false, treasure: null };
   if (egg) { sess.x = 0; return out; } // 蛋期钉在窝里: 不走路/不开箱/不跳 (孵化后第一帧才走入场)
   const seed = s.petSeed | 0;
   if (sess.treasPhase === 'none' && s.petFindDay === todayKey()) sess.treasPhase = 'done'; // 今天已捡过宝: 直接进散步档(v1.8.26)
+  if (!sess.mood || now > sess.mood.until) { // 猫式作息: 活跃期(疯跑溜达)与安静期(舔毛打盹)交替
+    const a = (Math.abs(seed) + Math.floor(now / 997)) % 10 < 7;
+    sess.mood = { m: a ? 'a' : 'c', until: now + (a ? 60000 + Math.abs(seed * 7) % 100000 : 25000 + Math.abs(seed * 3) % 40000) };
+    sess.nextStroll = Math.min(sess.nextStroll || Infinity, now + (a ? 2500 + Math.abs(seed) % 5000 : 14000 + Math.abs(seed) % 16000));
+  }
   if (!sess.peeked) { // 开场从左侧走进来(1.4s): 第一眼就是活物
     sess.peeked = true; sess.state = 'walkin'; sess.until = now + 1400; sess.x = -4;
   }
   if (!sess.nextBust) sess.nextBust = now + 40000 + (Math.abs(seed) % 25000);
-  if (sess.nextStroll === undefined) sess.nextStroll = now + 6000 + (Math.abs(seed >> 4) % 14000); // v1.8.32: 溜达频率提至6~20s(真机观感"只会跳"的主因是散步太少太短)
+  if (sess.nextStroll === undefined) sess.nextStroll = now + 2500 + (Math.abs(seed >> 4) % 6000); // v1.8.33: 首溜2.5~8.5s, 之后按猫节奏排班
   if (sess.treasPhase === 'none' && !s.petFindDay) {
     sess.treasPhase = 'walk'; sess.until = now + (ACT_DEMO === 'treasure' ? 300 : 2600); // 走到右侧宝地区
     sess.treasT0 = now;
@@ -156,13 +161,17 @@ export function brainAct(s, now, hour, egg) {
       // 开箱叙事: 10s 后出门散步捡宝
       if (sess.treasPhase === 'walk' && now - sess.treasT0 > (ACT_DEMO === 'treasure' ? 1200 : 9000)) {
         sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.walkDur = 1600; sess.until = now + 1600; sess.after = 'treasure';
+      } else if (phaseBit === 'read') { // 读书相: 收心, 走回窝前坐下(v1.8.33 书与行为绑定)
+        if (Math.abs(sess.x) > 0.4) { sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 0; sess.walkDur = 1400; sess.until = now + 1400; }
       } else if (now > sess.nextBust) { // 吸引注意: 原地大跳→走过去→再跳
         sess.state = 'bust'; sess.bustStep = 0; sess.until = now + 900;
-      } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常溜达(v1.8.32): 更频繁、走全程、带身姿
+      } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常溜达(v1.8.33): 活跃期高频随机游走, 可能连环溜达不回家
         const T = [-4, -3, -2, -1, 1, 2, 3, 4];
         const tx = T[Math.abs((seed >> 2) + Math.floor(now / 1000)) % T.length];
-        if (Math.abs(tx - sess.x) < 1) { sess.nextStroll = now + 6000; break; }
-        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx; sess.walkDur = 2600 + Math.abs(seed % 1400); sess.until = now + sess.walkDur; sess.after = 'strollpause';
+        if (Math.abs(tx - sess.x) < 1) { sess.nextStroll = now + 3000; break; }
+        const dart = sess.mood.m === 'a' && (Math.abs(seed >> 6) + Math.floor(now / 1000)) % 4 === 0; // 猫式猛冲: 短促高速+落地扑一下
+        sess.dart = dart;
+        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx; sess.walkDur = dart ? 900 + Math.abs(seed % 400) : 2000 + Math.abs(seed % 1600); sess.until = now + sess.walkDur; sess.after = 'strollpause';
       }
       break;
     }
@@ -181,9 +190,18 @@ export function brainAct(s, now, hour, egg) {
           s.petFindDay = todayKey(); s.petFindProp = TREAS_PROPS[Math.abs(dateSeed(todayKey() + '|' + seed)) % TREAS_PROPS.length];
           saveState();
         } else if (sess.after === 'strollpause') {
-          sess.state = 'pause'; sess.until = now + 2200 + (Math.abs(seed) % 2600); // 途中歇脚张望
+          if (sess.dart) sess.pounceUntil = now + 420; // 猛冲落地: 扑一下(v1.8.33 猫科猎捕感)
+          if (sess.mood.m === 'a' && (Math.abs(seed >> 2) + Math.floor(now / 700)) % 10 < 5) { // 活跃期连环游走: 不回家, 下一站
+            const T2 = [-4, -3, -2, -1, 1, 2, 3, 4].filter(t => Math.abs(t - sess.x) >= 2);
+            const tx2 = T2[Math.abs(seed + Math.floor(now / 1000)) % T2.length];
+            const dart2 = Math.abs(seed >> 5) % 4 === 0;
+            sess.dart = dart2;
+            sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx2; sess.walkDur = dart2 ? 900 + Math.abs(seed % 400) : 1800 + Math.abs(seed % 1200); sess.until = now + sess.walkDur; sess.after = 'strollpause';
+          } else {
+            sess.state = 'pause'; sess.until = now + (sess.mood.m === 'a' ? 900 + Math.abs(seed) % 1600 : 2200 + (Math.abs(seed) % 2600)); // 途中歇脚张望
+          }
         } else if (sess.after === 'homeward') {
-          sess.nextStroll = now + 9000 + (Math.abs(seed >> 3) % 18000); // 到家, 下次溜达 9~27s 后(v1.8.32)
+          sess.nextStroll = now + (sess.mood.m === 'a' ? 4000 + Math.abs(seed >> 3) % 8000 : 16000 + Math.abs(seed >> 3) % 18000); // 到家: 活跃期4~12s再出门, 安静期16~34s(v1.8.33)
         }
         sess.after = null;
       }
@@ -204,7 +222,7 @@ export function brainAct(s, now, hour, egg) {
       } else {
         const el2 = performance.now() - (sess.until - 900);
         out.moveDy = el2 < 450 ? -4 : -1;
-        if (performance.now() > sess.until) { sess.state = 'idle'; sess.nextBust = performance.now() + 45000 + (Math.abs(seed + Math.floor(now / 60000)) % 30000); }
+        if (performance.now() > sess.until) { sess.state = 'idle'; sess.nextBust = performance.now() + (sess.mood && sess.mood.m === 'a' ? 18000 + (Math.abs(seed) % 27000) : 50000 + (Math.abs(seed) % 40000)); }
       }
       break;
     }
@@ -220,6 +238,7 @@ export function brainAct(s, now, hour, egg) {
   if (sess.treasPhase === 'treasure') out.treasure = s.petFindProp;
   if (performance.now() < sess.poseUntil) { out.pose = sess.pose; }
   if (sess.x < -4) sess.x = -4; if (sess.x > 4) sess.x = 4; // 活动范围±4格: 精灵半宽8格, 再大会被24格宠物画布裁身; 右缘恰好够到道具带(x36起)
+  if (sess.pounceUntil && performance.now() < sess.pounceUntil) out.moveDy = -3; // 猛冲后扑身: 三帧大跳(v1.8.33)
   if (sess.walking) out.moveDy = -Math.round(Math.abs(Math.sin(now / 130))) * 1;
   sess.walking = false;
   return out;

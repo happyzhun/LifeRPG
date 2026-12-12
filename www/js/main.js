@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.32'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.33'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -243,7 +243,7 @@ function updateAll() {
         bits.push('📔 ' + dy[i].d + ' · ' + dy[i].t);
       }
       pl.hidden = !bits.length;
-      pl.textContent = bits.join('　');
+      pl.innerHTML = bits.map(b => '<span class="pl-line">' + esc(b) + '</span>').join(''); // 心愿/日记各占一行(v1.8.33): 折行不再糊成一段
       if (bits.length && !pl._bound) {
         pl._bound = true;
         pl.addEventListener('click', () => { _diaryIdx = (_diaryIdx + 1) % Math.max(1, (getState().petDiary || []).length); updateAll(); });
