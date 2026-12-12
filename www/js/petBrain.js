@@ -139,7 +139,7 @@ export function brainAct(s, now, hour, egg) {
     sess.peeked = true; sess.state = 'walkin'; sess.until = now + 1400; sess.x = -4;
   }
   if (!sess.nextBust) sess.nextBust = now + 40000 + (Math.abs(seed) % 25000);
-  if (sess.nextStroll === undefined) sess.nextStroll = now + 25000 + (Math.abs(seed >> 4) % 55000); // v1.8.30修复: 原先无初值(Infinity), 日常散步在真机上永远触发不了
+  if (sess.nextStroll === undefined) sess.nextStroll = now + 6000 + (Math.abs(seed >> 4) % 14000); // v1.8.32: 溜达频率提至6~20s(真机观感"只会跳"的主因是散步太少太短)
   if (sess.treasPhase === 'none' && !s.petFindDay) {
     sess.treasPhase = 'walk'; sess.until = now + (ACT_DEMO === 'treasure' ? 300 : 2600); // 走到右侧宝地区
     sess.treasT0 = now;
@@ -158,11 +158,11 @@ export function brainAct(s, now, hour, egg) {
         sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = 4; sess.walkDur = 1600; sess.until = now + 1600; sess.after = 'treasure';
       } else if (now > sess.nextBust) { // 吸引注意: 原地大跳→走过去→再跳
         sess.state = 'bust'; sess.bustStep = 0; sess.until = now + 900;
-      } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常散步(v1.8.26): 溜达到某处张望, 再走回家
-        const T = [-3, -2, 2, 3];
+      } else if (sess.treasPhase === 'done' && hour >= 6 && hour < 22 && !(s.petBrain && s.petBrain.sleep) && (ACT_DEMO === 'stroll' || now > (sess.nextStroll || Infinity))) { // 日常溜达(v1.8.32): 更频繁、走全程、带身姿
+        const T = [-4, -3, -2, -1, 1, 2, 3, 4];
         const tx = T[Math.abs((seed >> 2) + Math.floor(now / 1000)) % T.length];
-        if (Math.abs(tx - sess.x) < 1) { sess.nextStroll = now + 20000; break; }
-        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx; sess.walkDur = 2000; sess.until = now + 2000; sess.after = 'strollpause';
+        if (Math.abs(tx - sess.x) < 1) { sess.nextStroll = now + 6000; break; }
+        sess.state = 'walk'; sess.xFrom = sess.x; sess.xTo = tx; sess.walkDur = 2600 + Math.abs(seed % 1400); sess.until = now + sess.walkDur; sess.after = 'strollpause';
       }
       break;
     }
@@ -172,6 +172,7 @@ export function brainAct(s, now, hour, egg) {
       const d = sess.xTo - sess.xFrom;
       sess.x = sess.xFrom + d * p;
       sess.walking = true;
+      sess.dir = d > 0 ? 1 : -1;
       out.moveDy = (Math.floor(now / 200) % 2) ? -1 : 0; // 走路起伏, 不是平移滑行(v1.8.26)
       if (p >= 1) {
         sess.state = 'idle';
@@ -182,7 +183,7 @@ export function brainAct(s, now, hour, egg) {
         } else if (sess.after === 'strollpause') {
           sess.state = 'pause'; sess.until = now + 2200 + (Math.abs(seed) % 2600); // 途中歇脚张望
         } else if (sess.after === 'homeward') {
-          sess.nextStroll = now + 50000 + (Math.abs(seed >> 3) % 55000); // 到家, 下次散步 50~105s 后
+          sess.nextStroll = now + 9000 + (Math.abs(seed >> 3) % 18000); // 到家, 下次溜达 9~27s 后(v1.8.32)
         }
         sess.after = null;
       }

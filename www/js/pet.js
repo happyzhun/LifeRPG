@@ -911,7 +911,7 @@ function allowedFaces(perso, lvl) {
 function applyBit(id, p, o) {
   const step = Math.floor(p * 10) % 4, on = p < 0.42;
   switch (id) {
-    case 'wobble': case 'eartwitch': case 'waddle': if (on) o.ox = [0, -1, 1, -1][step]; break;
+    case 'wobble': case 'eartwitch': case 'waddle': if (on) o.ox = [0, -1, 1, -1][step]; o.rot = 0.11 * Math.sin(p * Math.PI * 6); break; // 慢慢晃: 精灵模式也有身姿(v1.8.32)
     case 'hop3': o.dy = p < 0.5 ? [0, -2, 0, -2][Math.floor(p * 8)] : 0; break;
     case 'hop': o.dy = p < 0.12 ? 0 : p < 0.25 ? -2 : p < 0.38 ? -3 : p < 0.5 ? 1 : 0; if (p >= 0.5) o.eyes = 'happy'; break;
     case 'peck': if (on) o.dy = [1, 0, 1, 0][step]; o.eyes = 'side'; break;
@@ -919,7 +919,7 @@ function applyBit(id, p, o) {
     case 'groom': o.eyes = 'closed'; if (on) o.ox = [1, 0, -1, 0][step]; break;
     case 'flick': if (on) o.ox = [0, 0, 2, -1][step]; o.eyes = 'side'; break;
     case 'stare': o.eyes = p > 0.6 ? 'smug' : 'side'; break;
-    case 'lookaround': o.eyes = 'side'; if (on) o.ox = [0, -1, 0, 1][step]; break; // 被注视: 好奇张望
+    case 'lookaround': o.eyes = 'side'; if (on) o.ox = [0, -1, 0, 1][step]; o.rot = 0.07 * Math.sin(p * Math.PI * 4); break; // 被注视: 好奇张望(探头歪身)
     case 'cheek': o.mouth = 'w'; o.eyes = 'closed'; o.ryAdd = 1; break;
     case 'sniff': if (on) o.dy = [0, -1, 0, -1][step]; o.mouth = 'o'; break;
     case 'dig': o.eyes = 'side'; if (on) o.dy = [1, 0, 1, 0][step]; break;
@@ -1297,11 +1297,19 @@ function sprImg(key) {
   const im = _sprCache[key];
   return im && im.complete && im.naturalWidth > 0 ? im : null;
 }
-function drawSpr(ctx, key, cx, bottomRow, w, ox, dy) {
+function drawSpr(ctx, key, cx, bottomRow, w, ox, dy, xf) {
   const im = sprImg(key);
   if (!im) return false;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(im, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
+  const x = Math.round(cx - w / 2 + (ox || 0)), y = Math.round(bottomRow + 1 - w + (dy || 0));
+  if (xf && (xf.rot || xf.flip)) { // v1.8.32 身姿: 以脚底为轴倾斜/镜像(正面精灵左右镜像=转身感)
+    ctx.save();
+    ctx.translate(x + w / 2, y + w);
+    ctx.rotate(xf.rot || 0);
+    if (xf.flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, -w / 2, -w, w, w);
+    ctx.restore();
+  } else ctx.drawImage(im, x, y, w, w);
   return true;
 }
 // 非正方形贴图(地面砖/草窝/zzz等 v3 场景件): 按网格坐标任意宽高落位
@@ -1317,9 +1325,17 @@ const EGG_TK = { '#faf4e6': 'cream', '#f0d69b': 'wheat', '#f3c2ae': 'bean', '#cd
 const _varCache = {};
 function _hexRGB(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
 function _mix(a, b, t) { const A = _hexRGB(a), B = _hexRGB(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
-function _drawVar(ctx, src, cx, bottomRow, w, ox, dy) { // 与 drawSpr 同几何, 画已烘焙的变体表
+function _drawVar(ctx, src, cx, bottomRow, w, ox, dy, xf) { // 与 drawSpr 同几何, 画已烘焙的变体表
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(src, Math.round(cx - w / 2 + (ox || 0)), Math.round(bottomRow + 1 - w + (dy || 0)), w, w);
+  const x = Math.round(cx - w / 2 + (ox || 0)), y = Math.round(bottomRow + 1 - w + (dy || 0));
+  if (xf && (xf.rot || xf.flip)) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + w);
+    ctx.rotate(xf.rot || 0);
+    if (xf.flip) ctx.scale(-1, 1);
+    ctx.drawImage(src, -w / 2, -w, w, w);
+    ctx.restore();
+  } else ctx.drawImage(src, x, y, w, w);
 }
 export function tintSprite(key, pal, fb) { // 名带调色板的宠物, 精灵也要看得出色调: 'color'混合把色相拉向调色板, 保留明暗与剪影(fb=图未到时替代键, 如青年图用成年图)
   const im = sprImg(key) || (fb ? sprImg(fb) : null);
@@ -1480,8 +1496,11 @@ export function renderPet(canvas, poseOverride) {
   const sprKey = baby ? gen.body.key + '_baby' : gen.body.key + (stage.key === 'teen' ? '_teen' : '_adult');
   const wSpr = baby ? 20 : (stage.key === 'teen' ? 18 : 22); // 成长三段可见: 幼年Q版小只/青年瘦小/成年最大(18↔22差22%,肉眼可辨; 23会裁耳尖)
   const tv = tintSprite(sprKey, gen.pal, baby ? '' : gen.body.key + '_adult'); // 调色板染色: 青年图未到用成年图染色
-  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy);
-  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy)) {
+  const ps = petAction(); // v1.8.32 走路身姿: 迈步交替歪身 + 反向行走镜像(精灵带不对称特征, 镜像=朝向感)。walking 标志每帧被 brainAct 复位, 必须看 state
+  const walking = !isEgg0 && (ps.state === 'walk' || ps.state === 'walkin');
+  const xf = walking ? { rot: act.moveDy ? 0.06 : -0.045, flip: ps.dir < 0 } : (o.rot ? { rot: o.rot } : null);
+  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf);
+  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf)) {
     drawBody(px, gen.body.key, gen.pal, 12 + o.ox + mOff, cy, rx, ry + (o.ryAdd || 0), pose, o);
   }
   const tops = topAttrs(s);

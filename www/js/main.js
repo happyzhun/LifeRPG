@@ -1,6 +1,6 @@
 // UI 渲染 + 事件绑定
 import { getState, saveState, loadState, replaceState, setOnSaved, watchExternalChanges, todayKey, dayOffsetKey, SCHEMA_VERSION } from './state.js';
-import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
+import { AVATARS, SYSTEM_TASKS, BADGES, ATTRIBUTES, skillLevel, attrProgress, attrValue, badgeProgress, CAT_LABEL, CAT_ICON, DIFF_LABEL, TYPE_LABEL, TIME_LABEL } from './data.js';
 import { t as tl, isEn, detectLang, applyStaticI18n } from './i18n.js';
 import * as logic from './logic.js';
 import { renderPet, renderPetScene, petSay, petStatusText, petTags, petPoke, startPetIdle, petCelebrate } from './pet.js';
@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.31'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.32'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -96,6 +96,34 @@ function renderGrowth() {
   let last7 = 0, prev7 = 0;
   for (const [k, n] of Object.entries(dayN)) { const g = gapK(k); if (g >= 0 && g <= 6) last7 += n; else if (g >= 7 && g <= 13) prev7 += n; }
   const wmax = Math.max(last7, prev7, 1);
+  // 近28天趋势曲线(v1.8.32): 一眼看出走势, 比两根柱子信息量大
+  const trend = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date(tD.getTime() - i * 86400000);
+    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    trend.push(dayN[k] || 0);
+  }
+  const tmax = Math.max(...trend, 1);
+  const px2 = i => 8 + i * (264 / 27), py = v => 52 - (v / tmax) * 40;
+  const pts = trend.map((v, i) => px2(i).toFixed(1) + ',' + py(v).toFixed(1)).join(' ');
+  const area = '8,54 ' + pts + ' 272,54';
+  const trendSvg = `<svg class="growth-trend" viewBox="0 0 280 62" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="${area}" fill="rgba(127,176,105,.16)"/>
+      <polyline points="${pts}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${px2(27).toFixed(1)}" cy="${py(trend[27]).toFixed(1)}" r="3" fill="var(--green)"/>
+    </svg>`;
+  // 分类分布: 迄今各类完成量(来自真实完成记录)
+  const catN = {};
+  for (const [tid, arr] of Object.entries(s.taskCompletions || {})) {
+    const tk = logic.findTask(tid);
+    if (tk && tk.cat) catN[tk.cat] = (catN[tk.cat] || 0) + arr.length;
+  }
+  const cats = Object.entries(catN).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const cmax = cats.length ? cats[0][1] : 1;
+  const catHtml = cats.length ? `<div class="growth-cats">${cats.map(([c, n]) => `
+      <div class="growth-cat"><i class="lbl">${(CAT_ICON[c] || '•')} ${CAT_LABEL[c] || c}</i><div class="growth-bar cat"><i style="width:${Math.round(n / cmax * 100)}%"></i></div><em>${n}</em></div>`).join('')}</div>` : '';
+  const nextMile = [50, 100, 200, 365, 500, 1000].find(x => x > total);
+  const mileHtml = nextMile ? `<div class="growth-mile">🏁 ${tl('下一个里程碑: 第' + nextMile + '次完成, 还差 ' + (nextMile - total) + ' 件', 'Next milestone: completion #' + nextMile + ' — ' + (nextMile - total) + ' to go')}</div>` : '';
   let line;
   const th = [100, 200, 500, 1000].find(x => total >= x && total - last7 < x);
   if (total === 0) line = tl('一切从第一件小事开始, 档案会记住每一次。', 'It starts with one small deed — every one gets recorded.');
@@ -115,12 +143,36 @@ function renderGrowth() {
       <div class="growth-bar-row"><i class="lbl">${tl('近7天', 'Last 7d')}</i><div class="growth-bar"><i style="width:${Math.round(last7 / wmax * 100)}%"></i></div><em>${last7}</em></div>
       <div class="growth-bar-row"><i class="lbl">${tl('前7天', 'Prev 7d')}</i><div class="growth-bar"><i style="width:${Math.round(prev7 / wmax * 100)}%"></i></div><em>${prev7}</em></div>
     </div>
+    <div class="growth-trend-title">${tl('近28天走势', '28-day trend')}</div>
+    ${trendSvg}
+    ${catHtml}
     <div class="growth-weeks">${cols}</div>
-    <div class="growth-legend">${tl('近8周活动 · 颜色越深当天完成越多', '8-week activity · darker = more done')}</div>`;
+    <div class="growth-legend">${tl('近8周活动 · 颜色越深当天完成越多', '8-week activity · darker = more done')}</div>
+    ${mileHtml}`;
+}
+function renderRadar() { // 六维雷达(v1.8.32): 属性从"一排数字"变成"一个人的形状"
+  const el = $('attrRadar');
+  if (!el) return;
+  const s = getState();
+  const CX = 110, CY = 92, R = 56, N = ATTRIBUTES.length;
+  const ang = i => (-90 + i * 360 / N) * Math.PI / 180;
+  const ratio = ATTRIBUTES.map(a => Math.max(0.16, Math.sqrt(attrValue(a.key, s) / 25))); // sqrt 映射: 低属性也有可见形状, 前期成长肉眼可辨
+  const pt = (i, f) => (CX + Math.cos(ang(i)) * R * f).toFixed(1) + ',' + (CY + Math.sin(ang(i)) * R * f).toFixed(1);
+  const ring = f => ATTRIBUTES.map((_, i) => pt(i, f)).join(' ');
+  el.innerHTML = `<svg viewBox="0 0 220 192" role="img" aria-label="${tl('六维属性雷达', 'Six-stat radar')}">
+    <polygon points="${ring(1)}" fill="none" stroke="#e3dccd" stroke-width="1"/>
+    <polygon points="${ring(0.66)}" fill="none" stroke="#ebe5d8" stroke-width="1"/>
+    <polygon points="${ring(0.33)}" fill="none" stroke="#f1ece1" stroke-width="1"/>
+    ${ATTRIBUTES.map((_, i) => `<line x1="${CX}" y1="${CY}" x2="${pt(i, 1).split(',')[0]}" y2="${pt(i, 1).split(',')[1]}" stroke="#ece6d8" stroke-width="1"/>`).join('')}
+    <polygon points="${ATTRIBUTES.map((_, i) => pt(i, ratio[i])).join(' ')}" fill="rgba(127,176,105,.28)" stroke="var(--green)" stroke-width="1.8" stroke-linejoin="round"/>
+    ${ATTRIBUTES.map((a, i) => `<circle cx="${pt(i, ratio[i]).split(',')[0]}" cy="${pt(i, ratio[i]).split(',')[1]}" r="2.8" fill="${a.color}"/>`).join('')}
+    ${ATTRIBUTES.map((a, i) => `<text x="${(CX + Math.cos(ang(i)) * (R + 17)).toFixed(1)}" y="${(CY + Math.sin(ang(i)) * (R + 16) + 3).toFixed(1)}" class="radar-lbl" fill="${a.color}">${a.icon} ${a.name}·${attrValue(a.key, s)}</text>`).join('')}
+  </svg>`;
 }
 function updateAll() {
   const s = getState();
   renderGrowth();
+  renderRadar();
   $('headerLevel').textContent = `Lv.${s.level}`;
   $('headerGold').textContent = s.gold;
   const needed = logic.xpNeededForLevel(s.level);

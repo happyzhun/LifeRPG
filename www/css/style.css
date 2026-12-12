@@ -464,6 +464,21 @@ textarea.setting-input { width: 100%; height: 80px; resize: none; line-height: 1
 .growth-cell.g3 { background: #94c37c; }
 .growth-cell.g4 { background: var(--green); }
 .growth-legend { font-size: 10px; color: var(--text-dim); text-align: center; margin-top: 8px; }
+/* v1.8.32 成长档案 v2: 趋势曲线/分类分布/里程碑 + 六维雷达 */
+.growth-trend-title { font-size: 11px; color: var(--text-dim); margin: 12px 0 2px; }
+.growth-trend { display: block; width: 100%; height: 64px; }
+.growth-cats { margin: 10px 0 2px; }
+.growth-cat { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.growth-cat .lbl { flex: none; width: 92px; font-size: 11px; font-style: normal; color: var(--text-dim); overflow-wrap: anywhere; }
+.growth-bar.cat { height: 7px; }
+.growth-cat em { font-style: normal; flex: none; width: 26px; text-align: right; font-size: 11px; font-weight: 700; color: var(--text); }
+.growth-mile { margin-top: 10px; font-size: 11.5px; color: #b07d2e; font-weight: 600; text-align: center; overflow-wrap: anywhere; text-wrap: pretty; }
+.radar-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 10px 8px; margin: 4px 0 10px; text-align: center; }
+.radar-card svg { width: min(100%, 320px); height: auto; }
+.radar-lbl { font-size: 10.5px; font-weight: 700; }
+/* 文字折行总规则: 长句在卡内自然换行, 不炸版不截断 */
+.growth-summary, .hero-wisdom, .pet-status, .pet-life, .today-line, .log-item { overflow-wrap: anywhere; text-wrap: pretty; }
+.pet-life { word-break: break-word; }
 .pet-status:has(+ .pet-tags:not([hidden])) { margin-bottom: 4px; }
 .pet-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 6px; }
 .pet-tag { font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(127, 176, 105, 0.16); color: #4e7a3a; font-weight: 600; }
