@@ -439,6 +439,28 @@ textarea.setting-input { width: 100%; height: 80px; resize: none; line-height: 1
 .pet-name { font-size: 14px; font-weight: 700; color: var(--text); }
 .pet-status { font-size: 11.5px; color: var(--text-dim); margin: 3px 0 6px; line-height: 1.45; }
 .pet-life { font-size: 11px; color: var(--text-dim); opacity: .8; margin: 0 0 5px; line-height: 1.5; cursor: pointer; }
+/* 成长档案 v1.8.30 */
+.growth-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); margin-bottom: 18px; }
+.growth-summary { font-size: 13.5px; color: var(--brown); line-height: 1.7; margin-bottom: 12px; }
+.growth-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.growth-stat { text-align: center; background: var(--card-soft); border-radius: 12px; padding: 8px 4px; }
+.growth-stat b { display: block; font-size: 18px; color: var(--brown); }
+.growth-stat span { font-size: 10.5px; color: var(--text-dim); }
+.growth-bars { margin-bottom: 14px; }
+.growth-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11.5px; color: var(--text-dim); }
+.growth-bar-row .lbl { width: 42px; font-style: normal; flex-shrink: 0; }
+.growth-bar-row em { font-style: normal; width: 20px; text-align: right; }
+.growth-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--green-soft); overflow: hidden; }
+.growth-bar i { display: block; height: 100%; background: var(--green); border-radius: 4px; transition: width 0.4s ease; }
+.growth-weeks { display: flex; gap: 3px; justify-content: center; }
+.growth-col { display: flex; flex-direction: column; gap: 3px; }
+.growth-cell { width: 13px; height: 13px; border-radius: 3px; }
+.growth-cell.g0 { background: var(--card-soft); }
+.growth-cell.g1 { background: #dcebd0; }
+.growth-cell.g2 { background: #b9d8a4; }
+.growth-cell.g3 { background: #94c37c; }
+.growth-cell.g4 { background: var(--green); }
+.growth-legend { font-size: 10px; color: var(--text-dim); text-align: center; margin-top: 8px; }
 .pet-status:has(+ .pet-tags:not([hidden])) { margin-bottom: 4px; }
 .pet-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 6px; }
 .pet-tag { font-size: 10px; line-height: 1; padding: 3px 7px; border-radius: 999px; background: rgba(127, 176, 105, 0.16); color: #4e7a3a; font-weight: 600; }

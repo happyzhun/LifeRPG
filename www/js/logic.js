@@ -134,6 +134,7 @@ export function recordDailyCheckin() {
     s.dailyCheckins[today] = true;
     const oldStreak = s.streak;
     s.streak++;
+    s.maxStreak = Math.max(s.maxStreak || 0, s.streak); // v1.8.30: 最长连续纪录(成长档案用)
     if (Math.floor(s.streak / 7) > Math.floor(oldStreak / 7)) {
       s.shieldCount += 1;
       addLog(t('🛡️获得一枚休息护盾！断签时自动保护连续天数', '🛡️ A Rest Shield is yours! It auto-guards your streak if a day slips'), 0);

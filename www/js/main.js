@@ -13,7 +13,7 @@ import { shareHatch, shareLevelUp, shareBadge, shareDaily, shareCardFile } from 
 import { startPixify } from './pixify.js';
 import { pixImg } from './pixel-icons.js';
 import { scheduleSnapshot, autoRestoreIfEmpty } from './backup.js';
-const APP_VERSION = '1.8.29'; // 与 android build.gradle versionName 同步
+const APP_VERSION = '1.8.30'; // 与 android build.gradle versionName 同步
 import { ensurePermission, syncDailyNotification, testNotify, NOTIFY_FEATURE_ON } from './notify.js';
 
 const $ = id => document.getElementById(id);
@@ -63,8 +63,64 @@ const ui = { toast, showLevelUp, showCompletionEffect, renderTasks, renderTasksS
 logic.bindUI(ui);
 
 // ---------- 渲染 ----------
+// 成长档案: 让数据说话——热力图/周对比/里程碑, 全部由已完成记录拼装, 零额外操作
+function renderGrowth() {
+  const el = $('growthCard');
+  if (!el) return;
+  const s = getState();
+  const dayN = {};
+  for (const arr of Object.values(s.taskCompletions || {})) for (const d of arr) dayN[d] = (dayN[d] || 0) + 1;
+  const total = s.totalCompleted || 0;
+  const activeDays = Object.keys(dayN).length;
+  const maxStreak = Math.max(s.maxStreak || 0, s.streak || 0);
+  const today = todayKey();
+  const tD = new Date(Date.parse(today + 'T12:00:00'));
+  const start = new Date(tD.getTime() - 55 * 86400000);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // 回退到周一
+  let cols = '';
+  for (let wi = 0; ; wi++) {
+    const w = new Date(start.getTime() + wi * 7 * 86400000);
+    if (w > tD) break;
+    let col = '<div class="growth-col">';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(w.getTime() + i * 86400000);
+      if (d > tD) { col += '<div class="growth-cell g0" style="visibility:hidden"></div>'; continue; }
+      const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const n = dayN[k] || 0;
+      const lv = n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3 : 4;
+      col += `<div class="growth-cell g${lv}" title="${k}${n ? ' · ' + n + tl('件', ' done') : ''}"></div>`;
+    }
+    cols += col + '</div>';
+  }
+  const gapK = k => Math.round((Date.parse(today + 'T12:00:00') - Date.parse(k + 'T12:00:00')) / 86400000);
+  let last7 = 0, prev7 = 0;
+  for (const [k, n] of Object.entries(dayN)) { const g = gapK(k); if (g >= 0 && g <= 6) last7 += n; else if (g >= 7 && g <= 13) prev7 += n; }
+  const wmax = Math.max(last7, prev7, 1);
+  let line;
+  const th = [100, 200, 500, 1000].find(x => total >= x && total - last7 < x);
+  if (total === 0) line = tl('一切从第一件小事开始, 档案会记住每一次。', 'It starts with one small deed — every one gets recorded.');
+  else if (th) line = tl(`刚刚跨过第${th}次完成——量变正在起变化。`, `That is completion #${th} — quantity turns into quality.`);
+  else if (last7 > prev7) line = tl(`最近7天完成${last7}件, 比前一周期多${last7 - prev7}件。你在加速。`, `${last7} done in the last 7 days, ${last7 - prev7} more than before. You are accelerating.`);
+  else if (last7 === prev7 && last7 > 0) line = tl(`最近7天完成${last7}件, 和上一周期一样稳。稳, 也是实力。`, `${last7} done — same as before. Steady is strength.`);
+  else line = tl(`最近7天${last7}件, 前一周是${prev7}件。档案已记${total}次——它一直在。`, `${last7} in the last 7 days vs ${prev7} before. ${total} total is still yours — it stays.`);
+  el.innerHTML = `
+    <div class="growth-summary">${line}</div>
+    <div class="growth-stats">
+      <div class="growth-stat"><b>${total}</b><span>${tl('总完成', 'Completed')}</span></div>
+      <div class="growth-stat"><b>${activeDays}</b><span>${tl('活跃天数', 'Active days')}</span></div>
+      <div class="growth-stat"><b>${s.streak || 0}</b><span>${tl('当前连续', 'Streak')}</span></div>
+      <div class="growth-stat"><b>${maxStreak}</b><span>${tl('最长纪录', 'Best streak')}</span></div>
+    </div>
+    <div class="growth-bars">
+      <div class="growth-bar-row"><i class="lbl">${tl('近7天', 'Last 7d')}</i><div class="growth-bar"><i style="width:${Math.round(last7 / wmax * 100)}%"></i></div><em>${last7}</em></div>
+      <div class="growth-bar-row"><i class="lbl">${tl('前7天', 'Prev 7d')}</i><div class="growth-bar"><i style="width:${Math.round(prev7 / wmax * 100)}%"></i></div><em>${prev7}</em></div>
+    </div>
+    <div class="growth-weeks">${cols}</div>
+    <div class="growth-legend">${tl('近8周活动 · 颜色越深当天完成越多', '8-week activity · darker = more done')}</div>`;
+}
 function updateAll() {
   const s = getState();
+  renderGrowth();
   $('headerLevel').textContent = `Lv.${s.level}`;
   $('headerGold').textContent = s.gold;
   const needed = logic.xpNeededForLevel(s.level);
@@ -787,12 +843,12 @@ function bindEvents() {
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 点亮于 ${dt || '更早'} · 条件：${badge.req}</div>
-            <button class="btn-secondary badge-share-btn" data-action="share-badge" data-id="${badge.id}">📤 分享这枚勋章</button>`, `
+            <button class="btn-confirm full" data-action="share-badge" data-id="${badge.id}">分享</button>`, `
             <div class="badge-detail-icon">${pixImg(badge.id,{size:64})}</div>
             <div class="badge-detail-name">${badge.name}</div>
             <div class="badge-detail-story">${badge.story || badge.desc}</div>
             <div class="badge-detail-req">🏅 Earned ${dt || 'Earlier'} · how to earn: ${badge.req}</div>
-            <button class="btn-secondary badge-share-btn" data-action="share-badge" data-id="${badge.id}">📤 Share this badge</button>`);
+            <button class="btn-confirm full" data-action="share-badge" data-id="${badge.id}">Share</button>`);
         } else {
           const p = badgeProgress(badge, s);
           const progHtml = p ? tl(`

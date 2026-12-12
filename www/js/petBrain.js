@@ -139,6 +139,7 @@ export function brainAct(s, now, hour, egg) {
     sess.peeked = true; sess.state = 'walkin'; sess.until = now + 1400; sess.x = -4;
   }
   if (!sess.nextBust) sess.nextBust = now + 40000 + (Math.abs(seed) % 25000);
+  if (sess.nextStroll === undefined) sess.nextStroll = now + 25000 + (Math.abs(seed >> 4) % 55000); // v1.8.30修复: 原先无初值(Infinity), 日常散步在真机上永远触发不了
   if (sess.treasPhase === 'none' && !s.petFindDay) {
     sess.treasPhase = 'walk'; sess.until = now + (ACT_DEMO === 'treasure' ? 300 : 2600); // 走到右侧宝地区
     sess.treasT0 = now;
