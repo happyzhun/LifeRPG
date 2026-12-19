@@ -1341,6 +1341,31 @@ function drawImg(ctx, key, x, y, w, h) {
   ctx.drawImage(im, x, y, w, h);
   return true;
 }
+// v1.8.35: drawImage 不进 Px.m 占用图 → 贴边元素(INT光环按topRow)在精灵上脱靶。按贴图alpha提取每列最顶不透明行, 写入占用图(每贴图缓存一次)
+const _sprProf = {};
+function regSpr(px, key, cx, bottomRow, w, ox, dy) {
+  const im = sprImg(key);
+  if (!im) return;
+  let prof = _sprProf[key];
+  if (!prof) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, 128, 128).data;
+    prof = new Int16Array(128).fill(-1);
+    for (let py = 0; py < 128; py++)
+      for (let px0 = 0; px0 < 128; px0++)
+        if (d[(py * 128 + px0) * 4 + 3] > 40 && prof[px0] < 0) prof[px0] = py;
+    _sprProf[key] = prof;
+  }
+  const x0 = Math.round(cx - w / 2 + (ox || 0)), y0 = Math.round(bottomRow + 1 - w + (dy || 0));
+  for (let gx = 0; gx < w; gx++) {
+    const a = Math.floor(gx * 128 / w), b = Math.min(127, Math.floor((gx + 1) * 128 / w) - 1);
+    let t = 999;
+    for (let q = a; q <= b; q++) if (prof[q] >= 0 && prof[q] < t) t = prof[q];
+    if (t < 999) px.m.add(((y0 + Math.floor(t * w / 128)) << 6) | (x0 + gx));
+  }
+}
 const EGG_TK = { '#faf4e6': 'cream', '#f0d69b': 'wheat', '#f3c2ae': 'bean', '#cde3b2': 'moss', '#b9d7ec': 'fog', '#dcc3ee': 'lilac' }; // 蛋色→豆包专属蛋图后缀(v1.8.19起有真图)
 // ---------- 人手一只的精灵变体: 蛋=色调+花纹烘焙进图(剪影裁剪); 宠物=调色板色相轻染 ----------
 const _varCache = {};
@@ -1524,16 +1549,18 @@ export function renderPet(canvas, poseOverride) {
   const ps = petAction(); // v1.8.32 走路身姿: 迈步交替歪身 + 反向行走镜像(精灵带不对称特征, 镜像=朝向感)。walking 标志每帧被 brainAct 复位, 必须看 state
   const walking = !isEgg0 && (ps.state === 'walk' || ps.state === 'walkin');
   const xf = walking ? { rot: act.moveDy ? 0.06 : -0.045, flip: ps.dir < 0 } : (o.rot ? { rot: o.rot } : null);
-  if (tv) _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf);
-  else if (!drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf)) {
-    drawBody(px, gen.body.key, gen.pal, 12 + o.ox + mOff, cy, rx, ry + (o.ryAdd || 0), pose, o);
-  }
+  let sprDrawn = false;
+  if (tv) { _drawVar(ctx, tv, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf); sprDrawn = true; }
+  else if (drawSpr(ctx, sprKey, 12, baby ? 20 : 21, wSpr, o.ox + mox, o.dy, xf)) sprDrawn = true;
+  else drawBody(px, gen.body.key, gen.pal, 12 + o.ox + mOff, cy, rx, ry + (o.ryAdd || 0), pose, o); // 兜底: 图未就位仍画程序化本体
+  if (sprDrawn) regSpr(px, sprKey, 12, baby ? 20 : 21, wSpr, Math.round((o.ox || 0) + mox), Math.round(o.dy || 0)); // 精灵真实头顶缘登记进占用图: 光环/贴边元素不脱靶
   const tops = topAttrs(s);
   const trs = petTraits(s); // 签名特性(主属性≥14): 有特性的属性不再叠小配件, 避免糊脸
   const bodyTr = ['STR', 'INT', 'WIL'];
   const accAny = gen.rarity.stars >= 2;
-  const acc1 = !trs.includes(tops[0] && tops[0].key);
-  const acc2 = !trs.includes(tops[1] && tops[1].key);
+  // v1.8.35 红条事故: 属性配件按程序化本体轮廓(rx/ry)落位, 豆包精灵轮廓宽高不同 → 水豚STR红头带横穿脸面。精灵本体自带细节, 配件只在程序化兜底时佩戴
+  const acc1 = !sprDrawn && !trs.includes(tops[0] && tops[0].key);
+  const acc2 = !sprDrawn && !trs.includes(tops[1] && tops[1].key);
   if (acc1 && (stage.key !== 'baby' || accAny) && tops[0] && tops[0].v > 3) drawAcc(px, tops[0].key, 12 + mOff, cy, rx, ry, gen.pal);
   if (acc2 && stage.key === 'adult' && tops[1] && tops[1].v > 4 && tops[1].key !== tops[0].key)
     drawAcc(px, tops[1].key, 12 + mOff, cy, rx, ry, gen.pal);
@@ -1541,8 +1568,8 @@ export function renderPet(canvas, poseOverride) {
   if (baby && ht >= HATCH_DUR) { // 孵化后残留壳片, 摆在窝两侧
     for (const [fx, fy] of [[6, 21], [7, 21], [7, 20], [16, 20], [17, 21], [18, 21]]) px.p(fx, fy, sh.tone);
   }
-  // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐
-  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs, petGrid: 24 + mox + (o.ox || 0), reading: !poseOverride && _bh.phaseBit === 'read', treasure: (!isEgg0 && act.treasure) ? act.treasure : null };
+  // bottomRow/headTopRow 用基准值, 动画起伏不影响场景对齐; 精灵本体头顶按贴图几何推(程序化 headTop 在精灵上偏高 → SSR/UR光环会切入头)
+  const r = { gen, stage, pose, bottomRow: baseCy + ry, headTopRow: sprDrawn ? (baby ? 20 : 21) + 1 - wSpr + Math.round(wSpr / 16) : baseCy - ry, kamo: o.kamo || '(・ω・)', bit: o.bit || null, bitPh: o.bitPh || 0, trait: trs, petGrid: 24 + mox + (o.ox || 0), reading: !poseOverride && _bh.phaseBit === 'read', treasure: (!isEgg0 && act.treasure) ? act.treasure : null };
   applyKamo(r.kamo, pose, gen.body.key);
   const sc = document.getElementById('petScene');
   if (sc) renderPetScene(sc, r); // 道具随动作实时切换(待机循环里场景也要重绘)
