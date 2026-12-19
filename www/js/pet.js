@@ -1111,6 +1111,9 @@ export function drawEgg(px, pal, ox = 0, sh = null) {
 }
 
 let petKamoEl = null, petLastKamo = '', kamoSlotIdx = -1, kamoBubbleOn = false;
+// 属性气泡(v1.8.36 用户定案): top1属性icon↑ 周期性在头顶冒出, 替代贴脸配件(红条事故根因); 优先级 对话气泡>属性气泡>颜文字
+let petAttrEl = null, attrSlotIdx = -1, attrCyc = -1;
+const ATTR_DEMO = typeof location !== 'undefined' && location.search.includes('attrdemo');
 // 头周浮动位: 0头顶 1左上角 2右上角 3左中 4右中(舞台144宽; 宠物身体带 x51-93)
 const KAMO_SLOTS = [{ y: -4, c: 1 }, { y: 0 }, { y: 0, r: 1 }, { y: 22 }, { y: 22, r: 1 }];
 function placeKamo(pose, bodyKey) {
@@ -1123,7 +1126,7 @@ function placeKamo(pose, bodyKey) {
   if (band2) idxs = idxs.filter(i => i !== 3 && i !== 4); // 两侧只放得下短款
   if (bodyKey === 'rabbit') idxs = idxs.filter(i => i !== 1 && i !== 2); // 兔耳尖占顶角
   if (kamoBubbleOn) idxs = idxs.filter(i => i !== 0 && i !== 1 && i !== 2); // 台词气泡占顶带
-  idxs = idxs.filter(i => i !== kamoSlotIdx);
+  idxs = idxs.filter(i => i !== kamoSlotIdx && i !== attrSlotIdx);
   if (!idxs.length) { el.hidden = true; kamoSlotIdx = -1; return; } // 挤不下就暂避, 下次换表情回来
   const pick = idxs[Math.random() * idxs.length | 0], s = KAMO_SLOTS[pick];
   el.hidden = false;
@@ -1131,10 +1134,54 @@ function placeKamo(pose, bodyKey) {
   el.style.top = (s.y * k) + 'px';
   kamoSlotIdx = pick;
 }
+
+// 属性气泡: 45s周期冒出4.5s, top1属性 icon+↑(属性色); ?attrdemo=1 常驻(仅QA)
+function attrBubble(pose, bodyKey) {
+  if (!petAttrEl && petKamoEl) petAttrEl = petKamoEl.parentElement.querySelector('.pet-attr');
+  if (!petAttrEl) return;
+  const s0 = getState();
+  const top = topAttrs(s0)[0];
+  const def = top && ATTRIBUTES.find(a => a.key === top.key);
+  const on = !kamoBubbleOn && petStage(s0).key !== 'egg' && def && top.v >= 4 && (ATTR_DEMO || (Date.now() % 45000) < 4500);
+  if (!on) { if (!petAttrEl.hidden) { petAttrEl.hidden = true; attrSlotIdx = -1; } return; }
+  const el = petAttrEl;
+  const k = ((el.parentElement && el.parentElement.clientWidth) || 192) / 192;
+  const band = 144 * k, w = el.offsetWidth || 46;
+  let idxs = [0, 1, 2, 3, 4];
+  if (['sun', 'doze', 'sleep', 'zen', 'read', 'paint'].includes(pose)) idxs = idxs.filter(i => i !== 2 && i !== 4); // 右侧姿态道具带
+  if (bodyKey === 'rabbit') idxs = idxs.filter(i => i !== 1 && i !== 2); // 兔耳尖占顶角
+  idxs = idxs.filter(i => i !== kamoSlotIdx);
+  if (!idxs.length) { el.hidden = true; attrSlotIdx = -1; return; }
+  attrSlotIdx = idxs[0]; // 固定偏好: 头顶(0)
+  const s = KAMO_SLOTS[attrSlotIdx];
+  const cyc = Math.floor(Date.now() / 45000);
+  if (attrCyc !== cyc || el.getAttribute('data-attr') !== top.key) {
+    el.textContent = def.icon + '\u2191';
+    el.style.color = def.color;
+    el.setAttribute('data-attr', top.key);
+    attrCyc = cyc;
+    el.hidden = false;
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+  el.hidden = false;
+  let left;
+  if (s.c) { // 对准宠物画布中心(槽位带中心偏左, 视觉会挂在宠物左上; v1.8.36 QA定案)
+    const cv = el.parentElement && el.parentElement.querySelector('#petCanvas');
+    if (cv) {
+      const er = el.parentElement.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+      left = Math.round(cr.left - er.left + cr.width / 2 - w / 2);
+    } else left = (band - w) / 2 | 0;
+  } else if (s.r) left = band - w;
+  else left = 0;
+  left = Math.max(2, Math.min(left, ((el.parentElement && el.parentElement.clientWidth) || 192) - w - 2));
+  el.style.left = left + 'px';
+  el.style.top = (s.y * k) + 'px';
+}
 function applyKamo(kamo, pose, bodyKey) {
   if (!petKamoEl) return;
   const bub = petKamoEl.parentElement.querySelector('.pet-bubble');
   kamoBubbleOn = !!(bub && !bub.hidden);
+  attrBubble(pose, bodyKey);
   if (kamo && kamo !== petLastKamo) {
     petLastKamo = kamo; petKamoEl.textContent = kamo;
     placeKamo(pose, bodyKey);
